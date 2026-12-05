@@ -1,13 +1,46 @@
-## 작업 내용
+## 📌 관련 이슈
 
-<!-- 무엇을, 왜 바꿨는지 -->
+<!-- 예: closes #12 -->
 
-## 스크린샷
+- closes #
 
-<!-- UI 변경이 있으면 첨부 (iOS / Android) -->
+## 🏷️ 변경 유형
 
-## 체크리스트
+- [ ] ✨ 새 기능 (`feat`)
+- [ ] 🐛 버그 수정 (`fix`)
+- [ ] ♻️ 리팩터링 (`refactor`)
+- [ ] 💄 UI·스타일 변경
+- [ ] 📝 문서 (`docs`)
+- [ ] 🔧 설정·의존성 (`chore`, `ci`)
 
-- [ ] `npm run lint` / `npm run typecheck` 통과
-- [ ] iOS·Android에서 동작 확인
-- [ ] FSD 레이어 의존 방향 준수 (`app → pages → features → entities → shared`)
+## ✨ 작업 내용
+
+<!-- 무엇을, 왜 바꿨는지 간단히 -->
+
+-
+
+## 📸 스크린샷
+
+<!-- UI 변경이 없으면 이 섹션을 지워 주세요 -->
+
+|            iOS             |          Android           |
+| :------------------------: | :------------------------: |
+| <img src="" width="280" /> | <img src="" width="280" /> |
+
+## 🧪 테스트 방법
+
+<!-- 리뷰어가 직접 확인할 수 있는 순서 -->
+
+1.
+
+## ✅ 체크리스트
+
+- [ ] 커밋 메시지가 컨벤션(`type(scope): 설명`)을 따름
+- [ ] `npm run lint` · `npm run typecheck` 통과
+- [ ] iOS · Android 모두에서 동작 확인
+- [ ] FSD 의존 방향 준수 (`app → pages → features → entities → shared`)
+- [ ] 슬라이스는 `index.ts`(공개 API)로만 import
+
+## 💬 리뷰어에게
+
+<!-- 특히 봐줬으면 하는 부분, 고민한 점, 남은 작업 -->
