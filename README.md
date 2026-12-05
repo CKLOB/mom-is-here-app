@@ -3,6 +3,8 @@
 Expo + TypeScript + expo-router 앱. 구조는 FSD(Feature-Sliced Design) 절충안.
 
 ```bash
+git clone https://github.com/CKLOB/mom-is-here-crossplatform.git
+cd mom-is-here-crossplatform
 npm install
 npx expo start
 ```
@@ -26,6 +28,12 @@ src/
 ## 스크립트
 
 `npm run lint` / `npm run format` / `npm run typecheck`
+
+## 브랜치 전략
+
+- `main` — 배포 브랜치. `develop`에서만 PR로 머지
+- `develop` — 기본 브랜치. 모든 작업 PR의 대상
+- 작업 브랜치 — `develop`에서 분기, 이름은 `<type>/<설명>` (예: `feat/family-invite`, `fix/tab-label`)
 
 ## 커밋 컨벤션
 

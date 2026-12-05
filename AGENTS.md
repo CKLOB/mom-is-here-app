@@ -63,3 +63,4 @@ Conventional Commits with a required FSD scope, enforced by commitlint (`commitl
 - Format: `<type>(<scope>): <Korean description>`
 - Scope: `<layer>` or `<layer>/<slice>` (`pages/life`, `shared/ui`), or one of `app`, `config`, `deps`, `ci`, `repo`
 - Split commits by unit of work.
+- Branches: `develop` is the default/integration branch; branch off it as `<type>/<description>` and open PRs into `develop`. `main` only receives PRs from `develop`.
