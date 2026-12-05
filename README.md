@@ -26,3 +26,23 @@ src/
 ## 스크립트
 
 `npm run lint` / `npm run format` / `npm run typecheck`
+
+## 커밋 컨벤션
+
+[Conventional Commits](https://www.conventionalcommits.org/ko/) + FSD 스코프. `commit-msg` 훅(husky + commitlint)이 검사합니다.
+
+```
+<type>(<scope>): <설명>
+```
+
+- **type**: `feat` `fix` `refactor` `style` `docs` `test` `chore` `perf` `build` `ci` `revert`
+- **scope** (필수):
+  - FSD 레이어 또는 레이어/슬라이스 — `pages/life`, `features/invite-family`, `entities/user`, `shared/ui`
+  - 그 외 — `app`(라우트), `config`, `deps`, `ci`, `repo`
+- **설명**: 한국어, 마침표 없이
+
+```
+feat(pages/family): 가족 탭 화면 구성
+fix(shared/ui): 버튼 비활성 색상 수정
+chore(deps): expo SDK 업데이트
+```
