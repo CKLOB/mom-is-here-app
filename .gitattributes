@@ -1,0 +1,10 @@
+# 모든 텍스트 파일을 LF로 통일 (Prettier endOfLine: lf와 일치)
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ttf binary
+*.otf binary
