@@ -46,3 +46,11 @@ feat(pages/family): 가족 탭 화면 구성
 fix(shared/ui): 버튼 비활성 색상 수정
 chore(deps): expo SDK 업데이트
 ```
+
+## CI
+
+GitHub Actions(`.github/workflows/ci.yml`)가 push·PR마다 Prettier, ESLint, TypeScript, expo-doctor를 검사하고, PR에서는 커밋 메시지도 commitlint로 검사합니다.
+
+로컬에서는 husky 훅이 커밋 전에 lint-staged(`pre-commit`)와 commitlint(`commit-msg`)를 실행합니다.
+
+Node 버전: `.nvmrc` (24 LTS)
