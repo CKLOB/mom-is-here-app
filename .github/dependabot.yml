@@ -1,0 +1,11 @@
+# npm 의존성은 Expo SDK 버전에 맞춰야 하므로 `npx expo install --fix`로 관리한다.
+# Dependabot은 GitHub Actions 버전만 갱신한다.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+      include: scope
