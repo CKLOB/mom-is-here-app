@@ -1,7 +1,6 @@
 /**
  * Wanted Design System 아이콘 (Figma: JU8SEkha6W0LvQDowKqaqp)
  * 24×24, 채움(fill) 기반. 외곽선/채움 짝은 name / nameFill.
- * 웹 프로토타입 src/components/icons.tsx에서 path만 옮겨 왔다.
  */
 type IconPath = { d: string; evenOdd?: true };
 

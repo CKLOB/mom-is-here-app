@@ -11,7 +11,7 @@ export const radius = {
   sheet: 24,
 } as const;
 
-/** 4pt 그리드. 키는 웹 Tailwind 단위와 같다 */
+/** 4pt 그리드. 키 × 4 = 값 */
 export const space = {
   0.5: 2,
   1: 4,

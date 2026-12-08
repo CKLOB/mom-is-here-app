@@ -39,7 +39,7 @@
 - `<Text variant weight tone>`만 쓴다. RN `Text`를 직접 쓰지 않는다.
 - 단계: `display` 26 (첫 온보딩에만) · `title` 20 · `head` 17 · `body` 15 · `sub` 13 · `meta` 12 · `tiny` 11
 - 굵기: 제목 `bold`, 버튼 `semibold`, 본문 강조 `medium`, 기본 `normal`. `extrabold`는 첫 온보딩·워드마크에만 쓴다.
-- SUIT는 같은 숫자에서 가늘어 보여서 웹에서 굵기를 한 단계씩 올렸다(460/600/700/780/860). 앱은 정적 파일이라 가장 가까운 파일로 맞췄다: normal → Medium, medium → SemiBold, semibold → Bold, bold → ExtraBold, extrabold → Heavy.
+- SUIT는 같은 숫자에서 가늘어 보여서 굵기를 한 단계씩 올려 쓴다: normal → Medium, medium → SemiBold, semibold → Bold, bold → ExtraBold, extrabold → Heavy.
 - 굵기는 `<Text weight>`나 `useTheme().font(weight)`로 고른다. `fontWeight`는 쓰지 않는다 (Android에서 무시되거나 가짜 볼드가 된다). SUIT를 못 불러오면 `font()`가 시스템 폰트 굵기로 바꿔 준다.
 - 글자 크기 설정: `ThemeProvider fontScale="md" | "lg" | "xl"`. 레이아웃은 그대로 두고 텍스트 토큰만 키운다. OS 글자 크기 설정은 이와 별개로 곱해지고, `Text`가 배율을 1.5배까지로 막는다.
 

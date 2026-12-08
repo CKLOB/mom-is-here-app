@@ -2,7 +2,6 @@
  * 3D 느낌 오브젝트 일러스트
  * 규칙: 강조색 계열 그라데이션 몸체 + 흰 종이 + 바닥 그림자. viewBox 120.
  * 그림 자체라 색 값을 직접 쓴다 (ds-check 제외 파일).
- * 원본: 웹 디자인 프로토타입 src/components/illust.tsx
  */
 import { useId, type ReactNode } from 'react';
 import { View } from 'react-native';

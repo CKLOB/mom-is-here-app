@@ -1,7 +1,7 @@
 import type { TextStyle } from 'react-native';
 
-/* SUIT는 같은 숫자에서 Pretendard보다 가늘어 보여 웹에서 굵기를 한 단계씩 올렸다
- * (460 / 600 / 700 / 780 / 860). 앱은 정적 파일이라 가장 가까운 굵기 파일을 쓴다.
+/* SUIT는 같은 숫자에서 가늘어 보여 굵기를 한 단계씩 올려 쓴다
+ * (normal Medium · medium SemiBold · semibold Bold · bold ExtraBold · extrabold Heavy).
  * fontWeight는 지정하지 않는다. 굵기는 fontFamily로 고른다. */
 export const fontFiles = {
   'SUIT-Medium': require('../../../assets/fonts/SUIT-Medium.ttf'),
