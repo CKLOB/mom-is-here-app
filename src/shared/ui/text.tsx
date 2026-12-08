@@ -1,23 +1,14 @@
 import type { ReactNode } from 'react';
 import { Text as RNText, type TextProps } from 'react-native';
 
-import type { FontWeightName, TypeVariant } from '@/shared/config';
-import { cn } from '@/shared/lib/cn';
+import type { FontWeightName, ThemeColors, TypeVariant } from '@/shared/config';
 import { useTheme } from '@/shared/lib/theme';
 
-/** 글자 색. 클래스 이름이 그대로 보여야 Tailwind가 만든다 */
-const TONE = {
-  text1: 'text-text-1',
-  text2: 'text-text-2',
-  text3: 'text-text-3',
-  textOff: 'text-text-off',
-  accent: 'text-accent',
-  accentInk: 'text-accent-ink',
-  danger: 'text-danger',
-  onAccent: 'text-on-accent',
-} as const;
-
-export type TextTone = keyof typeof TONE;
+/** 글자 색. style로 넣으므로 className의 글자색보다 항상 우선한다 */
+export type TextTone = Extract<
+  keyof ThemeColors,
+  'text1' | 'text2' | 'text3' | 'textOff' | 'accent' | 'accentInk' | 'danger' | 'onAccent'
+>;
 
 /** 앱 안 글자 크기(xl)와 OS 글자 크기가 곱해져도 레이아웃이 버티는 상한 */
 const MAX_FONT_MULTIPLIER = 1.5;
@@ -28,13 +19,13 @@ type Props = TextProps & {
   /** 굵기. 제목 bold · 버튼 semibold · 본문 medium까지만 */
   weight?: FontWeightName;
   tone?: TextTone;
-  /** 여백·정렬 등. 크기·굵기는 variant·weight로, 색은 tone으로 */
+  /** 여백·정렬 등. 크기·굵기는 variant·weight로, 색은 tone으로 (글자색 클래스는 무시된다) */
   className?: string;
 };
 
 /**
  * 디자인 시스템 글자. RN Text 대신 이걸 쓴다.
- * 크기·굵기는 글자 크기 설정과 폰트 대체 때문에 테마(JS)에서, 색·여백은 클래스로.
+ * 크기·굵기·색은 테마(JS)에서 정한다 (글자 크기 설정·폰트 대체·tone 우선). 여백·정렬은 클래스로.
  */
 export function Text({
   variant = 'body',
@@ -44,13 +35,13 @@ export function Text({
   style,
   ...rest
 }: Props) {
-  const { type, font } = useTheme();
+  const { type, font, colors } = useTheme();
   return (
     <RNText
       maxFontSizeMultiplier={MAX_FONT_MULTIPLIER}
       {...rest}
-      className={cn(TONE[tone], className)}
-      style={[type[variant], weight && font(weight), style]}
+      className={className}
+      style={[type[variant], { color: colors[tone] }, weight && font(weight), style]}
     />
   );
 }

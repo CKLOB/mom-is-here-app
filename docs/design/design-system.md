@@ -10,7 +10,7 @@
   - 라운드: `rounded-chip` `rounded-tag` `rounded-inset` `rounded-cta` `rounded-tile` `rounded-card` `rounded-sheet`
   - 간격: Tailwind 기본 단위 그대로 (`p-4` = 16px, `inlineRem: 16`)
 - 라이트·다크는 `ThemeProvider`가 색 CSS 변수(`--color-*`)를 앱 루트에 `vars()`로 넣어 바꾼다. `dark:` 변형은 쓰지 않는다.
-- 글자는 `<Text variant weight tone>`. 크기·굵기 클래스(`text-lg`, `font-bold`)는 쓰지 않는다. 글자 크기 설정과 폰트 대체를 `Text`가 처리한다.
+- 글자는 `<Text variant weight tone>`. 크기·굵기·글자색 클래스(`text-lg`, `font-bold`, `text-text-2`)는 `Text`에 주지 않는다. 글자 크기 설정과 폰트 대체를 `Text`가 처리하고, 색은 `tone`이 항상 이긴다. 여백·정렬만 `className`으로 준다.
 - 아이콘 색은 글자색 클래스로 준다: `<Icon name="bellFill" className="text-text-off" />`
 - JS에서 색 값이 필요할 때(내비게이션 옵션, 일러스트)는 `useThemeColors()`.
 - 조건부 클래스는 `cn()`(`@/shared/lib/cn`).
