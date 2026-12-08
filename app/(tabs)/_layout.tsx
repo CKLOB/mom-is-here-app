@@ -4,13 +4,24 @@ import { useTheme } from '@/shared/lib/theme';
 import { Icon, type IconName } from '@/shared/ui';
 
 /** 하단 탭 아이콘: 선택 = 채움(Fill), 나머지 = 외곽선. 강조색 없음 */
-const tabIcons: Record<string, readonly [IconName, IconName]> = {
+const tabIcons = {
   index: ['home', 'homeFill'],
   parents: ['bubble', 'bubbleFill'],
   knowhow: ['book', 'bookFill'],
   family: ['persons', 'personsFill'],
   my: ['person', 'personFill'],
-};
+} as const satisfies Record<string, readonly [IconName, IconName]>;
+
+type TabName = keyof typeof tabIcons;
+
+/** 탭 순서와 이름. 이름이 tabIcons 키와 타입으로 묶여 있어 오타가 나면 typecheck에서 걸린다 */
+const TABS: readonly (readonly [TabName, string])[] = [
+  ['index', '생활'],
+  ['parents', '엄빠'],
+  ['knowhow', '노하우'],
+  ['family', '가족'],
+  ['my', '마이'],
+];
 
 export default function TabLayout() {
   const { colors, type, font } = useTheme();
@@ -24,15 +35,13 @@ export default function TabLayout() {
         tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.hairline },
         tabBarLabelStyle: { ...type.tiny, ...font('medium') },
         tabBarIcon: ({ focused, color }) => {
-          const [line, fill] = tabIcons[route.name] ?? ['home', 'homeFill'];
+          const [line, fill] = tabIcons[route.name as TabName];
           return <Icon name={focused ? fill : line} size={26} color={color} />;
         },
       })}>
-      <Tabs.Screen name="index" options={{ title: '생활' }} />
-      <Tabs.Screen name="parents" options={{ title: '엄빠' }} />
-      <Tabs.Screen name="knowhow" options={{ title: '노하우' }} />
-      <Tabs.Screen name="family" options={{ title: '가족' }} />
-      <Tabs.Screen name="my" options={{ title: '마이' }} />
+      {TABS.map(([name, title]) => (
+        <Tabs.Screen key={name} name={name} options={{ title }} />
+      ))}
     </Tabs>
   );
 }
