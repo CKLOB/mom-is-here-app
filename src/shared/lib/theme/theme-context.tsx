@@ -1,9 +1,11 @@
 import { createContext, use, useMemo, type ReactNode } from 'react';
-import { useColorScheme as useSystemColorScheme, type TextStyle } from 'react-native';
+import { vars } from 'nativewind';
+import { useColorScheme as useSystemColorScheme, View, type TextStyle } from 'react-native';
 
 import {
   buildTypography,
   Colors,
+  colorVars,
   fontStyle,
   type ColorScheme,
   type FontScale,
@@ -60,7 +62,16 @@ export function ThemeProvider({
     [scheme, fontScale, fontsLoaded],
   );
 
-  return <ThemeContext value={value}>{children}</ThemeContext>;
+  // Tailwind 색 클래스(bg-card, text-text-1 …)가 읽는 CSS 변수
+  const cssVars = useMemo(() => vars(colorVars(scheme)), [scheme]);
+
+  return (
+    <ThemeContext value={value}>
+      <View className="flex-1" style={cssVars}>
+        {children}
+      </View>
+    </ThemeContext>
+  );
 }
 
 const fallback: Record<ColorScheme, Theme> = {
