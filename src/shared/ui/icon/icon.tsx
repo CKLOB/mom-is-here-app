@@ -21,7 +21,7 @@ type Props = {
 };
 
 /** className에 글자색이 있는지. 기본색 클래스와 같이 두면 어느 쪽이 이길지 CSS 순서에 달린다 */
-const HAS_TEXT_COLOR = /(?:^|s)text-/;
+const HAS_TEXT_COLOR = /(?:^|\s)text-/;
 
 /** Wanted DS 아이콘. 선택 상태는 nameFill, 나머지는 외곽선 name */
 export function Icon({ name, size = 24, className, color }: Props) {
