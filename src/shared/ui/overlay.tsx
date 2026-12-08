@@ -53,7 +53,6 @@ export function Toast({ message, bottom = 112 }: { message: string; bottom?: num
     <Animated.View
       entering={FadeIn.duration(motion.rise)}
       exiting={FadeOut.duration(motion.rise)}
-      pointerEvents="none"
       style={[styles.toastPosition, { bottom }]}
       accessibilityLiveRegion="polite">
       <View className="rounded-cta bg-toast px-4 py-3">
@@ -75,5 +74,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 24,
     zIndex: 50,
+    pointerEvents: 'none',
   },
 });
