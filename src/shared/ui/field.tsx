@@ -7,7 +7,7 @@ import { useTheme } from '@/shared/lib/theme';
 import { Text, TextOrNode } from './text';
 
 /** 카드 안 입력칸 공통: inset 면, 포커스는 진한 1.5 외곽선 */
-function useField(error: string | undefined, props: TextInputProps) {
+function useField(error: string | undefined, props: TextInputProps, multiline = false) {
   const { colors, type, font } = useTheme();
   const [focused, setFocused] = useState(false);
   return {
@@ -15,7 +15,13 @@ function useField(error: string | undefined, props: TextInputProps) {
       'w-full rounded-inset border-[1.5px] bg-inset px-4 text-text-1',
       error ? 'border-danger' : focused ? 'border-text-1' : 'border-transparent',
     ),
-    style: [type.body, font('medium')],
+    // 한 줄 입력칸에 lineHeight를 주면 iOS에서 글자가 아래로 밀린다
+    style: [
+      multiline
+        ? type.body
+        : { fontSize: type.body.fontSize, letterSpacing: type.body.letterSpacing },
+      font('medium'),
+    ],
     placeholderTextColor: colors.textOff,
     onFocus: ((e) => {
       setFocused(true);
@@ -73,7 +79,7 @@ type TextAreaProps = Omit<TextInputProps, 'style'> & { className?: string };
 
 /** 여러 줄 입력칸 */
 export function TextArea({ className, ...props }: TextAreaProps) {
-  const f = useField(undefined, props);
+  const f = useField(undefined, props, true);
   return (
     <TextInput
       multiline

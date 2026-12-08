@@ -171,8 +171,8 @@ export function Toggle({ on, onChange, label }: ToggleProps) {
       onPress={onChange}
       className={cn('h-[30px] w-[50px] rounded-chip p-[3px]', on ? 'bg-accent' : 'bg-control')}>
       <Animated.View style={thumb}>
-        {/* ds-ok: 토글 손잡이는 모드와 상관없이 흰색 + 입체감 (TDS 원형) */}
-        <View className="size-6 rounded-chip bg-white shadow-sm" />
+        {/* ds-ok: 토글 손잡이 입체감 (TDS 원형) */}
+        <View className="size-6 rounded-chip bg-on-accent shadow-sm" />
       </Animated.View>
     </Pressable>
   );

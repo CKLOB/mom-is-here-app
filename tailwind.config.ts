@@ -8,10 +8,7 @@ import { radius } from './src/shared/config/metrics';
  * 색은 CSS 변수라 ThemeProvider가 라이트·다크 값을 바꿔 넣는다.
  * colors·borderRadius는 extend가 아니라 덮어써서 토큰 밖의 값(bg-blue-500, rounded-lg)을 막는다.
  */
-const colors: Record<string, string> = {
-  transparent: 'transparent',
-  white: '#ffffff', // 토글 손잡이 등 모드와 상관없는 흰색
-};
+const colors: Record<string, string> = { transparent: 'transparent' };
 for (const k of classColorKeys) {
   const name = colorTokenName(k);
   colors[name] = `rgb(var(--color-${name}) / <alpha-value>)`;
