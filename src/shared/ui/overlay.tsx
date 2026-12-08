@@ -4,7 +4,7 @@ import Animated, { FadeIn, FadeOut, SlideInDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { motion } from '@/shared/config';
-import { useThemeColors } from '@/shared/lib/theme';
+import { useTheme } from '@/shared/lib/theme';
 
 import { Text } from './text';
 
@@ -16,7 +16,7 @@ type SheetProps = {
 
 /** 바텀시트: 딤 + 아래에서 올라오는 카드 면 */
 export function Sheet({ visible, onClose, children }: SheetProps) {
-  const colors = useThemeColors();
+  const { colors, cssVars } = useTheme();
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -26,20 +26,23 @@ export function Sheet({ visible, onClose, children }: SheetProps) {
       statusBarTranslucent
       navigationBarTranslucent
       onRequestClose={onClose}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="닫기"
-        style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
-        onPress={onClose}
-      />
-      <Animated.View entering={SlideInDown.duration(motion.rise)} style={styles.sheetPosition}>
-        <View
-          className="rounded-t-sheet bg-card px-5 pt-3"
-          style={{ paddingBottom: Math.max(insets.bottom, 12) + 16 }}>
-          <View className="mb-5 h-1 w-9 self-center rounded-chip bg-control" />
-          {children}
-        </View>
-      </Animated.View>
+      {/* 웹에서 Modal은 포털이라 앱 루트의 색 변수를 이어받지 못한다 */}
+      <View style={[StyleSheet.absoluteFill, cssVars]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="닫기"
+          style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
+          onPress={onClose}
+        />
+        <Animated.View entering={SlideInDown.duration(motion.rise)} style={styles.sheetPosition}>
+          <View
+            className="rounded-t-sheet bg-card px-5 pt-3"
+            style={{ paddingBottom: Math.max(insets.bottom, 12) + 16 }}>
+            <View className="mb-5 h-1 w-9 self-center rounded-chip bg-control" />
+            {children}
+          </View>
+        </Animated.View>
+      </View>
     </Modal>
   );
 }

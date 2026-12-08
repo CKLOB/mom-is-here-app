@@ -1,6 +1,11 @@
 import { createContext, use, useMemo, type ReactNode } from 'react';
 import { vars } from 'nativewind';
-import { useColorScheme as useSystemColorScheme, View, type TextStyle } from 'react-native';
+import {
+  useColorScheme as useSystemColorScheme,
+  View,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 
 import {
   buildTypography,
@@ -23,6 +28,11 @@ export type Theme = {
   fontScale: FontScale;
   /** 굵기 스타일. SUIT를 못 불러왔으면 시스템 폰트 굵기 */
   font: (weight: FontWeightName) => TextStyle;
+  /**
+   * 색 CSS 변수(vars). 앱 루트에 들어가 있지만, 웹 Modal처럼 DOM 밖(포털)에 그려지는 곳은
+   * 변수를 이어받지 못하므로 그 안의 최상위 View에 다시 넣는다
+   */
+  cssVars: ViewStyle;
 };
 
 const ThemeContext = createContext<Theme | null>(null);
@@ -34,6 +44,7 @@ function createTheme(scheme: ColorScheme, fontScale: FontScale, fontsLoaded: boo
     type: buildTypography(fontScale, fontsLoaded),
     fontScale,
     font: (weight) => fontStyle(weight, fontsLoaded),
+    cssVars: vars(colorVars(scheme)),
   };
 }
 
@@ -62,12 +73,9 @@ export function ThemeProvider({
     [scheme, fontScale, fontsLoaded],
   );
 
-  // Tailwind 색 클래스(bg-card, text-text-1 …)가 읽는 CSS 변수
-  const cssVars = useMemo(() => vars(colorVars(scheme)), [scheme]);
-
   return (
     <ThemeContext value={value}>
-      <View className="flex-1" style={cssVars}>
+      <View className="flex-1" style={value.cssVars}>
         {children}
       </View>
     </ThemeContext>
