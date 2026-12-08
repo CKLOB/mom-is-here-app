@@ -1,0 +1,51 @@
+import type { ReactNode } from 'react';
+import { Text as RNText, type TextProps } from 'react-native';
+
+import type { FontWeightName, ThemeColors, TypeVariant } from '@/shared/config';
+import { useTheme } from '@/shared/lib/theme';
+
+export type TextTone = Extract<
+  keyof ThemeColors,
+  'text1' | 'text2' | 'text3' | 'textOff' | 'accent' | 'accentInk' | 'danger' | 'onAccent'
+>;
+
+/** 앱 안 글자 크기(xl)와 OS 글자 크기가 곱해져도 레이아웃이 버티는 상한 */
+const MAX_FONT_MULTIPLIER = 1.5;
+
+type Props = TextProps & {
+  /** 타이포 단계. display는 첫 온보딩에만 */
+  variant?: TypeVariant;
+  /** 굵기. 제목 bold · 버튼 semibold · 본문 medium까지만 */
+  weight?: FontWeightName;
+  tone?: TextTone;
+};
+
+/** 디자인 시스템 글자. RN Text 대신 이걸 쓴다 */
+export function Text({ variant = 'body', weight, tone = 'text1', style, ...rest }: Props) {
+  const { colors, type, font } = useTheme();
+  return (
+    <RNText
+      maxFontSizeMultiplier={MAX_FONT_MULTIPLIER}
+      {...rest}
+      style={[type[variant], { color: colors[tone] }, weight && font(weight), style]}
+    />
+  );
+}
+
+/** 문자열·숫자(또는 그 배열, 예: `{n}개 확인`)인지. RN은 이것들을 Text 밖에 두면 죽는다 */
+function isTextLike(node: ReactNode): node is string | number | (string | number)[] {
+  if (typeof node === 'string' || typeof node === 'number') return true;
+  return (
+    Array.isArray(node) &&
+    node.length > 0 &&
+    node.every((n) => typeof n === 'string' || typeof n === 'number')
+  );
+}
+
+type TextOrNodeProps = Omit<Props, 'children'> & { children: ReactNode };
+
+/** 글자면 Text로 감싸고, 요소면 그대로 둔다 */
+export function TextOrNode({ children, ...textProps }: TextOrNodeProps) {
+  if (isTextLike(children)) return <Text {...textProps}>{children}</Text>;
+  return <>{children}</>;
+}
