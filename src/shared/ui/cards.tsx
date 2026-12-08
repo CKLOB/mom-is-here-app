@@ -1,8 +1,8 @@
 import { Children, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { radius, space } from '@/shared/config';
-import { useTheme, useThemeColors } from '@/shared/lib/theme';
+import { cn } from '@/shared/lib/cn';
+import { useTheme } from '@/shared/lib/theme';
 
 import { Cta } from './controls';
 import { Icon, type IconName } from './icon';
@@ -18,33 +18,28 @@ type BannerProps = {
 
 /** 한 줄 배너: 솔리드 아이콘 + 제목 + 강조 부제 + 셰브론 */
 export function Banner({ icon, title, sub, onPress }: BannerProps) {
-  const colors = useThemeColors();
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.banner,
-        { backgroundColor: colors.card, opacity: pressed ? 0.7 : 1 },
-      ]}>
+      className="flex-row items-center gap-4 rounded-card bg-card px-5 py-4 active:opacity-70">
       <Icon name={icon} size={24} />
-      <View style={styles.flex}>
+      <View className="min-w-0 flex-1">
         <Text weight="medium" numberOfLines={1}>
           {title}
         </Text>
-        <Text variant="meta" weight="medium" tone="accent" numberOfLines={1} style={styles.mt05}>
+        <Text variant="meta" weight="medium" tone="accent" numberOfLines={1} className="mt-0.5">
           {sub}
         </Text>
       </View>
-      <Icon name="chevronRight" size={20} color={colors.textOff} />
+      <Icon name="chevronRight" size={20} className="text-text-off" />
     </Pressable>
   );
 }
 
 type HeroProps = {
   date: string;
-  /** 2~3줄. 줄바꿈은
-   */
+  /** 2~3줄. 줄바꿈은 \n */
   title: string;
   art: ReactNode;
   cta: string;
@@ -54,18 +49,17 @@ type HeroProps = {
 
 /** 히어로: 날짜 → 제목 → 일러스트 → 전체 폭 CTA */
 export function Hero({ date, title, art, cta, onCta, children }: HeroProps) {
-  const colors = useThemeColors();
   return (
-    <View style={[styles.hero, { backgroundColor: colors.card }]}>
+    <View className="rounded-card bg-card px-5 pb-5 pt-6">
       <Text variant="meta" tone="text3">
         {date}
       </Text>
-      <Text variant="title" style={styles.mt2}>
+      <Text variant="title" className="mt-2">
         {title}
       </Text>
-      <View style={styles.heroArt}>{art}</View>
+      <View className="items-center pb-2 pt-6">{art}</View>
       {children}
-      <Cta onPress={onCta} style={styles.mt4}>
+      <Cta onPress={onCta} className="mt-4">
         {cta}
       </Cta>
     </View>
@@ -83,7 +77,6 @@ type TileProps = {
   moreLabel?: string;
   badge?: ReactNode;
   dim?: boolean;
-  style?: StyleProp<ViewStyle>;
 };
 
 /** 타일: 일러스트 → 라벨 → 이름 → 날짜, 오른쪽 위 …. 폭은 TileGrid가 정한다 */
@@ -98,30 +91,31 @@ export function Tile({
   moreLabel = '더보기',
   badge,
   dim,
-  style,
 }: TileProps) {
-  const { colors, type } = useTheme();
+  const { type } = useTheme();
   return (
-    <View style={[styles.tile, { backgroundColor: colors.card, opacity: dim ? 0.5 : 1 }, style]}>
+    <View className={cn('rounded-tile bg-card', dim && 'opacity-50')}>
       <Pressable
         accessibilityRole="button"
         onPress={onPress}
-        style={({ pressed }) => [styles.tileBody, { opacity: pressed ? 0.7 : 1 }]}>
-        <View style={styles.tileArt}>{art}</View>
+        className="px-4 pb-4 pt-5 active:opacity-70">
+        <View className="h-24 items-center justify-center">{art}</View>
         {!!label && (
-          <Text variant="meta" tone="text3" style={styles.mt3}>
+          <Text variant="meta" tone="text3" className="mt-3">
             {label}
           </Text>
         )}
+        {/* 한 줄 제목도 두 줄 높이를 차지해 타일 높이를 맞춘다 */}
         <Text
           variant="sub"
           weight="medium"
           numberOfLines={2}
-          style={[styles.mt05, { minHeight: type.sub.lineHeight * 2 }]}>
+          className="mt-0.5"
+          style={{ minHeight: type.sub.lineHeight * 2 }}>
           {title}
         </Text>
         {!!date && (
-          <Text variant="meta" tone="text3" style={styles.mt3}>
+          <Text variant="meta" tone="text3" className="mt-3">
             {date}
           </Text>
         )}
@@ -131,11 +125,11 @@ export function Tile({
           accessibilityRole="button"
           accessibilityLabel={moreLabel}
           onPress={onMore}
-          style={styles.tileMore}>
-          <Icon name={moreIcon} size={20} color={colors.text3} />
+          className="absolute right-1.5 top-1.5 size-10 items-center justify-center">
+          <Icon name={moreIcon} size={20} className="text-text-3" />
         </Pressable>
       )}
-      {!!badge && <View style={styles.tileBadge}>{badge}</View>}
+      {!!badge && <View className="absolute left-3 top-3">{badge}</View>}
     </View>
   );
 }
@@ -143,9 +137,9 @@ export function Tile({
 /** 2열 타일 그리드. 칸 폭을 정하므로 Tile은 여기 안에 둔다 */
 export function TileGrid({ children }: { children: ReactNode }) {
   return (
-    <View style={styles.grid}>
+    <View className="flex-row flex-wrap justify-between gap-y-2.5">
       {Children.toArray(children).map((child, i) => (
-        <View key={i} style={styles.cell}>
+        <View key={i} className="w-[48.5%]">
           {child}
         </View>
       ))}
@@ -153,15 +147,8 @@ export function TileGrid({ children }: { children: ReactNode }) {
   );
 }
 
-export function ListCard({
-  children,
-  style,
-}: {
-  children: ReactNode;
-  style?: StyleProp<ViewStyle>;
-}) {
-  const colors = useThemeColors();
-  return <View style={[styles.list, { backgroundColor: colors.card }, style]}>{children}</View>;
+export function ListCard({ children, className }: { children: ReactNode; className?: string }) {
+  return <View className={cn('overflow-hidden rounded-card bg-card', className)}>{children}</View>;
 }
 
 type RowProps = {
@@ -175,14 +162,13 @@ type RowProps = {
 };
 
 export function Row({ left, title, sub, right, onPress, divider }: RowProps) {
-  const colors = useThemeColors();
   const content = (
     <>
       {left}
-      <View style={styles.flex}>
+      <View className="min-w-0 flex-1">
         <TextOrNode weight="medium">{title}</TextOrNode>
         {!!sub && (
-          <TextOrNode variant="sub" tone="text2" style={styles.mt05}>
+          <TextOrNode variant="sub" tone="text2" className="mt-0.5">
             {sub}
           </TextOrNode>
         )}
@@ -190,13 +176,16 @@ export function Row({ left, title, sub, right, onPress, divider }: RowProps) {
       {right}
     </>
   );
-  const rowStyle = [styles.row, divider && { borderTopWidth: 1, borderTopColor: colors.divider }];
-  if (!onPress) return <View style={rowStyle}>{content}</View>;
+  const rowClass = cn(
+    'flex-row items-center gap-3.5 px-5 py-4',
+    divider && 'border-t border-divider',
+  );
+  if (!onPress) return <View className={rowClass}>{content}</View>;
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [rowStyle, pressed && { backgroundColor: colors.inset }]}>
+      className={cn(rowClass, 'active:bg-inset')}>
       {content}
     </Pressable>
   );
@@ -204,7 +193,7 @@ export function Row({ left, title, sub, right, onPress, divider }: RowProps) {
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <View style={styles.section}>
+    <View className="flex-row items-end justify-between px-1 pb-3 pt-8">
       <Text variant="head" accessibilityRole="header">
         {children}
       </Text>
@@ -218,111 +207,36 @@ type StepCardProps = {
   title: ReactNode;
   sub?: ReactNode;
   children?: ReactNode;
-  style?: StyleProp<ViewStyle>;
+  className?: string;
 };
 
 /** 단계 카드: 온보딩·가입·인터뷰·촬영 공용. 일러스트 → 제목 → 설명 → 카드 안 조작 */
-export function StepCard({ art, title, sub, children, style }: StepCardProps) {
-  const colors = useThemeColors();
+export function StepCard({ art, title, sub, children, className }: StepCardProps) {
   return (
-    <View style={[styles.step, { backgroundColor: colors.card }, style]}>
-      <View style={styles.center}>
+    <View className={cn('rounded-card bg-card px-5 pb-6 pt-4', className)}>
+      <View className="items-center">
         <Illust name={art} size={96} glow />
       </View>
-      <Text variant="title" style={styles.mt2}>
+      <Text variant="title" className="mt-2">
         {title}
       </Text>
       {!!sub && (
-        <Text variant="sub" tone="text2" style={styles.mt1}>
+        <Text variant="sub" tone="text2" className="mt-1">
           {sub}
         </Text>
       )}
-      {!!children && <View style={styles.mt5}>{children}</View>}
+      {!!children && <View className="mt-5">{children}</View>}
     </View>
   );
 }
 
 /** 카드 안 안내 상자 */
-export function Note({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const colors = useThemeColors();
+export function Note({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <View style={[styles.note, { backgroundColor: colors.inset }, style]}>
+    <View className={cn('rounded-inset bg-inset px-4 py-3', className)}>
       <TextOrNode variant="sub" tone="text2">
         {children}
       </TextOrNode>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1, minWidth: 0 },
-  center: { alignItems: 'center' },
-  mt05: { marginTop: space[0.5] },
-  mt1: { marginTop: space[1] },
-  mt2: { marginTop: space[2] },
-  mt3: { marginTop: space[3] },
-  mt4: { marginTop: space[4] },
-  mt5: { marginTop: space[5] },
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[4],
-    borderRadius: radius.card,
-    paddingHorizontal: space[5],
-    paddingVertical: space[4],
-  },
-  hero: {
-    borderRadius: radius.card,
-    paddingHorizontal: space[5],
-    paddingBottom: space[5],
-    paddingTop: space[6],
-  },
-  heroArt: { alignItems: 'center', paddingTop: space[6], paddingBottom: space[2] },
-  tile: { borderRadius: radius.tile },
-  tileBody: { paddingHorizontal: space[4], paddingBottom: space[4], paddingTop: space[5] },
-  tileArt: { height: 96, alignItems: 'center', justifyContent: 'center' },
-  tileMore: {
-    position: 'absolute',
-    right: space[1.5],
-    top: space[1.5],
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tileBadge: { position: 'absolute', left: space[3], top: space[3] },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: space[2.5],
-  },
-  cell: { width: '48.5%' },
-  list: { overflow: 'hidden', borderRadius: radius.card },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3.5],
-    paddingHorizontal: space[5],
-    paddingVertical: space[4],
-  },
-  section: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    paddingHorizontal: space[1],
-    paddingBottom: space[3],
-    paddingTop: space[8],
-  },
-  step: {
-    borderRadius: radius.card,
-    paddingHorizontal: space[5],
-    paddingBottom: space[6],
-    paddingTop: space[4],
-  },
-  note: {
-    borderRadius: radius.inset,
-    paddingHorizontal: space[4],
-    paddingVertical: space[3],
-  },
-});

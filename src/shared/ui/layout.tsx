@@ -1,19 +1,13 @@
-import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { brandImages, gutter, size, space } from '@/shared/config';
-import { useTheme, useThemeColors } from '@/shared/lib/theme';
+import { brandImages } from '@/shared/config';
+import { cn } from '@/shared/lib/cn';
+import { useTheme } from '@/shared/lib/theme';
 
 import { Icon } from './icon';
+import { Image } from './image';
 import { Text } from './text';
 
 type ScreenProps = {
@@ -24,28 +18,27 @@ type ScreenProps = {
   /** false면 본문을 스크롤하지 않는다 */
   scroll?: boolean;
   /** 본문 여백. 기본: 좌우 16, 아래 40 */
-  contentStyle?: StyleProp<ViewStyle>;
+  contentClassName?: string;
   children: ReactNode;
 };
 
 /** 화면 바탕: page 면 + 위쪽 안전 영역 + 고정 헤더/푸터 */
-export function Screen({ header, footer, scroll = true, contentStyle, children }: ScreenProps) {
-  const colors = useThemeColors();
+export function Screen({ header, footer, scroll = true, contentClassName, children }: ScreenProps) {
   const insets = useSafeAreaInsets();
-  const body = [styles.content, contentStyle];
+  const body = cn('px-4 pb-10', contentClassName);
   return (
-    <View style={[styles.screen, { backgroundColor: colors.page, paddingTop: insets.top }]}>
+    <View className="flex-1 bg-page" style={{ paddingTop: insets.top }}>
       {header}
       {scroll ? (
         <ScrollView
-          style={styles.flex}
-          contentContainerStyle={body}
+          className="flex-1"
+          contentContainerClassName={body}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
       ) : (
-        <View style={[styles.flex, body]}>{children}</View>
+        <View className={cn('flex-1', body)}>{children}</View>
       )}
       {footer}
     </View>
@@ -53,14 +46,17 @@ export function Screen({ header, footer, scroll = true, contentStyle, children }
 }
 
 /** 브랜드 로고: 엄마 캐릭터 + 워드마크 */
-export function Logo({ size: s = 'md' }: { size?: 'md' | 'lg' }) {
+export function Logo({ size = 'md' }: { size?: 'md' | 'lg' }) {
   const { type, font } = useTheme();
-  const v = s === 'lg' ? type.title : type.head;
+  const v = size === 'lg' ? type.title : type.head;
   return (
-    <View style={styles.logo} accessibilityRole="header" accessibilityLabel="엄마왔다">
-      <Image source={brandImages.mascot} style={s === 'lg' ? styles.mascotLg : styles.mascot} />
+    <View
+      className="flex-row items-center gap-1.5"
+      accessibilityRole="header"
+      accessibilityLabel="엄마왔다">
+      <Image source={brandImages.mascot} className={size === 'lg' ? 'size-10' : 'size-8'} />
       <Text
-        variant={s === 'lg' ? 'title' : 'head'}
+        variant={size === 'lg' ? 'title' : 'head'}
         style={[font('extrabold'), { letterSpacing: v.fontSize * -0.05 }]}>
         엄마왔다
       </Text>
@@ -77,19 +73,20 @@ type BrandHeaderProps = {
 
 /** 메인 탭 헤더: 워드마크 + 알림 (페이지 제목 없음) */
 export function BrandHeader({ unread = 0, onPressBell, right }: BrandHeaderProps) {
-  const colors = useThemeColors();
   return (
-    <View style={styles.header}>
+    <View className="h-14 flex-row items-center justify-between px-5">
       <Logo />
-      <View style={styles.headerRight}>
+      <View className="-mr-2 flex-row items-center gap-1">
         {right}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={unread ? `알림 ${unread}개 안 읽음` : '알림'}
           onPress={onPressBell}
-          style={styles.iconBtn}>
-          <Icon name="bellFill" size={24} color={colors.textOff} />
-          {unread > 0 && <View style={[styles.dot, { backgroundColor: colors.accent }]} />}
+          className="size-11 items-center justify-center">
+          <Icon name="bellFill" size={24} className="text-text-off" />
+          {unread > 0 && (
+            <View className="absolute right-3 top-3 size-1.5 rounded-chip bg-accent" />
+          )}
         </Pressable>
       </View>
     </View>
@@ -104,9 +101,8 @@ type TopTabsProps<T extends string> = {
 
 /** 상단 탭: 왼쪽 정렬 글자 탭, 선택만 진하게 + 글자 폭 밑줄. 좌우 여백이 화면 폭 기준이라 Screen의 header에 둔다 */
 export function TopTabs<T extends string>({ items, value, onChange }: TopTabsProps<T>) {
-  const colors = useThemeColors();
   return (
-    <View style={styles.topTabs} accessibilityRole="tablist">
+    <View className="flex-row gap-5 px-5" accessibilityRole="tablist">
       {items.map(([k, l]) => {
         const on = value === k;
         return (
@@ -115,11 +111,13 @@ export function TopTabs<T extends string>({ items, value, onChange }: TopTabsPro
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(k)}
-            style={styles.topTab}>
+            className="h-11 justify-center">
             <Text variant="head" tone={on ? 'text1' : 'textOff'}>
               {l}
             </Text>
-            {on && <View style={[styles.underline, { backgroundColor: colors.text1 }]} />}
+            {on && (
+              <View className="absolute inset-x-0 bottom-1 h-[2.5px] rounded-chip bg-text-1" />
+            )}
           </Pressable>
         );
       })}
@@ -136,70 +134,27 @@ type AppBarProps = {
 /** 상세 화면 앱바: 뒤로 + 제목 + 오른쪽 행동 */
 export function AppBar({ title, onBack, right }: AppBarProps) {
   return (
-    <View style={styles.appBar}>
+    <View className="h-14 flex-row items-center px-1">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="뒤로"
         onPress={onBack}
-        style={styles.iconBtn}>
+        className="size-11 items-center justify-center">
         <Icon name="chevronLeft" size={24} />
       </Pressable>
-      <Text variant="head" numberOfLines={1} style={styles.flex} accessibilityRole="header">
+      <Text variant="head" numberOfLines={1} className="min-w-0 flex-1" accessibilityRole="header">
         {title}
       </Text>
-      <View style={styles.appBarRight}>{right}</View>
+      <View className="flex-row items-center pr-2">{right}</View>
     </View>
   );
 }
 
 export function BottomCTA({ children }: { children: ReactNode }) {
-  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   return (
-    <View
-      style={[
-        styles.bottom,
-        {
-          backgroundColor: colors.page,
-          paddingBottom: Math.max(insets.bottom, space[3]) + space[3],
-        },
-      ]}>
+    <View className="bg-page px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 12) + 12 }}>
       {children}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1, minWidth: 0 },
-  screen: { flex: 1 },
-  content: { paddingHorizontal: space[4], paddingBottom: space[10] },
-  logo: { flexDirection: 'row', alignItems: 'center', gap: space[1.5] },
-  mascot: { width: 32, height: 32 },
-  mascotLg: { width: 40, height: 40 },
-  header: {
-    height: size.header,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: gutter,
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[1],
-    marginRight: -space[2],
-  },
-  iconBtn: { width: size.hit, height: size.hit, alignItems: 'center', justifyContent: 'center' },
-  dot: { position: 'absolute', right: 12, top: 12, width: 6, height: 6, borderRadius: 3 },
-  topTabs: { flexDirection: 'row', gap: space[5], paddingHorizontal: gutter },
-  topTab: { height: size.topTab, justifyContent: 'center' },
-  underline: { position: 'absolute', left: 0, right: 0, bottom: 4, height: 2.5, borderRadius: 2 },
-  appBar: {
-    height: size.header,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: space[1],
-  },
-  appBarRight: { flexDirection: 'row', alignItems: 'center', paddingRight: space[2] },
-  bottom: { paddingHorizontal: gutter, paddingTop: space[3] },
-});

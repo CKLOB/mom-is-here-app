@@ -1,20 +1,26 @@
-import { Image } from 'expo-image';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import { brandImages, radius, space } from '@/shared/config';
-import { useTheme, useThemeColors } from '@/shared/lib/theme';
+import { brandImages } from '@/shared/config';
+import { cn } from '@/shared/lib/cn';
+import { useTheme } from '@/shared/lib/theme';
 
 import { Icon, type IconName } from './icon';
+import { Image } from './image';
 import { Text } from './text';
 
 type IconDotProps = { name: IconName; size?: number; dim?: boolean };
 
 /** 무채색 아이콘 원 (리스트 행 왼쪽) */
 export function IconDot({ name, size = 40, dim }: IconDotProps) {
-  const colors = useThemeColors();
   return (
-    <View style={[styles.round, { width: size, height: size, backgroundColor: colors.fill }]}>
-      <Icon name={name} size={Math.round(size / 2)} color={dim ? colors.textOff : colors.text2} />
+    <View
+      className="shrink-0 items-center justify-center rounded-chip bg-fill"
+      style={{ width: size, height: size }}>
+      <Icon
+        name={name}
+        size={Math.round(size / 2)}
+        className={dim ? 'text-text-off' : 'text-text-2'}
+      />
     </View>
   );
 }
@@ -23,12 +29,12 @@ type AvatarProps = { name: string; size?: number; ai?: boolean };
 
 /** 사람 아바타: 무채색 이니셜, 엄빠 AI만 캐릭터 이미지 + 강조색 */
 export function Avatar({ name, size = 40, ai }: AvatarProps) {
-  const { colors, font } = useTheme();
-  const label = name.length > 2 ? name.slice(-2) : name;
+  const { font } = useTheme();
   const box = { width: size, height: size };
+  const base = 'shrink-0 items-center justify-center overflow-hidden rounded-chip';
   if (ai) {
     return (
-      <View style={[styles.round, box, { backgroundColor: colors.accentSoft }]}>
+      <View className={cn(base, 'bg-accent-soft')} style={box}>
         <Image
           source={brandImages.avatar}
           style={box}
@@ -38,9 +44,10 @@ export function Avatar({ name, size = 40, ai }: AvatarProps) {
       </View>
     );
   }
+  const label = name.length > 2 ? name.slice(-2) : name;
   const fontSize = Math.max(10, size * 0.3);
   return (
-    <View style={[styles.round, box, { backgroundColor: colors.muted }]} accessibilityLabel={name}>
+    <View className={cn(base, 'bg-muted')} style={box} accessibilityLabel={name}>
       <Text
         tone="text2"
         style={[
@@ -62,39 +69,16 @@ type TagProps = {
 
 /** 작은 태그: 상태 구분을 색 대신 채움 vs 외곽선으로 */
 export function Tag({ children, tone = 'fill', size = 'sm' }: TagProps) {
-  const colors = useThemeColors();
   return (
     <View
-      style={[
-        styles.tag,
-        {
-          height: size === 'md' ? 24 : 20,
-          paddingHorizontal: size === 'md' ? space[2] : space[1.5],
-        },
-        tone === 'fill'
-          ? { backgroundColor: colors.fill }
-          : { borderWidth: 1, borderColor: colors.accentLine },
-      ]}>
+      className={cn(
+        'flex-row items-center gap-1 self-start rounded-tag',
+        size === 'md' ? 'h-6 px-2' : 'h-5 px-1.5',
+        tone === 'fill' ? 'bg-fill' : 'border border-accent-line',
+      )}>
       <Text variant="tiny" weight="medium" tone={tone === 'fill' ? 'text2' : 'accentInk'}>
         {children}
       </Text>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  round: {
-    flexShrink: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    borderRadius: radius.chip,
-  },
-  tag: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[1],
-    borderRadius: radius.tag,
-  },
-});

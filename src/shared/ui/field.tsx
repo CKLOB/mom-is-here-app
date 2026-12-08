@@ -1,112 +1,89 @@
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { TextInput, View, type TextInputProps } from 'react-native';
 
-import { radius, size, space } from '@/shared/config';
+import { cn } from '@/shared/lib/cn';
 import { useTheme } from '@/shared/lib/theme';
 
-import { Text } from './text';
+import { Text, TextOrNode } from './text';
 
 /** 카드 안 입력칸 공통: inset 면, 포커스는 진한 1.5 외곽선 */
-function useFieldStyle(error?: string) {
+function useField(error: string | undefined, props: TextInputProps) {
   const { colors, type, font } = useTheme();
   const [focused, setFocused] = useState(false);
-  const outline = error ? colors.danger : focused ? colors.text1 : 'transparent';
   return {
-    colors,
-    style: [
-      styles.field,
-      type.body,
-      font('medium'),
-      {
-        color: colors.text1,
-        backgroundColor: colors.inset,
-        borderColor: outline,
-      },
-    ],
-    handlers: {
-      onFocus: () => setFocused(true),
-      onBlur: () => setFocused(false),
-    },
+    className: cn(
+      'w-full rounded-inset border-[1.5px] bg-inset px-4 text-text-1',
+      error ? 'border-danger' : focused ? 'border-text-1' : 'border-transparent',
+    ),
+    style: [type.body, font('medium')],
+    placeholderTextColor: colors.textOff,
+    onFocus: ((e) => {
+      setFocused(true);
+      props.onFocus?.(e);
+    }) satisfies TextInputProps['onFocus'],
+    onBlur: ((e) => {
+      setFocused(false);
+      props.onBlur?.(e);
+    }) satisfies TextInputProps['onBlur'],
   };
 }
 
-type FieldProps = TextInputProps & {
+type FieldProps = Omit<TextInputProps, 'style'> & {
   label?: string;
   error?: string;
   hint?: ReactNode;
+  className?: string;
 };
 
-export function Field({ label, error, hint, style, onFocus, onBlur, ...props }: FieldProps) {
-  const { colors, style: base, handlers } = useFieldStyle(error);
+/** 한 줄 입력칸 */
+export function Field({ label, error, hint, className, ...props }: FieldProps) {
+  const f = useField(error, props);
   return (
     <View>
       {!!label && (
-        <Text variant="meta" tone="text3" style={styles.label}>
+        <Text variant="meta" tone="text3" className="mb-2">
           {label}
         </Text>
       )}
       <TextInput
-        placeholderTextColor={colors.textOff}
+        placeholderTextColor={f.placeholderTextColor}
         accessibilityLabel={label}
         {...props}
-        onFocus={(e) => {
-          handlers.onFocus();
-          onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          handlers.onBlur();
-          onBlur?.(e);
-        }}
-        style={[base, styles.single, style]}
+        onFocus={f.onFocus}
+        onBlur={f.onBlur}
+        className={cn(f.className, 'h-[52px] py-0', className)}
+        style={f.style}
       />
       {error ? (
-        <Text variant="sub" weight="medium" tone="danger" style={styles.below}>
+        <Text variant="sub" weight="medium" tone="danger" className="mt-2">
           {error}
         </Text>
       ) : (
-        !!hint &&
-        (typeof hint === 'string' ? (
-          <Text variant="meta" tone="text3" style={styles.below}>
+        !!hint && (
+          <TextOrNode variant="meta" tone="text3" className="mt-2">
             {hint}
-          </Text>
-        ) : (
-          hint
-        ))
+          </TextOrNode>
+        )
       )}
     </View>
   );
 }
 
-export function TextArea({ style, onFocus, onBlur, ...props }: TextInputProps) {
-  const { colors, style: base, handlers } = useFieldStyle();
+type TextAreaProps = Omit<TextInputProps, 'style'> & { className?: string };
+
+/** 여러 줄 입력칸 */
+export function TextArea({ className, ...props }: TextAreaProps) {
+  const f = useField(undefined, props);
   return (
     <TextInput
       multiline
       textAlignVertical="top"
-      placeholderTextColor={colors.textOff}
+      placeholderTextColor={f.placeholderTextColor}
       {...props}
-      onFocus={(e) => {
-        handlers.onFocus();
-        onFocus?.(e);
-      }}
-      onBlur={(e) => {
-        handlers.onBlur();
-        onBlur?.(e);
-      }}
-      style={[base, styles.multi, style]}
+      onFocus={f.onFocus}
+      onBlur={f.onBlur}
+      className={cn(f.className, 'min-h-[120px] py-3.5', className)}
+      style={f.style}
     />
   );
 }
-
-const styles = StyleSheet.create({
-  field: {
-    width: '100%',
-    borderRadius: radius.inset,
-    borderWidth: 1.5,
-    paddingHorizontal: space[4],
-  },
-  single: { height: size.control, paddingVertical: 0 },
-  multi: { minHeight: 120, paddingVertical: space[3.5] },
-  label: { marginBottom: space[2] },
-  below: { marginTop: space[2] },
-});
