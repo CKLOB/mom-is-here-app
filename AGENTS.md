@@ -48,7 +48,7 @@ Rules:
 
 ## Design System
 
-UI is built only from `@/shared/ui` components and theme tokens (`useTheme`, `useThemeColors`). Read `docs/design/design-system.md` before building or styling a screen. Never hardcode colors, use RN `Text` directly, set `fontWeight`, add shadows/gradients, or mix in another icon set. Preview everything at the `/design-system` route.
+Styling uses NativeWind v4 (`className`, Tailwind v3) with classes generated from the tokens in `src/shared/config` (`tailwind.config.ts`). UI is built from `@/shared/ui` components and token classes (`bg-card`, `text-text-2`, `rounded-card`). Read `docs/design/design-system.md` before building or styling a screen. Never hardcode colors, use `dark:` variants, `StyleSheet.create` in screens, RN `Text` directly, font size/weight classes, shadows/gradients, or another icon set. Preview everything at the `/design-system` route.
 
 ## Building with EAS
 

@@ -2,11 +2,25 @@
 
 미리보기: 앱에서 `/design-system` 경로 (토큰·아이콘·일러스트·컴포넌트 전체).
 
+## 스타일 쓰는 법: NativeWind
+
+- 스타일은 `className`(NativeWind v4, Tailwind v3)으로 쓴다. 값이 계산될 때(안전 영역, 크기 prop)만 `style`을 쓴다.
+- 클래스는 토큰에서 만들어진다(`tailwind.config.ts`). 색·라운드는 토큰만 있고 Tailwind 기본값(`bg-blue-500`, `rounded-lg`)은 없다.
+  - 색: `bg-page` `bg-card` `bg-inset` `bg-fill` · `text-text-1` ~ `text-text-off` · `bg-accent` `text-accent-ink` … (토큰 이름 kebab-case)
+  - 라운드: `rounded-chip` `rounded-tag` `rounded-inset` `rounded-cta` `rounded-tile` `rounded-card` `rounded-sheet`
+  - 간격: Tailwind 기본 단위 그대로 (`p-4` = 16px, `inlineRem: 16`)
+- 라이트·다크는 `ThemeProvider`가 색 CSS 변수(`--color-*`)를 앱 루트에 `vars()`로 넣어 바꾼다. `dark:` 변형은 쓰지 않는다.
+- 글자는 `<Text variant weight tone>`. 크기·굵기 클래스(`text-lg`, `font-bold`)는 쓰지 않는다. 글자 크기 설정과 폰트 대체를 `Text`가 처리한다.
+- 아이콘 색은 글자색 클래스로 준다: `<Icon name="bellFill" className="text-text-off" />`
+- JS에서 색 값이 필요할 때(내비게이션 옵션, 일러스트)는 `useThemeColors()`.
+- 조건부 클래스는 `cn()`(`@/shared/lib/cn`).
+
 ## 파일 위치
 
 | 무엇                                       | 어디                                                                   |
 | ------------------------------------------ | ---------------------------------------------------------------------- |
 | 토큰 (색 / 타이포·폰트 / 라운드·간격·크기) | `src/shared/config/` → `colors.ts`, `typography.ts`, `metrics.ts`      |
+| Tailwind 설정                              | `tailwind.config.ts` (토큰을 읽어 클래스를 만든다), `global.css`       |
 | 브랜드 이미지                              | `src/shared/config/brand.ts` → `assets/images/brand/`                  |
 | 폰트 (SUIT, OFL)                           | `assets/fonts/`                                                        |
 | 테마 (라이트/다크, 글자 크기)              | `src/shared/lib/theme` → `ThemeProvider`, `useTheme`, `useThemeColors` |
@@ -25,7 +39,7 @@
 | 하단 탭        | `card` + `hairline` |                    |
 
 - 카드 외곽선 0, 카드 그림자 0. 그림자는 일러스트에만 있다.
-- 다크 모드는 시맨틱 면·글자만 바뀐다. 화면 코드는 `useThemeColors()`의 시맨틱 이름만 쓰고 `palette`는 직접 쓰지 않는다.
+- 다크 모드는 시맨틱 면·글자만 바뀐다. 화면 코드는 시맨틱 토큰 클래스(`bg-card`)나 `useThemeColors()`만 쓰고 `palette`는 직접 쓰지 않는다.
 
 ## 2. 색: 무채색 + 강조색 하나
 
