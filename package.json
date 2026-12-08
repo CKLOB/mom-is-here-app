@@ -50,7 +50,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
-    "prepare": "husky"
+    "prepare": "husky",
+    "check:ds": "node scripts/ds-check.mjs"
   },
   "private": true,
   "lint-staged": {
