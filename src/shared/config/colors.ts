@@ -104,6 +104,7 @@ export function colorTokenName(key: string): string {
 
 /** #rrggbb → "r g b" (rgb(var(--x) / <alpha-value>)에 넣을 값) */
 function toChannels(hex: string): string {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new Error(`색 토큰은 #rrggbb 형식이어야 해요: ${hex}`);
   const n = parseInt(hex.slice(1), 16);
   return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
 }
