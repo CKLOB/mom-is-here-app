@@ -1,0 +1,160 @@
+import type { ReactNode } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { brandImages } from '@/shared/config';
+import { cn } from '@/shared/lib/cn';
+import { useTheme } from '@/shared/lib/theme';
+
+import { Icon } from './icon';
+import { Image } from './image';
+import { Text } from './text';
+
+type ScreenProps = {
+  /** 스크롤 밖 상단 고정 (BrandHeader + TopTabs, AppBar) */
+  header?: ReactNode;
+  /** 스크롤 밖 하단 고정 (BottomCTA) */
+  footer?: ReactNode;
+  /** false면 본문을 스크롤하지 않는다 */
+  scroll?: boolean;
+  /** 본문 여백. 기본: 좌우 16, 아래 40 */
+  contentClassName?: string;
+  children: ReactNode;
+};
+
+/** 화면 바탕: page 면 + 위쪽 안전 영역 + 고정 헤더/푸터 */
+export function Screen({ header, footer, scroll = true, contentClassName, children }: ScreenProps) {
+  const insets = useSafeAreaInsets();
+  const body = cn('px-4 pb-10', contentClassName);
+  return (
+    <View className="flex-1 bg-page" style={{ paddingTop: insets.top }}>
+      {header}
+      {scroll ? (
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName={body}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled">
+          {children}
+        </ScrollView>
+      ) : (
+        <View className={cn('flex-1', body)}>{children}</View>
+      )}
+      {footer}
+    </View>
+  );
+}
+
+/** 브랜드 로고: 엄마 캐릭터 + 워드마크 */
+export function Logo({ size = 'md' }: { size?: 'md' | 'lg' }) {
+  const { type, font } = useTheme();
+  const v = size === 'lg' ? type.title : type.head;
+  return (
+    <View
+      className="flex-row items-center gap-1.5"
+      accessibilityRole="header"
+      accessibilityLabel="엄마왔다">
+      <Image source={brandImages.mascot} className={size === 'lg' ? 'size-10' : 'size-8'} />
+      <Text
+        variant={size === 'lg' ? 'title' : 'head'}
+        style={[font('extrabold'), { letterSpacing: v.fontSize * -0.05 }]}>
+        엄마왔다
+      </Text>
+    </View>
+  );
+}
+
+type BrandHeaderProps = {
+  /** 안 읽은 알림 수 (0이면 점 없음) */
+  unread?: number;
+  onPressBell?: () => void;
+  right?: ReactNode;
+};
+
+/** 메인 탭 헤더: 워드마크 + 알림 (페이지 제목 없음) */
+export function BrandHeader({ unread = 0, onPressBell, right }: BrandHeaderProps) {
+  return (
+    <View className="h-14 flex-row items-center justify-between px-5">
+      <Logo />
+      <View className="-mr-2 flex-row items-center gap-1">
+        {right}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={unread ? `알림 ${unread}개 안 읽음` : '알림'}
+          onPress={onPressBell}
+          className="size-11 items-center justify-center">
+          <Icon name="bellFill" size={24} className="text-text-off" />
+          {unread > 0 && (
+            <View className="absolute right-3 top-3 size-1.5 rounded-chip bg-accent" />
+          )}
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+type TopTabsProps<T extends string> = {
+  items: readonly (readonly [T, string])[];
+  value: T;
+  onChange: (v: T) => void;
+};
+
+/** 상단 탭: 왼쪽 정렬 글자 탭, 선택만 진하게 + 글자 폭 밑줄. 좌우 여백이 화면 폭 기준이라 Screen의 header에 둔다 */
+export function TopTabs<T extends string>({ items, value, onChange }: TopTabsProps<T>) {
+  return (
+    <View className="flex-row gap-5 px-5" accessibilityRole="tablist">
+      {items.map(([k, l]) => {
+        const on = value === k;
+        return (
+          <Pressable
+            key={k}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(k)}
+            className="h-11 justify-center">
+            <Text variant="head" tone={on ? 'text1' : 'textOff'}>
+              {l}
+            </Text>
+            {on && (
+              <View className="absolute inset-x-0 bottom-1 h-[2.5px] rounded-chip bg-text-1" />
+            )}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+type AppBarProps = {
+  title?: string;
+  onBack: () => void;
+  right?: ReactNode;
+};
+
+/** 상세 화면 앱바: 뒤로 + 제목 + 오른쪽 행동 */
+export function AppBar({ title, onBack, right }: AppBarProps) {
+  return (
+    <View className="h-14 flex-row items-center px-1">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="뒤로"
+        onPress={onBack}
+        className="size-11 items-center justify-center">
+        <Icon name="chevronLeft" size={24} />
+      </Pressable>
+      <Text variant="head" numberOfLines={1} className="min-w-0 flex-1" accessibilityRole="header">
+        {title}
+      </Text>
+      <View className="flex-row items-center pr-2">{right}</View>
+    </View>
+  );
+}
+
+export function BottomCTA({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View className="bg-page px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 12) + 12 }}>
+      {children}
+    </View>
+  );
+}
