@@ -4,11 +4,10 @@
  * 규칙: docs/design/design-system.md. 화면 코드는 시맨틱 이름(colors.card, colors.text1 …)만 쓴다.
  */
 export { brandImages } from './brand';
-export { Colors, palette, type ColorScheme, type ThemeColors } from './colors';
+export { Colors, colorVars, palette, type ColorScheme, type ThemeColors } from './colors';
 export { gutter, motion, radius, size, space } from './metrics';
 export {
   buildTypography,
-  fontFiles,
   fonts,
   fontStyle,
   typeScales,
@@ -17,3 +16,4 @@ export {
   type TypeVariant,
   type Typography,
 } from './typography';
+export { fontFiles } from './font-files';

@@ -96,3 +96,29 @@ const dark: ThemeColors = {
 
 export const Colors = { light, dark } as const;
 export type ColorScheme = keyof typeof Colors;
+
+/** Tailwind 클래스·CSS 변수 이름: text1 → text-1, accentPress → accent-press */
+export function colorTokenName(key: string): string {
+  return key.replace(/([a-z])([A-Z0-9])/g, '$1-$2').toLowerCase();
+}
+
+/** #rrggbb → "r g b" (rgb(var(--x) / <alpha-value>)에 넣을 값) */
+function toChannels(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
+}
+
+/** 클래스로 쓰지 않고 JS로만 쓰는 색 (rgba) */
+const JS_ONLY: (keyof ThemeColors)[] = ['scrim'];
+
+export const classColorKeys = (Object.keys(light) as (keyof ThemeColors)[]).filter(
+  (k) => !JS_ONLY.includes(k),
+);
+
+/** 테마 색을 CSS 변수로. ThemeProvider가 vars()로 앱 루트에 넣는다 */
+export function colorVars(scheme: ColorScheme): Record<`--color-${string}`, string> {
+  const out: Record<`--color-${string}`, string> = {};
+  for (const k of classColorKeys)
+    out[`--color-${colorTokenName(k)}`] = toChannels(Colors[scheme][k]);
+  return out;
+}

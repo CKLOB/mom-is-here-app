@@ -3,21 +3,13 @@ import type { TextStyle } from 'react-native';
 /* SUIT는 같은 숫자에서 가늘어 보여 굵기를 한 단계씩 올려 쓴다
  * (normal Medium · medium SemiBold · semibold Bold · bold ExtraBold · extrabold Heavy).
  * fontWeight는 지정하지 않는다. 굵기는 fontFamily로 고른다. */
-export const fontFiles = {
-  'SUIT-Medium': require('../../../assets/fonts/SUIT-Medium.ttf'),
-  'SUIT-SemiBold': require('../../../assets/fonts/SUIT-SemiBold.ttf'),
-  'SUIT-Bold': require('../../../assets/fonts/SUIT-Bold.ttf'),
-  'SUIT-ExtraBold': require('../../../assets/fonts/SUIT-ExtraBold.ttf'),
-  'SUIT-Heavy': require('../../../assets/fonts/SUIT-Heavy.ttf'),
-} as const;
-
 export const fonts = {
   normal: 'SUIT-Medium',
   medium: 'SUIT-SemiBold',
   semibold: 'SUIT-Bold',
   bold: 'SUIT-ExtraBold',
   extrabold: 'SUIT-Heavy',
-} as const satisfies Record<string, keyof typeof fontFiles>;
+} as const;
 
 export type FontWeightName = keyof typeof fonts;
 
