@@ -1,0 +1,93 @@
+# 디자인 시스템
+
+미리보기: 앱에서 `/design-system` 경로 (토큰·아이콘·일러스트·컴포넌트 전체).
+
+## 파일 위치
+
+| 무엇                                       | 어디                                                                   |
+| ------------------------------------------ | ---------------------------------------------------------------------- |
+| 토큰 (색 / 타이포·폰트 / 라운드·간격·크기) | `src/shared/config/` → `colors.ts`, `typography.ts`, `metrics.ts`      |
+| 브랜드 이미지                              | `src/shared/config/brand.ts` → `assets/images/brand/`                  |
+| 폰트 (SUIT, OFL)                           | `assets/fonts/`                                                        |
+| 테마 (라이트/다크, 글자 크기)              | `src/shared/lib/theme` → `ThemeProvider`, `useTheme`, `useThemeColors` |
+| 아이콘 (Wanted DS)                         | `src/shared/ui/icon` → `<Icon name="bellFill" />`                      |
+| 일러스트                                   | `src/shared/ui/illust` → `<Illust name="umbrella" glow />`             |
+| 공용 컴포넌트                              | `src/shared/ui`                                                        |
+| 규칙 검사                                  | `scripts/ds-check.mjs` → `npm run check:ds`                            |
+
+## 1. 면 위계: 테두리·그림자 없이 톤 단계로만 층을 나눈다
+
+| 층             | 토큰                | 라이트             |
+| -------------- | ------------------- | ------------------ |
+| 0 페이지       | `page`              | grey-100           |
+| 1 카드         | `card`              | white              |
+| 2 카드 안의 면 | `inset` / `fill`    | grey-50 / grey-100 |
+| 하단 탭        | `card` + `hairline` |                    |
+
+- 카드 외곽선 0, 카드 그림자 0. 그림자는 일러스트에만 있다.
+- 다크 모드는 시맨틱 면·글자만 바뀐다. 화면 코드는 `useThemeColors()`의 시맨틱 이름만 쓰고 `palette`는 직접 쓰지 않는다.
+
+## 2. 색: 무채색 + 강조색 하나
+
+- 강조색(`accent`)은 브랜드 마크, 주 CTA, 배너 부제, 일러스트에만 쓴다.
+- 나머지 글자·아이콘·탭·칩은 무채색 단계(`text1` → `text2` → `text3` → `textOff`)로 위계를 만든다.
+- 상태 구분(기록/추정, 공통/가족)은 색 대신 채움 vs 외곽선으로 한다 → `<Tag tone="fill" | "line">`.
+- 빨강(`danger`)은 글자에만 쓴다. 위험한 버튼은 `<Cta tone="danger">`.
+
+## 3. 타이포: SUIT
+
+- `<Text variant weight tone>`만 쓴다. RN `Text`를 직접 쓰지 않는다.
+- 단계: `display` 26 (첫 온보딩에만) · `title` 20 · `head` 17 · `body` 15 · `sub` 13 · `meta` 12 · `tiny` 11
+- 굵기: 제목 `bold`, 버튼 `semibold`, 본문 강조 `medium`, 기본 `normal`. `extrabold`는 첫 온보딩·워드마크에만 쓴다.
+- SUIT는 같은 숫자에서 가늘어 보여서 웹에서 굵기를 한 단계씩 올렸다(460/600/700/780/860). 앱은 정적 파일이라 가장 가까운 파일로 맞췄다: normal → Medium, medium → SemiBold, semibold → Bold, bold → ExtraBold, extrabold → Heavy.
+- 굵기는 `<Text weight>`나 `useTheme().font(weight)`로 고른다. `fontWeight`는 쓰지 않는다 (Android에서 무시되거나 가짜 볼드가 된다). SUIT를 못 불러오면 `font()`가 시스템 폰트 굵기로 바꿔 준다.
+- 글자 크기 설정: `ThemeProvider fontScale="md" | "lg" | "xl"`. 레이아웃은 그대로 두고 텍스트 토큰만 키운다. OS 글자 크기 설정은 이와 별개로 곱해지고, `Text`가 배율을 1.5배까지로 막는다.
+
+## 4. 화면 골격
+
+| 필요한 것                           | 쓸 것                                                                               |
+| ----------------------------------- | ----------------------------------------------------------------------------------- |
+| 화면 바탕                           | `Screen` (page 면, 안전 영역, `header`/`footer` 고정)                               |
+| 메인 탭 골격                        | `BrandHeader` → `TopTabs` → `Chips` → `Banner` → `Hero` → `TileGrid` + `Tile`       |
+| 상세 화면 골격                      | `AppBar` → `StepCard` 또는 `Hero` → `SectionTitle` + `ListCard`/`Row` → `BottomCTA` |
+| 단계형 흐름 (가입·인터뷰·촬영·완료) | `StepCard` (일러스트 96 → Title → 설명 → 카드 안 조작)                              |
+| 입력                                | `Field`, `TextArea` (inset 면, 포커스 = 진한 1.5 외곽선)                            |
+| 선택 칩                             | `Pill`, `Chips` (선택 = 진한 채움, 나머지 = 1px 외곽선)                             |
+| 주 행동 / 보조 버튼                 | `Cta` (전체 폭) · `Cta tone="fill"` · `MiniBtn` (카드 안)                           |
+| 체크·스위치·진행률                  | `Check`, `Toggle`, `Progress`                                                       |
+| 리스트 아이콘 / 사람                | `IconDot` (무채색 원), `Avatar` (엄빠 AI만 캐릭터)                                  |
+| 안내 상자 / 태그                    | `Note`, `Tag`                                                                       |
+| 바텀시트 / 토스트                   | `Sheet`, `Toast`                                                                    |
+| 빈·오류·로딩                        | `EmptyState`, `ErrorState`, `Skeleton`                                              |
+
+- 헤더: 왼쪽 워드마크(`Logo`), 오른쪽 알림 벨. 메인 탭에는 페이지 제목이 없다.
+- `BrandHeader`·`TopTabs`·`Chips`는 좌우 여백이 화면 폭 기준(20)이라 `Screen`의 `header`에 둔다. 본문(여백 16) 안에 넣으면 줄이 어긋난다.
+- `Cta`·`MiniBtn` 라벨은 문자열만 받는다. 아이콘은 `icon` prop으로 넘긴다. `Hero` 제목도 문자열이다(줄바꿈은 `
+`).
+- `Tile`은 `TileGrid` 안에 둔다. 칸 폭은 `TileGrid`가 정한다.
+- 하단 탭: 선택은 채움 아이콘(`homeFill`), 나머지는 외곽선 아이콘 + 흐린 글자. 강조색은 쓰지 않는다.
+- 히어로: 작은 흐린 날짜 → 2~3줄 제목 → 가운데 큰 일러스트 + 은은한 원형 빛 → 카드 안 전체 폭 CTA.
+- 타일(2열): 위쪽에 일러스트, 아래에 `From.` 라벨 → 1~2줄 이름 → 흐린 날짜(`2024.08.02` 형식). 주인공은 일러스트다.
+
+## 5. 아이콘: Wanted Design System
+
+- 출처: Wanted Design System (Community) Figma `JU8SEkha6W0LvQDowKqaqp`, 24 그리드, 채움 기반
+- 외곽선/채움은 `name` / `nameFill` 짝으로 쓴다. 선택 상태(하단 탭, 저장한 북마크)는 Fill, 나머지는 외곽선이다.
+- 새 아이콘: Figma 노드를 SVG로 export해 `Name=` 그룹 안 path만 `src/shared/ui/icon/icons.ts`의 `ICONS`에 추가한다. evenodd path는 `evenOdd: true`로 표시한다.
+- `@expo/vector-icons`, `expo-symbols` 같은 다른 세트는 섞지 않는다.
+
+## 6. 일러스트
+
+- 3D 느낌의 둥근 오브젝트. 강조색 계열 그라데이션 몸체 + 흰 종이 + 바닥 그림자로 그린다.
+- 브랜드 톤은 UI가 아니라 일러스트가 낸다. UI는 조용하게 둔다.
+- 화면 전용 디자인(어두운 통화 화면, 가짜 사진 등)은 만들지 않는다. 그런 화면도 카드, 일러스트, 강조색 하나로 표현한다.
+
+## 금지 (`npm run check:ds`로 검사)
+
+- 색 값 직접 쓰기(`#hex`, `rgba()`), 그라데이션, 그림자(`shadow*`, `elevation`, `boxShadow`)
+- 화면 코드의 외곽선(`borderWidth`)으로 층 나누기
+- `fontWeight`, RN `Text` 직접 import
+- `display` 크기·`extrabold`를 첫 온보딩 밖에서 쓰기
+- 다른 아이콘 세트, 화면 안에서 직접 그린 `react-native-svg`
+
+꼭 필요한 예외는 줄 끝에 `// ds-ok: 이유`를 단다.
