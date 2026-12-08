@@ -20,6 +20,9 @@ type Props = {
   color?: ColorValue;
 };
 
+/** className에 글자색이 있는지. 기본색 클래스와 같이 두면 어느 쪽이 이길지 CSS 순서에 달린다 */
+const HAS_TEXT_COLOR = /(?:^|s)text-/;
+
 /** Wanted DS 아이콘. 선택 상태는 nameFill, 나머지는 외곽선 name */
 export function Icon({ name, size = 24, className, color }: Props) {
   return (
@@ -28,7 +31,9 @@ export function Icon({ name, size = 24, className, color }: Props) {
       height={size}
       viewBox="0 0 24 24"
       fill="currentColor"
-      className={color ? className : cn('text-text-1', className)}
+      className={
+        color || HAS_TEXT_COLOR.test(className ?? '') ? className : cn('text-text-1', className)
+      }
       color={color}
       accessibilityElementsHidden
       importantForAccessibility="no">
