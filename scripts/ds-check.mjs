@@ -1,26 +1,31 @@
 // 디자인 시스템 검사: 화면 코드가 토큰·공용 컴포넌트를 벗어나면 실패한다.
-// 규칙 근거: docs/design/design-system.md · "새 화면 체크리스트"
-// 꼭 필요한 예외는 줄 끝에 `// ds-ok: 이유` 를 단다 (이유 필수).
-import { readdirSync, readFileSync, existsSync } from 'node:fs';
+// 규칙 근거: docs/design/design-system.md
+// 꼭 필요한 예외는 그 줄 끝이나 바로 윗줄에 `ds-ok: 이유` 주석을 단다 (이유 필수).
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 const ROOT = process.cwd();
 const DIRS = ['app', 'src'];
 // 토큰 정의, 그림 자체를 그리는 파일은 검사하지 않는다
 const SKIP = [/^src\/shared\/config\//, /^src\/shared\/ui\/icon\//, /^src\/shared\/ui\/illust\//];
-// 공용 컴포넌트 구현은 외곽선(입력 포커스·칩)과 RN Text를 쓸 수 있다
+// 공용 컴포넌트 구현은 외곽선(입력 포커스·칩), RN Text, StyleSheet(Animated 위치)를 쓸 수 있다
 const SHARED_UI = /^src\/shared\/ui\//;
 
 const RULES = [
   {
     id: 'color',
-    re: /['"`]#[0-9a-fA-F]{3,8}\b|\brgba?\(/,
-    msg: '색 값을 직접 쓰지 말고 useThemeColors()의 토큰(colors.card, colors.text2 …)을 쓰세요',
+    re: /['"`]#[0-9a-fA-F]{3,8}\b|\brgba?\(|\b(?:bg|text|border)-\[#/,
+    msg: '색 값을 직접 쓰지 말고 토큰 클래스(bg-card, text-text-2 …)를 쓰세요',
   },
   {
-    id: 'font-weight',
-    re: /\bfontWeight\s*[:=]/,
-    msg: '굵기는 <Text weight> 또는 fonts 토큰으로 (SUIT는 굵기별 파일이라 fontWeight가 먹지 않아요)',
+    id: 'font',
+    re: /\bfontWeight\s*[:=]|\bfont-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black)\b/,
+    msg: '굵기는 <Text weight>로 (SUIT는 굵기별 파일이라 fontWeight·font-bold가 먹지 않아요)',
+  },
+  {
+    id: 'text-size',
+    re: /\btext-(?:xs|sm|base|lg|[2-9]?xl|\[\d)/,
+    msg: '글자 크기는 <Text variant>로 (글자 크기 설정이 따라가요)',
   },
   {
     id: 'rn-text',
@@ -29,20 +34,36 @@ const RULES = [
     skip: SHARED_UI,
   },
   {
+    id: 'stylesheet',
+    re: /\bStyleSheet\.create\b/,
+    msg: '스타일은 className(NativeWind)으로. 값이 계산될 때만 style을 쓰세요',
+    skip: SHARED_UI,
+  },
+  {
     id: 'border',
-    re: /\bborder(?:Top|Bottom|Left|Right)?Width\b/,
+    re: /\bborder(?:Top|Bottom|Left|Right)?Width\b|\bborder(?:-[trblxy])?(?:-\d)?(?=[\s'"`])/,
     msg: '외곽선으로 층을 나누지 않아요. 면 톤(page → card → inset)으로 나누세요',
     skip: SHARED_UI,
   },
   {
+    id: 'radius',
+    re: /\brounded(?:-[a-z]{1,2})?-\[/,
+    msg: '라운드는 rounded-chip/tag/inset/cta/tile/card/sheet 토큰만',
+  },
+  {
     id: 'shadow',
-    re: /\b(?:shadow(?:Color|Offset|Opacity|Radius)|elevation|boxShadow)\b/,
+    re: /\b(?:shadow(?:Color|Offset|Opacity|Radius)|elevation|boxShadow)\b|\bshadow(?:-(?:sm|md|lg|xl|2xl|inner|\[))?(?=[\s'"`])/,
     msg: '그림자는 일러스트에만 있어요. 카드·버튼에 그림자 금지',
   },
   {
     id: 'gradient',
-    re: /expo-linear-gradient|LinearGradient|RadialGradient/,
+    re: /expo-linear-gradient|LinearGradient|RadialGradient|\bbg-gradient-/,
     msg: '그라데이션은 일러스트(<Illust>)에만',
+  },
+  {
+    id: 'dark-variant',
+    re: /\bdark:[a-z[]/,
+    msg: 'dark: 대신 토큰 클래스를 쓰세요. 라이트·다크 값은 ThemeProvider가 CSS 변수로 바꿔요',
   },
   {
     id: 'display',
@@ -52,7 +73,7 @@ const RULES = [
   },
   {
     id: 'extrabold',
-    re: /weight=["']extrabold["']|fonts\.extrabold/,
+    re: /weight=["']extrabold["']|font\(['"]extrabold['"]\)/,
     msg: '굵기는 bold(제목)·semibold(버튼)·medium(본문)까지만',
     allow: [/^src\/pages\/onboarding\//, SHARED_UI],
   },
@@ -85,19 +106,18 @@ let bad = 0;
 for (const f of files) {
   const rel = relative(ROOT, f).split(sep).join('/');
   if (SKIP.some((re) => re.test(rel))) continue;
-  readFileSync(f, 'utf8')
-    .split('\n')
-    .forEach((line, i) => {
-      if (OK.test(line)) return;
-      for (const r of RULES) {
-        if (r.skip?.test(rel) || r.allow?.some((re) => re.test(rel))) continue;
-        const m = line.match(r.re);
-        if (m) {
-          bad++;
-          console.log(`${rel}:${i + 1}  [${r.id}] ${m[0]}\n    → ${r.msg}`);
-        }
+  const lines = readFileSync(f, 'utf8').split('\n');
+  lines.forEach((line, i) => {
+    if (OK.test(line) || (i > 0 && OK.test(lines[i - 1]))) return;
+    for (const r of RULES) {
+      if (r.skip?.test(rel) || r.allow?.some((re) => re.test(rel))) continue;
+      const m = line.match(r.re);
+      if (m) {
+        bad++;
+        console.log(`${rel}:${i + 1}  [${r.id}] ${m[0]}\n    → ${r.msg}`);
       }
-    });
+    }
+  });
 }
 if (bad) {
   console.log(`\n디자인 시스템 위반 ${bad}건`);
