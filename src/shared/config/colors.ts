@@ -1,0 +1,98 @@
+/** TDS 팔레트. 화면 코드에서 직접 쓰지 않는다 */
+export const palette = {
+  white: '#ffffff',
+  black: '#000000',
+  grey50: '#f9fafb',
+  grey100: '#f2f4f6',
+  grey200: '#e5e8eb',
+  grey300: '#d1d6db',
+  grey400: '#b0b8c1',
+  grey500: '#8b95a1',
+  grey600: '#6b7684',
+  grey700: '#4e5968',
+  grey800: '#333d4b',
+  grey900: '#191f28',
+  blue50: '#e8f3ff',
+  blue100: '#c9e2ff',
+  blue200: '#90c2ff',
+  blue300: '#64a8ff',
+  blue400: '#4593fc',
+  blue500: '#3182f6',
+  blue600: '#2272eb',
+  blue700: '#1b64da',
+  blue800: '#1957c2',
+  blue900: '#194aa6',
+  red500: '#f04452',
+  green500: '#03b26c',
+} as const;
+
+const light = {
+  /** 면: 0 page → 1 card → 2 inset/fill. 외곽선·그림자로 층을 만들지 않는다 */
+  page: palette.grey100,
+  card: palette.white,
+  /** 카드 안의 면 */
+  inset: palette.grey50,
+  /** 채운 칩, 보조 버튼 */
+  fill: palette.grey100,
+  /** 탭 밑줄 바탕, 하단 탭 위 선, 외곽선 칩 */
+  hairline: palette.grey200,
+
+  text1: palette.grey900,
+  text2: palette.grey600,
+  text3: palette.grey500,
+  /** 선택 안 된 탭·아이콘, placeholder */
+  textOff: palette.grey400,
+
+  /** 강조색 하나: 브랜드 마크, 주 CTA, 배너 부제, 일러스트에만 */
+  accent: palette.blue500,
+  accentPress: palette.blue600,
+  accentSoft: palette.blue50,
+  accentInk: palette.blue700,
+  /** 강조 외곽선 태그 */
+  accentLine: palette.blue200,
+
+  /** 빨강은 글자에만 */
+  danger: palette.red500,
+
+  /** 칩 선택 채움, 토스트 바탕 */
+  chipOn: palette.grey700,
+  toast: palette.grey800,
+  /** 보조 버튼(Cta fill/danger), 스켈레톤 */
+  muted: palette.grey200,
+  /** 체크 외곽선, 토글 꺼짐, 시트 손잡이 */
+  control: palette.grey300,
+  /** 강조·진한 면 위의 글자 */
+  onAccent: palette.white,
+  divider: palette.grey100,
+  scrim: 'rgba(0, 0, 0, 0.4)',
+} as const;
+
+export type ThemeColors = { [K in keyof typeof light]: string };
+
+const dark: ThemeColors = {
+  page: '#101317',
+  card: '#1b1f25',
+  inset: '#23282f',
+  fill: '#2a3038',
+  hairline: '#313842',
+  text1: '#eef1f4',
+  text2: '#a7b0bc',
+  text3: '#87919e',
+  textOff: '#59626e',
+  accent: palette.blue400,
+  accentPress: palette.blue500,
+  accentSoft: '#19283d',
+  accentInk: palette.blue200,
+  accentLine: palette.blue700,
+  danger: palette.red500,
+  chipOn: '#3a424d',
+  toast: '#3f4854',
+  muted: '#313842',
+  control: '#434b56',
+  onAccent: palette.white,
+  divider: '#262b33',
+  scrim: 'rgba(0, 0, 0, 0.55)',
+};
+
+export const Colors = { light, dark } as const;
+export type ColorScheme = keyof typeof Colors;
