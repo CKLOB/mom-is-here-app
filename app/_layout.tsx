@@ -18,6 +18,8 @@ function useHydrated() {
   return useSyncExternalStore(
     (onChange) => useStore.persist.onFinishHydration(onChange),
     () => useStore.persist.hasHydrated(),
+    // 웹 정적 렌더(서버)에는 저장소가 없어 아직 안 읽은 것으로 본다
+    () => false,
   );
 }
 
