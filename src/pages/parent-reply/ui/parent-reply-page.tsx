@@ -1,0 +1,154 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, View } from 'react-native';
+
+import { user, useStore } from '@/entities/demo';
+import {
+  AppBar,
+  BottomCTA,
+  Cta,
+  EmptyState,
+  MiniBtn,
+  Screen,
+  StepCard,
+  Text,
+  TextArea,
+  Toggle,
+} from '@/shared/ui';
+
+import { WaveBars } from './wave-bars';
+
+const VOICE_SAMPLE =
+  '아무 기름이나 바르면 먼지 붙어서 더 망가져. 자전거 가게에서 체인 오일 사서, 헝겊으로 닦고 조금씩 발라. 다 바르고 겉에 남은 건 꼭 닦아내.';
+
+const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+/** 답장 쓰기: 글 또는 말로 · 가족 노하우 저장은 부모가 고름 */
+export function ParentReplyPage() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const questions = useStore((s) => s.questions);
+  const answerQuestion = useStore((s) => s.answerQuestion);
+  const q = questions.find((x) => x.id === id);
+  const [text, setText] = useState('');
+  const [toFamily, setToFamily] = useState(true);
+  const [listening, setListening] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  if (!q)
+    return (
+      <Screen header={<AppBar onBack={goBack} />} contentClassName="pt-4">
+        <EmptyState
+          art="envelope"
+          title="질문을 찾을 수 없어요"
+          sub="이미 답장했거나 자녀가 질문을 지웠어요">
+          <Cta tone="fill" onPress={() => router.replace('/parent')}>
+            홈으로
+          </Cta>
+        </EmptyState>
+      </Screen>
+    );
+
+  if (sent)
+    return (
+      <Screen
+        contentClassName="pt-14"
+        footer={
+          <BottomCTA>
+            <Cta onPress={() => router.replace('/parent')}>홈으로</Cta>
+          </BottomCTA>
+        }>
+        <StepCard
+          art="letter"
+          title="답장을 보냈어요"
+          sub={`${user.name}이가 읽으면 알려드릴게요${toFamily ? '\n가족 노하우에도 저장했어요' : ''}`}
+        />
+      </Screen>
+    );
+
+  return (
+    <KeyboardAvoidingView
+      className="flex-1"
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Screen
+        header={<AppBar title="답장하기" onBack={goBack} />}
+        footer={
+          <BottomCTA>
+            <Cta
+              disabled={!text.trim() || listening || sending}
+              onPress={() => {
+                setSending(true);
+                setTimeout(() => {
+                  answerQuestion(q.id, text.trim(), toFamily);
+                  setSent(true);
+                }, 700);
+              }}>
+              {sending ? '보내는 중…' : `${user.name}이에게 답장 보내기`}
+            </Cta>
+          </BottomCTA>
+        }>
+        <View className="rounded-card bg-card p-5">
+          <Text variant="meta" tone="text3">
+            {q.asked} · {user.name}이가 물어봤어요
+          </Text>
+          <Text variant="title" className="mt-2">
+            {q.text}
+          </Text>
+        </View>
+        <View className="mt-3 rounded-card bg-card px-5 pb-4 pt-4">
+          {listening ? (
+            <View
+              className="h-[168px] items-center justify-center gap-3"
+              accessibilityLiveRegion="polite">
+              <View className="h-8 flex-row items-end gap-1">
+                <WaveBars heights={[14, 26, 18, 30, 12]} />
+              </View>
+              <Text weight="medium" className="text-center">
+                듣고 있어요
+              </Text>
+              <Text variant="sub" tone="text3" className="text-center">
+                다 말하면 아래 버튼을 눌러 주세요
+              </Text>
+            </View>
+          ) : (
+            <TextArea
+              value={text}
+              onChangeText={setText}
+              placeholder="편하게 써 주세요. 맞춤법은 신경 안 써도 돼요"
+              className="h-[168px]"
+            />
+          )}
+          <View className="mt-3 flex-row items-center justify-between">
+            <Text variant="meta" tone="text3">
+              {text.length}자
+            </Text>
+            <MiniBtn
+              active={listening}
+              icon={listening ? 'squareFill' : 'microphone'}
+              onPress={() => {
+                if (listening) {
+                  setText(VOICE_SAMPLE);
+                  setListening(false);
+                } else setListening(true);
+              }}>
+              {listening ? '다 말했어요' : '말로 답하기'}
+            </MiniBtn>
+          </View>
+        </View>
+        <View className="mt-3 flex-row items-center gap-3 rounded-card bg-card px-5 py-4">
+          <View className="flex-1">
+            <Text weight="medium">가족 노하우로도 저장</Text>
+            <Text variant="sub" tone="text3">
+              저장하면 엄빠 AI가 이 답을 근거로 써요
+            </Text>
+          </View>
+          <Toggle
+            label="가족 노하우로도 저장"
+            on={toFamily}
+            onChange={() => setToFamily(!toFamily)}
+          />
+        </View>
+      </Screen>
+    </KeyboardAvoidingView>
+  );
+}
