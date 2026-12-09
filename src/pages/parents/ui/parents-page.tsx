@@ -1,21 +1,24 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  TextInput,
-  View,
-  type ScrollViewInstance,
-} from 'react-native';
+import { Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MainHeader, pastChats, quickAsks, useStore } from '@/entities/demo';
 import { usePermission } from '@/features/permission';
 import { cn } from '@/shared/lib/cn';
 import { useTheme } from '@/shared/lib/theme';
-import { Avatar, Cta, Icon, IconDot, Illust, Sheet, Text, TopTabs } from '@/shared/ui';
+import {
+  Avatar,
+  Cta,
+  Icon,
+  IconDot,
+  Illust,
+  KeyboardAvoid,
+  PressableScale,
+  Sheet,
+  Text,
+  TopTabs,
+} from '@/shared/ui';
 
 import { reply, type Persona } from '../model/reply';
 import { ChatMessage, Rise } from './chat-message';
@@ -61,6 +64,8 @@ export function ParentsPage() {
   const scroll = useRef<ScrollViewInstance>(null);
   // 메시지 수나 입력 중 표시가 바뀌면 다음 레이아웃 뒤에 맨 아래로 (웹 scrollIntoView)
   const stick = useRef(true);
+  /** 입력 중에는 키보드가 올라오며 대화 영역이 줄어들 때 맨 아래를 붙잡아 둔다 */
+  const typingFocus = useRef(false);
   useEffect(() => {
     stick.current = true;
   }, [chat.length, typing]);
@@ -104,6 +109,7 @@ export function ParentsPage() {
               accessibilityRole="button"
               accessibilityLabel="지난 대화"
               onPress={() => setHistory(true)}
+              hitSlop={6}
               className="size-10 items-center justify-center">
               <Icon name="history" size={24} className="text-text-off" />
             </Pressable>
@@ -112,16 +118,18 @@ export function ParentsPage() {
       />
       <TopTabs items={PERSONAS} value={persona} onChange={setPersona} />
 
-      {/* 탭 화면은 창 맨 위에서 시작해 오프셋이 필요 없다. 키보드에 가리는 만큼(하단 탭 제외)만 올린다 */}
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1">
+      {/* 키보드가 올라오는 만큼 대화와 입력칸을 같은 프레임에 올린다 (하단 탭 높이는 KeyboardAvoid가 뺀다) */}
+      <KeyboardAvoid>
         <ScrollView
           ref={scroll}
           className="flex-1"
           contentContainerClassName="gap-5 px-4 py-5"
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          onLayout={() => {
+            if (typingFocus.current) scroll.current?.scrollToEnd({ animated: false });
+          }}
           onContentSizeChange={() => {
             if (!stick.current) return;
             stick.current = false;
@@ -205,16 +213,17 @@ export function ParentsPage() {
               className="-mx-4 mb-2.5 grow-0"
               contentContainerClassName="gap-2 px-4">
               {quickAsks.map((q) => (
-                <Pressable
+                <PressableScale
                   key={q}
                   accessibilityRole="button"
                   onPress={() => send(q)}
+                  scaleTo={0.93}
                   // ds-ok: 외곽선 칩 (웹 inset 1px hairline)
-                  className="h-8 shrink-0 justify-center rounded-chip border border-hairline px-3.5 active:opacity-60">
+                  className="h-8 shrink-0 justify-center rounded-chip border border-hairline px-3.5">
                   <Text variant="sub" tone="text2">
                     {q}
                   </Text>
-                </Pressable>
+                </PressableScale>
               ))}
             </ScrollView>
           )}
@@ -253,9 +262,10 @@ export function ParentsPage() {
                   className="size-11 items-center justify-center rounded-chip bg-fill active:opacity-60">
                   <Icon name="keyboard" size={22} className="text-text-2" />
                 </Pressable>
-                <Pressable
+                <PressableScale
                   accessibilityRole="button"
                   accessibilityLabel={listening ? '말하기 끝' : '말하기'}
+                  scaleTo={0.9}
                   accessibilityState={{ disabled: !consents.voice }}
                   disabled={!consents.voice}
                   onPress={() => {
@@ -268,7 +278,7 @@ export function ParentsPage() {
                     }
                   }}
                   className={cn(
-                    'size-16 items-center justify-center rounded-chip active:opacity-80',
+                    'size-16 items-center justify-center rounded-chip',
                     listening ? 'bg-toast' : 'bg-accent',
                     !consents.voice && 'opacity-35',
                   )}>
@@ -277,7 +287,7 @@ export function ParentsPage() {
                     size={26}
                     className="text-on-accent"
                   />
-                </Pressable>
+                </PressableScale>
                 <View className="size-11" />
               </View>
             </View>
@@ -299,6 +309,12 @@ export function ParentsPage() {
                 submitBehavior="submit"
                 onSubmitEditing={() => send(text)}
                 accessibilityLabel="생활 질문"
+                onFocus={() => {
+                  typingFocus.current = true;
+                }}
+                onBlur={() => {
+                  typingFocus.current = false;
+                }}
                 className="h-11 min-w-0 flex-1 py-0 text-text-1"
                 // 한 줄 입력칸에 lineHeight를 주면 iOS에서 글자가 아래로 밀린다
                 style={[
@@ -306,9 +322,10 @@ export function ParentsPage() {
                   font('medium'),
                 ]}
               />
-              <Pressable
+              <PressableScale
                 accessibilityRole="button"
                 accessibilityLabel="보내기"
+                scaleTo={0.88}
                 accessibilityState={{ disabled: !text.trim() }}
                 disabled={!text.trim()}
                 onPress={() => send(text)}
@@ -321,11 +338,11 @@ export function ParentsPage() {
                   size={20}
                   className={text.trim() ? 'text-on-accent' : 'text-text-off'}
                 />
-              </Pressable>
+              </PressableScale>
             </View>
           )}
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
 
       <Sheet visible={history} onClose={() => setHistory(false)}>
         <View className="flex-row items-center justify-between">

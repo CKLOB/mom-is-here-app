@@ -140,6 +140,7 @@ export function ChatMessage({ m, speaking, onStopSpeaking, onReport, onRetry }: 
                       if (!on) showToast('알려줘서 고마워요');
                     }
                   }}
+                  hitSlop={6}
                   className="size-8 items-center justify-center rounded-chip active:opacity-60">
                   <Icon name={icon} size={16} className={on ? 'text-text-1' : 'text-text-off'} />
                 </Pressable>
