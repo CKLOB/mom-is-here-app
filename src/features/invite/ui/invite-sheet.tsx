@@ -1,5 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
@@ -14,12 +15,16 @@ type Props = {
 /** 초대 보내기: 링크 복사 / 문자 · 받는 사람 화면 미리보기 */
 export function InviteSheet({ who, onClose }: Props) {
   const showToast = useStore((s) => s.showToast);
-  const parent = who === '부모님' || who === '엄마' || who === '아빠';
+  // 닫히는 동안에도 이름이 남아 있게 마지막으로 연 사람을 들고 있는다
+  const [shown, setShown] = useState(who);
+  if (who && who !== shown) setShown(who);
+  const name = who ?? shown;
+  const parent = name === '부모님' || name === '엄마' || name === '아빠';
   const link = `ummawatda.app/i/${parent ? 'dad' : 'friend'}-8KQ2`;
   return (
     <Sheet visible={!!who} onClose={onClose}>
       <Text variant="head" weight="bold">
-        {who} 초대하기
+        {name} 초대하기
       </Text>
       <Text variant="sub" tone="text2" className="mt-1">
         링크를 받은 사람이 수락해야 연결돼요. 7일 뒤 만료돼요.
