@@ -102,13 +102,6 @@ export function ParentsPage() {
           <>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="엄빠 AI와 통화"
-              onPress={() => router.push('/call')}
-              className="size-10 items-center justify-center">
-              <Icon name="phoneFill" size={22} className="text-text-off" />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
               accessibilityLabel="지난 대화"
               onPress={() => setHistory(true)}
               className="size-10 items-center justify-center">
@@ -292,16 +285,9 @@ export function ParentsPage() {
             <View className="flex-row items-center gap-2 rounded-card bg-card p-1.5">
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="냉장고 사진으로 물어보기"
-                onPress={() => router.push('/fridge')}
-                className="size-11 shrink-0 items-center justify-center rounded-chip active:opacity-60">
-                <Icon name="camera" size={22} className="text-text-2" />
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
                 accessibilityLabel="음성으로 질문"
                 onPress={() => (consents.voice ? openVoice() : setPerm(true))}
-                className="-ml-2 size-11 shrink-0 items-center justify-center rounded-chip active:opacity-60">
+                className="size-11 shrink-0 items-center justify-center rounded-chip active:opacity-60">
                 <Icon name="microphone" size={22} className="text-text-2" />
               </Pressable>
               <TextInput
