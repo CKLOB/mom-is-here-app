@@ -4,15 +4,27 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
+import { useStore } from '@/entities/demo';
 import { fontFiles } from '@/shared/config';
 import { ThemeProvider, useTheme } from '@/shared/lib/theme';
+import { Toast } from '@/shared/ui';
 
 SplashScreen.preventAutoHideAsync();
 
+/** 저장된 데모 상태(AsyncStorage)를 다 읽었는지 */
+function useHydrated() {
+  return useSyncExternalStore(
+    (onChange) => useStore.persist.onFinishHydration(onChange),
+    () => useStore.persist.hasHydrated(),
+  );
+}
+
 function Navigation() {
   const { scheme, colors } = useTheme();
+  const onboarded = useStore((s) => s.onboarded);
+  const toast = useStore((s) => s.toast);
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {
     ...base,
@@ -29,9 +41,17 @@ function Navigation() {
   return (
     <NavThemeProvider value={navTheme}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="design-system" />
+        <Stack.Protected guard={onboarded}>
+          <Stack.Screen name="(app)" />
+        </Stack.Protected>
+        {/* 온보딩 전에는 앱 대신 여기로 온다 */}
+        <Stack.Protected guard={!onboarded}>
+          <Stack.Screen name="onboarding" />
+          <Stack.Screen name="auth" />
+        </Stack.Protected>
+        {/* 초대받은 사람·부모용 화면은 온보딩과 상관없이 연다 */}
       </Stack>
+      {!!toast && <Toast message={toast} />}
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
     </NavThemeProvider>
   );
@@ -39,15 +59,19 @@ function Navigation() {
 
 export default function RootLayout() {
   const [loaded, error] = useFonts(fontFiles);
+  const hydrated = useHydrated();
+  const theme = useStore((s) => s.theme);
+  const fontScale = useStore((s) => s.fontScale);
+  const ready = (loaded || !!error) && hydrated;
 
   useEffect(() => {
-    if (loaded || error) SplashScreen.hideAsync();
-  }, [loaded, error]);
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
 
-  if (!loaded && !error) return null;
+  if (!ready) return null;
 
   return (
-    <ThemeProvider fontsLoaded={loaded}>
+    <ThemeProvider preference={theme} fontScale={fontScale} fontsLoaded={loaded}>
       <Navigation />
     </ThemeProvider>
   );
