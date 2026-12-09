@@ -10,7 +10,6 @@ import {
   BottomCTA,
   Check,
   Cta,
-  Field,
   Icon,
   IconDot,
   type IconName,
@@ -21,6 +20,8 @@ import {
   Row,
   Screen,
   SectionTitle,
+  SOCIAL_LABEL,
+  SocialButton,
   StepCard,
   Text,
 } from '@/shared/ui';
@@ -45,7 +46,7 @@ const VOICE_TERMS = [
   `언제든 철회할 수 있고, 철회하면 바로 지워요`,
 ];
 const STEPS: [IconName, string, string][] = [
-  ['lock', '본인 확인', '휴대폰 번호로 직접 하는지 확인해요'],
+  ['lock', '본인 확인', '가입한 계정으로 한 번 더 로그인해요'],
   ['write', '따로 동의', '앱 이용 동의와 별개로 목소리 동의를 받아요'],
   ['microphone', '문장 5개 녹음', '3분쯤 걸려요. 녹음은 만든 뒤 지워요'],
 ];
@@ -60,8 +61,7 @@ export function ParentVoicePage() {
   const [step, setStep] = useState<'intro' | 'verify' | 'consent' | 'record' | 'making' | 'done'>(
     'intro',
   );
-  const [sent, setSent] = useState(false);
-  const [code, setCode] = useState('');
+  const provider = useStore((s) => s.loginProvider) ?? 'kakao';
   const [agree, setAgree] = useState<number[]>([]);
   const [line, setLine] = useState(0);
   const [rec, setRec] = useState<'idle' | 'on' | 'ok'>('idle');
@@ -199,20 +199,17 @@ export function ParentVoicePage() {
         footer={
           <BottomCTA>
             {step === 'intro' && <Cta onPress={() => setStep('verify')}>시작하기</Cta>}
-            {step === 'verify' &&
-              (sent ? (
-                <Cta disabled={code.length < 6} onPress={() => setStep('consent')}>
-                  확인
-                </Cta>
-              ) : (
-                <Cta
-                  onPress={() => {
-                    setSent(true);
-                    showToast('인증번호를 보냈어요');
-                  }}>
-                  인증번호 받기
-                </Cta>
-              ))}
+            {step === 'verify' && (
+              // 데모: 공급자 SDK로 다시 로그인한 것으로 친다. 실제로는 새 ID 토큰을 음색 등록 요청에 같이 보낸다
+              <SocialButton
+                provider={provider}
+                onPress={() => {
+                  showToast('본인 확인했어요');
+                  setStep('consent');
+                }}>
+                {`${SOCIAL_LABEL[provider]}로 다시 로그인`}
+              </SocialButton>
+            )}
             {step === 'consent' && (
               <Cta
                 disabled={agree.length < VOICE_TERMS.length}
@@ -247,20 +244,14 @@ export function ParentVoicePage() {
           </>
         )}
         {step === 'verify' && (
-          <StepCard art="list" title="본인 확인" sub={`${ME} 명의 휴대폰으로 확인해요`}>
-            <View className="gap-3">
-              <Field label="휴대폰 번호" value="010-2345-6789" editable={false} />
-              {sent && (
-                <Field
-                  label="인증번호 6자리"
-                  inputMode="numeric"
-                  autoFocus
-                  value={code}
-                  onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
-                  hint="문자로 보냈어요 · 3:00 안에 입력"
-                />
-              )}
-            </View>
+          <StepCard
+            art="list"
+            title="본인 확인"
+            sub={`${ME}가 가입한 ${SOCIAL_LABEL[provider]} 계정으로 한 번 더 로그인해 주세요`}>
+            <Note>
+              다른 사람이 대신 목소리를 등록하지 못하게, 등록할 때마다 확인해요. 다른 계정으로
+              로그인하면 등록할 수 없어요.
+            </Note>
           </StepCard>
         )}
         {step === 'consent' && (

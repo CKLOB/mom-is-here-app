@@ -7,12 +7,14 @@ import { usePermission } from '@/features/permission';
 import { cn } from '@/shared/lib/cn';
 import {
   Avatar,
+  BrandMark,
   Chips,
   Cta,
   Icon,
   ListCard,
   Screen,
   SectionTitle,
+  SOCIAL_LABEL,
   Sheet,
   Text,
   Toggle,
@@ -249,11 +251,14 @@ export function MyPage() {
       <ListCard>
         <View className="flex-row items-center gap-3 px-5 py-4">
           <Text weight="medium" className="flex-1">
-            휴대폰 번호
+            로그인 계정
           </Text>
-          <Text variant="sub" tone="text3">
-            {s.phone || '010-1234-5678'}
-          </Text>
+          <View className="flex-row items-center gap-1.5">
+            <BrandMark provider={s.loginProvider ?? 'kakao'} size={16} className="text-text-3" />
+            <Text variant="sub" tone="text3">
+              {`${SOCIAL_LABEL[s.loginProvider ?? 'kakao']}로 로그인`}
+            </Text>
+          </View>
         </View>
         {ACCOUNT.map(([k, t]) => (
           <LinkRow key={k} title={t} onPress={() => setSheet(k)} divider dim={k === 'leave'} />

@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createJSONStorage, persist } from 'zustand/middleware';
+
+import type { SocialProvider } from '@/shared/ui';
 import {
   chores as seedChores,
   initialChat,
@@ -59,7 +61,8 @@ export type Store = {
   posts: Post[];
   questions: Question[];
   toast: string | null;
-  phone: string;
+  /** 로그인한 소셜 계정 (데모: 고른 버튼) */
+  loginProvider: SocialProvider | null;
   readNotis: string[];
   demoState: DemoState;
   interviewDone: number;
@@ -143,7 +146,7 @@ const seed = () => ({
   posts: seedPosts,
   questions: seedQuestions,
   toast: null as string | null,
-  phone: '',
+  loginProvider: null as SocialProvider | null,
   readNotis: [] as string[],
   demoState: 'normal' as DemoState,
   interviewDone: 12,
@@ -293,18 +296,24 @@ export const useStore = create<Store>()(
     {
       name: 'ummawatda-demo',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 3,
+      version: 4,
       partialize: ({ toast: _t, demoState: _d, ...rest }) => rest,
       // v2: 목데이터 이름 변경 — 저장된 글·대화를 새 시드로 교체(온보딩 상태는 유지)
       // v3: 기획서 18개 기능에 맞춤 — 통화·카메라 권한 제거, 가족 노하우 저장 요청 상태 추가
+      // v4: 휴대폰 번호 가입 → 소셜 로그인 (phone 제거)
       migrate: (old, version) => {
         const s = seed();
-        const o = old as Store;
+        const { phone: _p, ...o } = old as Store & { phone?: unknown };
         const next = version < 2 ? { ...o, posts: s.posts, chat: s.chat } : o;
         const { camera: _c, ...perms } = (o.perms ?? s.perms) as Store['perms'] & {
           camera?: unknown;
         };
-        return { ...next, perms, voiceLogs: s.voiceLogs } as Store;
+        return {
+          ...next,
+          perms,
+          voiceLogs: s.voiceLogs,
+          loginProvider: o.loginProvider ?? null,
+        } as Store;
       },
     },
   ),

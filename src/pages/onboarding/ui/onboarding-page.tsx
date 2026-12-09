@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { BackHandler, Pressable, View } from 'react-native';
+import { BackHandler, Platform, Pressable, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { styles, useStore, type StyleId } from '@/entities/demo';
@@ -18,6 +18,9 @@ import {
   Pill,
   PressableScale,
   Screen,
+  SOCIAL_PROVIDERS,
+  SocialButton,
+  type SocialProvider,
   StepBar,
   StepCard,
   StepSwap,
@@ -45,12 +48,22 @@ const STEP: { art: IllustName; title: string; sub: string }[] = [
   { art: 'heart', title: '가까운 사람을 초대할까요?', sub: '선택이에요. 안 해도 모든 기능을 써요' },
 ];
 
+// Apple 로그인은 iOS(와 웹 미리보기)에만. Android는 카카오·Google
+const LOGIN_PROVIDERS = SOCIAL_PROVIDERS.filter((p) => p !== 'apple' || Platform.OS !== 'android');
+
 const toggle = (list: string[], v: string) =>
   list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 
 export function OnboardingPage() {
   const params = useLocalSearchParams<{ step?: string }>();
   const finish = useStore((s) => s.finishOnboarding);
+  const set = useStore((s) => s.set);
+  // 데모: 공급자 SDK 로그인 대신 바로 처음 가입한 사람의 약관 동의로 간다.
+  // 실제 연동 후에는 서버 응답의 newMember가 false면 홈으로 보낸다.
+  const login = (p: SocialProvider) => {
+    set({ loginProvider: p });
+    router.push('/auth');
+  };
   const [step, setStep] = useState(() => Number(params.step) || 0);
   const [invite, setInvite] = useState<string | null>(null);
   const [areas, setAreas] = useState(['집안일', '요리', '일정']);
@@ -83,10 +96,9 @@ export function OnboardingPage() {
         footer={
           <BottomCTA>
             <View className="gap-2">
-              <Cta onPress={() => router.push('/auth')}>휴대폰 번호로 시작하기</Cta>
-              <Cta tone="fill" onPress={() => router.push('/auth?method=email')}>
-                이메일로 시작하기
-              </Cta>
+              {LOGIN_PROVIDERS.map((p) => (
+                <SocialButton key={p} provider={p} onPress={() => login(p)} />
+              ))}
               <Text variant="meta" tone="text3" className="pt-2 text-center">
                 엄빠 AI는 AI예요. 실제 부모를 대신하지 않아요.
               </Text>

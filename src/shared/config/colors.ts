@@ -65,6 +65,18 @@ const light = {
   onAccent: palette.white,
   divider: palette.grey100,
   scrim: 'rgba(0, 0, 0, 0.4)',
+
+  /**
+   * 소셜 로그인 버튼 전용 브랜드 색. 공급자 가이드가 정한 색이라 다른 곳에 쓰지 않는다 (SocialButton만).
+   * 카카오: 노랑 바탕 + 85% 검정 글자, Apple: 검정 바탕(다크는 흰 바탕), Google: 흰 바탕 + 회색 외곽선(다크는 어두운 바탕)
+   */
+  kakao: '#fee500',
+  onKakao: '#262200',
+  apple: palette.black,
+  onApple: palette.white,
+  google: palette.white,
+  onGoogle: '#1f1f1f',
+  googleLine: '#747775',
 } as const;
 
 export type ThemeColors = { [K in keyof typeof light]: string };
@@ -92,6 +104,13 @@ const dark: ThemeColors = {
   onAccent: palette.white,
   divider: '#262b33',
   scrim: 'rgba(0, 0, 0, 0.55)',
+  kakao: '#fee500',
+  onKakao: '#262200',
+  apple: palette.white,
+  onApple: palette.black,
+  google: '#131314',
+  onGoogle: '#e3e3e3',
+  googleLine: '#8e918f',
 };
 
 export const Colors = { light, dark } as const;

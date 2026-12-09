@@ -149,7 +149,8 @@ export function FriendInvitePage() {
         </View>
       </View>
       <Text variant="meta" tone="text3" className="mt-2 px-1">
-        엄마왔다 계정이 없으면 휴대폰 번호로 바로 만들어요. 연결은 언제든 끊을 수 있어요.
+        엄마왔다 계정이 없으면 카카오·Google·Apple 계정으로 바로 만들어요. 연결은 언제든 끊을 수
+        있어요.
       </Text>
     </Screen>
   );

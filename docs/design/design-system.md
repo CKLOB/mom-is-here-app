@@ -47,6 +47,7 @@
 - 나머지 글자·아이콘·탭·칩은 무채색 단계(`text1` → `text2` → `text3` → `textOff`)로 위계를 만든다.
 - 상태 구분(기록/추정, 공통/가족)은 색 대신 채움 vs 외곽선으로 한다 → `<Tag tone="fill" | "line">`.
 - 빨강(`danger`)은 글자에만 쓴다. 위험한 버튼은 `<Cta tone="danger">`.
+- 예외: 소셜 로그인 버튼은 공급자 가이드가 정한 브랜드 색(`kakao`, `apple`, `google` …)과 로고(`BrandMark`)를 쓴다. 이 색과 로고는 `<SocialButton provider>` 안에서만 쓰고, 화면에서 직접 쓰지 않는다. 로그인 버튼은 `Cta`가 아니라 `SocialButton`으로 만든다.
 
 ## 3. 타이포: SUIT
 

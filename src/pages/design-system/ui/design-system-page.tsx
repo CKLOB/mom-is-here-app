@@ -29,6 +29,8 @@ import {
   SectionTitle,
   Sheet,
   Skeleton,
+  SOCIAL_PROVIDERS,
+  SocialButton,
   StepCard,
   Tag,
   Text,
@@ -41,6 +43,15 @@ import {
 
 const SURFACES: (keyof ThemeColors)[] = ['page', 'card', 'inset', 'fill', 'hairline'];
 const INKS: (keyof ThemeColors)[] = ['text1', 'text2', 'text3', 'textOff'];
+const SOCIAL: (keyof ThemeColors)[] = [
+  'kakao',
+  'onKakao',
+  'apple',
+  'onApple',
+  'google',
+  'onGoogle',
+  'googleLine',
+];
 const ACCENTS: (keyof ThemeColors)[] = [
   'accent',
   'accentPress',
@@ -97,6 +108,8 @@ export function DesignSystemPage() {
       <Swatches keys={INKS} />
       <SectionTitle>색 · 강조</SectionTitle>
       <Swatches keys={ACCENTS} />
+      <SectionTitle>색 · 소셜 로그인 (SocialButton 전용)</SectionTitle>
+      <Swatches keys={SOCIAL} />
 
       <SectionTitle>타이포</SectionTitle>
       <ListCard>
@@ -214,6 +227,17 @@ export function DesignSystemPage() {
         <Cta tone="fill">보조 행동</Cta>
         <Cta tone="danger">가족에서 나가기</Cta>
         <Cta disabled>비활성</Cta>
+      </View>
+
+      <SectionTitle>소셜 로그인</SectionTitle>
+      <View className="gap-2">
+        {SOCIAL_PROVIDERS.map((p) => (
+          <SocialButton key={p} provider={p} />
+        ))}
+        <SocialButton provider="kakao">카카오로 다시 로그인</SocialButton>
+        <Text variant="meta" tone="text3" className="px-1">
+          Apple 버튼은 Android에서 숨겨요. 다크 모드에서는 Apple·Google 버튼 색이 바뀌어요.
+        </Text>
       </View>
 
       <SectionTitle>상태 화면</SectionTitle>
