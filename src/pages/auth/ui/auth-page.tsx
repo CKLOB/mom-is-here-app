@@ -1,13 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import {
-  BackHandler,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  TextInput,
-  View,
-} from 'react-native';
+import { BackHandler, Platform, Pressable, TextInput, View } from 'react-native';
 
 import { terms, useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
@@ -87,9 +80,7 @@ export function AuthPage() {
   );
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <>
       {step === 'id' && (
         <IdStep
           header={header}
@@ -115,7 +106,7 @@ export function AuthPage() {
       {step === 'terms' && (
         <TermsStep header={header} onNext={() => router.replace('/onboarding?step=1')} />
       )}
-    </KeyboardAvoidingView>
+    </>
   );
 }
 

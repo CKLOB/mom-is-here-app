@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { pantryCheck, StateGate, useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
@@ -71,9 +71,7 @@ export function ShoppingPage() {
   };
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <>
       <Screen header={<AppBar title="장보기" onBack={goBack} />}>
         <StateGate
           skeleton="list"
@@ -212,6 +210,6 @@ export function ShoppingPage() {
           })}
         </StateGate>
       </Screen>
-    </KeyboardAvoidingView>
+    </>
   );
 }

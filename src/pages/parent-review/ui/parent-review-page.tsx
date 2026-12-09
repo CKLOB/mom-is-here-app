@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { user, useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
@@ -43,9 +43,7 @@ export function ParentReviewPage() {
   const [know, setKnow] = useState(PROFILE.knowledge);
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <>
       <Screen
         header={<AppBar title="AI 프로필 검토" onBack={goBack} />}
         footer={
@@ -156,6 +154,6 @@ export function ParentReviewPage() {
           ))}
         </View>
       </Screen>
-    </KeyboardAvoidingView>
+    </>
   );
 }

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
@@ -30,9 +30,7 @@ export function EventNewPage() {
   ).filter((d, i, a) => a.indexOf(d) === i);
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <>
       <Screen
         header={<AppBar title="일정 넣기" onBack={back} />}
         footer={
@@ -141,6 +139,6 @@ export function EventNewPage() {
         onSave={setTime}
         onClose={() => setTimeOpen(false)}
       />
-    </KeyboardAvoidingView>
+    </>
   );
 }

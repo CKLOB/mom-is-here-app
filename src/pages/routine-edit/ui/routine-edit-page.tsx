@@ -1,6 +1,6 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { useStore, type Chore } from '@/entities/demo';
@@ -81,9 +81,7 @@ export function RoutineEditPage() {
   };
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <>
       <Screen
         header={<AppBar title={isNew ? '루틴 추가' : '루틴 고치기'} onBack={back} />}
         footer={
@@ -177,6 +175,6 @@ export function RoutineEditPage() {
           </View>
         </View>
       </Screen>
-    </KeyboardAvoidingView>
+    </>
   );
 }

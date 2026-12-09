@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
@@ -25,9 +25,7 @@ export function AskParentPage() {
   const [text, setText] = useState('무생채 할 때 무에서 물 너무 많이 나오는데 어떻게 해?');
   const [save, setSave] = useState(true);
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <>
       <Screen
         header={
           <AppBar
@@ -94,6 +92,6 @@ export function AskParentPage() {
           <Toggle label="저장 요청" on={save} onChange={() => setSave(!save)} />
         </View>
       </Screen>
-    </KeyboardAvoidingView>
+    </>
   );
 }

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import { useTheme } from '@/shared/lib/theme';
@@ -25,9 +25,7 @@ export function TipWritePage() {
   const [src, setSrc] = useState<(typeof SOURCES)[number][0]>('direct');
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <>
       <Screen
         header={<AppBar title="생활 팁 공유" onBack={back} />}
         footer={
@@ -83,6 +81,6 @@ export function TipWritePage() {
           </Text>
         </View>
       </Screen>
-    </KeyboardAvoidingView>
+    </>
   );
 }

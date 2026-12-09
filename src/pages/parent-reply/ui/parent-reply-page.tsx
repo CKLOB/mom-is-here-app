@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { View } from 'react-native';
 
 import { user, useStore } from '@/entities/demo';
 import {
@@ -67,9 +67,7 @@ export function ParentReplyPage() {
     );
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <>
       <Screen
         header={<AppBar title="답장하기" onBack={goBack} />}
         footer={
@@ -149,6 +147,6 @@ export function ParentReplyPage() {
           />
         </View>
       </Screen>
-    </KeyboardAvoidingView>
+    </>
   );
 }

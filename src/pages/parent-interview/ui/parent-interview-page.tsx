@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { interviewQs, user, useStore } from '@/entities/demo';
 import { BottomCTA, Cta, Icon, Progress, Screen, StepCard, Text, TextArea } from '@/shared/ui';
@@ -43,9 +43,7 @@ export function ParentInterviewPage() {
     );
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <>
       <Screen
         header={
           <View className="h-14 flex-row items-center gap-2 px-1">
@@ -87,6 +85,6 @@ export function ParentInterviewPage() {
           답하기 어려운 건 건너뛰어도 돼요. 언제든 그만하고 나중에 이어서 할 수 있어요.
         </Text>
       </Screen>
-    </KeyboardAvoidingView>
+    </>
   );
 }
