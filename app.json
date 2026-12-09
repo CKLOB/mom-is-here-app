@@ -7,7 +7,11 @@
     "icon": "./assets/images/icon.png",
     "scheme": "ummawatda",
     "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.cklob.momishere"
+    },
     "android": {
+      "package": "com.cklob.momishere",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -35,6 +39,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "e5eb24cb-a84b-4e83-ad95-7d2b3de210a8"
+      }
+    },
+    "owner": "koreahghg"
   }
 }
