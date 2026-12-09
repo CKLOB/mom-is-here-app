@@ -30,6 +30,10 @@ export default function TabLayout() {
     <Tabs
       screenOptions={({ route }) => ({
         headerShown: false,
+        // 탭을 바꿀 때 화면이 살짝 옆으로 밀리며 바뀐다
+        animation: 'shift',
+        // 키보드가 올라오면 탭 바를 숨겨 입력칸이 키보드 바로 위에 붙는다
+        tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: colors.text1,
         tabBarInactiveTintColor: colors.textOff,
         tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.hairline },
