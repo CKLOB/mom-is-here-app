@@ -131,7 +131,7 @@ function AnswerSheet({
   onClose: () => void;
 }) {
   const questions = useStore((s) => s.questions);
-  const addToFamily = useStore((s) => s.addToFamily);
+  const requestFamily = useStore((s) => s.requestFamily);
   const showToast = useStore((s) => s.showToast);
   const cur = q ? (questions.find((x) => x.id === q.id) ?? q) : null;
   return (
@@ -155,10 +155,14 @@ function AnswerSheet({
               <Cta tone="fill" onPress={onClose}>
                 가족 노하우에 저장돼 있어요
               </Cta>
+            ) : cur.familyRequested ? (
+              <Cta tone="fill" onPress={onClose}>
+                {`${cur.to}의 저장 동의를 기다리고 있어요`}
+              </Cta>
             ) : (
               <Cta
                 onPress={() => {
-                  addToFamily(cur.id);
+                  requestFamily(cur.id);
                   showToast(`${cur.to}에게 저장 동의를 요청했어요`);
                   onClose();
                 }}>
