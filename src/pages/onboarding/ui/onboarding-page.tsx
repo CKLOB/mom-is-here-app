@@ -16,8 +16,11 @@ import {
   Illust,
   Logo,
   Pill,
+  PressableScale,
   Screen,
+  StepBar,
   StepCard,
+  StepSwap,
   Text,
   type IllustName,
 } from '@/shared/ui';
@@ -129,10 +132,7 @@ export function OnboardingPage() {
           </Pressable>
           <View className="mr-5 flex-1 flex-row gap-1">
             {[1, 2, 3, 4].map((i) => (
-              <View
-                key={i}
-                className={cn('h-1 flex-1 rounded-chip', i <= step ? 'bg-text-1' : 'bg-hairline')}
-              />
+              <StepBar key={i} on={i <= step} />
             ))}
           </View>
         </View>
@@ -153,113 +153,117 @@ export function OnboardingPage() {
           )}
         </BottomCTA>
       }>
-      <StepCard art={cur.art} title={cur.title} sub={cur.sub}>
-        {step === 1 && (
-          <View className="flex-row flex-wrap gap-2">
-            {AREAS.map((a) => (
-              <Pill
-                key={a}
-                size="md"
-                on={areas.includes(a)}
-                onPress={() => setAreas(toggle(areas, a))}>
-                {a}
-              </Pill>
-            ))}
-          </View>
-        )}
+      <StepSwap step={step}>
+        <StepCard art={cur.art} title={cur.title} sub={cur.sub}>
+          {step === 1 && (
+            <View className="flex-row flex-wrap gap-2">
+              {AREAS.map((a) => (
+                <Pill
+                  key={a}
+                  size="md"
+                  on={areas.includes(a)}
+                  onPress={() => setAreas(toggle(areas, a))}>
+                  {a}
+                </Pill>
+              ))}
+            </View>
+          )}
 
-        {step === 2 && (
-          <View className="gap-2">
-            {styles.map((st) => {
-              const on = style === st.id;
-              return (
-                <Pressable
-                  key={st.id}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => setStyle(st.id)}
-                  className={cn(
-                    // ds-ok: 선택 상태 외곽선 (웹 inset 1.5px), 안 고른 칸도 같은 두께로 자리를 잡아 둔다
-                    'w-full rounded-inset border-[1.5px] bg-inset px-4 py-3.5 active:opacity-70',
-                    on ? 'border-text-1' : 'border-transparent',
-                  )}>
-                  <View className="flex-row items-center justify-between">
-                    <Text weight="medium">{st.name}</Text>
-                    <Text variant="meta" tone="text3">
-                      {st.desc}
-                    </Text>
-                  </View>
-                  {on && (
-                    <Animated.View
-                      entering={FadeInDown.duration(motion.rise)}
-                      style={{
-                        marginTop: 12,
-                        flexDirection: 'row',
-                        alignItems: 'flex-start',
-                        gap: 8,
-                      }}>
-                      <Avatar name="엄빠" ai size={24} />
-                      <Text variant="sub" tone="text2" className="flex-1">
-                        {st.sample}
+          {step === 2 && (
+            <View className="gap-2">
+              {styles.map((st) => {
+                const on = style === st.id;
+                return (
+                  <PressableScale
+                    key={st.id}
+                    accessibilityRole="radio"
+                    scaleTo={0.98}
+                    accessibilityState={{ selected: on }}
+                    onPress={() => setStyle(st.id)}
+                    className={cn(
+                      // ds-ok: 선택 상태 외곽선 (웹 inset 1.5px), 안 고른 칸도 같은 두께로 자리를 잡아 둔다
+                      'w-full rounded-inset border-[1.5px] bg-inset px-4 py-3.5',
+                      on ? 'border-text-1' : 'border-transparent',
+                    )}>
+                    <View className="flex-row items-center justify-between">
+                      <Text weight="medium">{st.name}</Text>
+                      <Text variant="meta" tone="text3">
+                        {st.desc}
                       </Text>
-                    </Animated.View>
-                  )}
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
+                    </View>
+                    {on && (
+                      <Animated.View
+                        entering={FadeInDown.duration(motion.rise)}
+                        style={{
+                          marginTop: 12,
+                          flexDirection: 'row',
+                          alignItems: 'flex-start',
+                          gap: 8,
+                        }}>
+                        <Avatar name="엄빠" ai size={24} />
+                        <Text variant="sub" tone="text2" className="flex-1">
+                          {st.sample}
+                        </Text>
+                      </Animated.View>
+                    )}
+                  </PressableScale>
+                );
+              })}
+            </View>
+          )}
 
-        {step === 3 && (
-          <View className="gap-5">
-            <View>
-              <Text variant="meta" tone="text3">
-                빨래는 며칠에 한 번?
-              </Text>
-              <View className="mt-2 flex-row gap-1.5">
-                {[3, 5, 7, 10, 14].map((d) => (
-                  <Cell key={d} on={laundry === d} onPress={() => setLaundry(d)}>
-                    {`${d}일`}
-                  </Cell>
-                ))}
+          {step === 3 && (
+            <View className="gap-5">
+              <View>
+                <Text variant="meta" tone="text3">
+                  빨래는 며칠에 한 번?
+                </Text>
+                <View className="mt-2 flex-row gap-1.5">
+                  {[3, 5, 7, 10, 14].map((d) => (
+                    <Cell key={d} on={laundry === d} onPress={() => setLaundry(d)}>
+                      {`${d}일`}
+                    </Cell>
+                  ))}
+                </View>
+              </View>
+              <View>
+                <Text variant="meta" tone="text3">
+                  분리수거 배출 요일
+                </Text>
+                <View className="mt-2 flex-row gap-1.5">
+                  {DAYS.map((d) => (
+                    <Cell key={d} on={trash.includes(d)} onPress={() => setTrash(toggle(trash, d))}>
+                      {d}
+                    </Cell>
+                  ))}
+                </View>
               </View>
             </View>
-            <View>
-              <Text variant="meta" tone="text3">
-                분리수거 배출 요일
-              </Text>
-              <View className="mt-2 flex-row gap-1.5">
-                {DAYS.map((d) => (
-                  <Cell key={d} on={trash.includes(d)} onPress={() => setTrash(toggle(trash, d))}>
-                    {d}
-                  </Cell>
-                ))}
-              </View>
-            </View>
-          </View>
-        )}
+          )}
 
-        {step === 4 && (
-          <View className="gap-2">
-            {['부모님', '형제자매', '친구'].map((t) => (
-              <View
-                key={t}
-                className="flex-row items-center justify-between rounded-inset bg-inset px-4 py-3">
-                <Text weight="medium">{t}</Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${t} 초대`}
-                  onPress={() => setInvite(t)}
-                  className="h-8 items-center justify-center rounded-chip bg-accent-soft px-3.5 active:opacity-70">
-                  <Text variant="sub" weight="medium" tone="accentInk">
-                    초대
-                  </Text>
-                </Pressable>
-              </View>
-            ))}
-          </View>
-        )}
-      </StepCard>
+          {step === 4 && (
+            <View className="gap-2">
+              {['부모님', '형제자매', '친구'].map((t) => (
+                <View
+                  key={t}
+                  className="flex-row items-center justify-between rounded-inset bg-inset px-4 py-3">
+                  <Text weight="medium">{t}</Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t} 초대`}
+                    onPress={() => setInvite(t)}
+                    hitSlop={8}
+                    className="h-9 items-center justify-center rounded-chip bg-accent-soft px-4 active:opacity-70">
+                    <Text variant="sub" weight="medium" tone="accentInk">
+                      초대
+                    </Text>
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          )}
+        </StepCard>
+      </StepSwap>
 
       <InviteSheet who={invite} onClose={() => setInvite(null)} />
       {push.sheet}
@@ -270,17 +274,19 @@ export function OnboardingPage() {
 /** 루틴 단계의 고르는 칸 (한 줄을 똑같이 나눠 쓴다) */
 function Cell({ on, onPress, children }: { on: boolean; onPress: () => void; children: string }) {
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       onPress={onPress}
+      scaleTo={0.92}
+      wrapStyle={{ flex: 1 }}
       className={cn(
-        'h-10 flex-1 items-center justify-center rounded-inset active:opacity-70',
+        'h-11 flex-1 items-center justify-center rounded-inset',
         on ? 'bg-toast' : 'bg-fill',
       )}>
       <Text variant="sub" weight="medium" tone={on ? 'onAccent' : 'text2'}>
         {children}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }

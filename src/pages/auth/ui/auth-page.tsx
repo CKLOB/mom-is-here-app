@@ -12,6 +12,7 @@ import {
   Icon,
   Note,
   Screen,
+  StepBar,
   Sheet,
   StepCard,
   Text,
@@ -67,13 +68,7 @@ export function AuthPage() {
       </Pressable>
       <View className="mr-5 flex-1 flex-row gap-1">
         {STEPS.map((k, i) => (
-          <View
-            key={k}
-            className={cn(
-              'h-1 flex-1 rounded-chip',
-              i <= STEPS.indexOf(step) ? 'bg-text-1' : 'bg-hairline',
-            )}
-          />
+          <StepBar key={k} on={i <= STEPS.indexOf(step)} />
         ))}
       </View>
     </View>
