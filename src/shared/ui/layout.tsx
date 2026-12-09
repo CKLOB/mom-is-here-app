@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { brandImages } from '@/shared/config';
@@ -8,6 +9,7 @@ import { useTheme } from '@/shared/lib/theme';
 
 import { Icon } from './icon';
 import { Image } from './image';
+import { KeyboardAvoid, useKeyboard } from './motion';
 import { Text } from './text';
 
 type ScreenProps = {
@@ -19,28 +21,43 @@ type ScreenProps = {
   scroll?: boolean;
   /** 본문 여백. 기본: 좌우 16, 아래 40 */
   contentClassName?: string;
+  /** false면 키보드를 피하지 않는다. 기본: 키보드가 올라오는 만큼 본문과 footer를 같은 프레임에 올린다 */
+  avoidKeyboard?: boolean;
   children: ReactNode;
 };
 
 /** 화면 바탕: page 면 + 위쪽 안전 영역 + 고정 헤더/푸터 */
-export function Screen({ header, footer, scroll = true, contentClassName, children }: ScreenProps) {
+export function Screen({
+  header,
+  footer,
+  scroll = true,
+  contentClassName,
+  avoidKeyboard = true,
+  children,
+}: ScreenProps) {
   const insets = useSafeAreaInsets();
   const body = cn('px-4 pb-10', contentClassName);
-  return (
-    <View className="flex-1 bg-page" style={{ paddingTop: insets.top }}>
-      {header}
+  const main = (
+    <>
       {scroll ? (
         <ScrollView
           className="flex-1"
           contentContainerClassName={body}
           showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled">
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive">
           {children}
         </ScrollView>
       ) : (
         <View className={cn('flex-1', body)}>{children}</View>
       )}
       {footer}
+    </>
+  );
+  return (
+    <View className="flex-1 bg-page" style={{ paddingTop: insets.top }}>
+      {header}
+      {avoidKeyboard ? <KeyboardAvoid>{main}</KeyboardAvoid> : main}
     </View>
   );
 }
@@ -150,11 +167,21 @@ export function AppBar({ title, onBack, right }: AppBarProps) {
   );
 }
 
+/**
+ * 화면 아래 고정 버튼 영역. Screen의 footer에 둔다.
+ * 키보드가 올라오면 Screen이 같이 올려 주고, 여기서는 홈 인디케이터 여백을 키보드 높이만큼 줄여
+ * 버튼이 키보드 바로 위(12)에 붙는다. 버튼 여러 개는 8 간격으로 쌓인다.
+ */
 export function BottomCTA({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const kb = useKeyboard();
+  const rest = Math.max(insets.bottom, 12) + 12;
+  const anim = useAnimatedStyle(() => ({
+    paddingBottom: Math.max(12, rest - kb.height.get()),
+  }));
   return (
-    <View className="bg-page px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 12) + 12 }}>
-      {children}
-    </View>
+    <Animated.View style={anim}>
+      <View className="gap-2 bg-page px-5 pt-3">{children}</View>
+    </Animated.View>
   );
 }
