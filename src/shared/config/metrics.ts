@@ -47,4 +47,18 @@ export const size = {
 
 export const motion = {
   rise: 220,
+  /** 시트가 닫히며 내려가는 시간 */
+  fall: 200,
+} as const;
+
+/**
+ * 스프링 (Reanimated withSpring 설정). 손가락을 따라오는 쫀득한 느낌을 낸다.
+ * press: 눌릴 때는 빠르고 단단하게 · release: 뗄 때 살짝 튕기며 돌아온다
+ * sheet: 시트가 올라올 때 끝에서 아주 조금 튕긴다 · snap: 드래그를 놓았을 때 제자리로
+ */
+export const spring = {
+  press: { damping: 20, stiffness: 520, mass: 0.6 },
+  release: { damping: 11, stiffness: 300, mass: 0.6 },
+  sheet: { damping: 24, stiffness: 260, mass: 0.9 },
+  snap: { damping: 18, stiffness: 320, mass: 0.7 },
 } as const;
