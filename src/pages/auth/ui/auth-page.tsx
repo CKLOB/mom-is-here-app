@@ -400,6 +400,7 @@ function TermsStep({ header, onNext }: { header: ReactNode; onNext: () => void }
                   setOpen(t);
                   setShown(true);
                 }}
+                hitSlop={6}
                 className="-mr-2 size-10 items-center justify-center active:opacity-60">
                 <Icon name="chevronRight" size={20} className="text-text-off" />
               </Pressable>

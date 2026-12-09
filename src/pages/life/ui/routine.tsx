@@ -257,6 +257,7 @@ function CalendarView() {
         action={
           <Pressable
             accessibilityRole="button"
+            hitSlop={12}
             onPress={() => router.push({ pathname: '/event/new', params: { day: String(sel) } })}
             className="flex-row items-center gap-1 active:opacity-60">
             <Icon name="plus" size={14} className="text-text-3" />

@@ -112,6 +112,7 @@ export function ParentReviewPage() {
                 accessibilityRole="button"
                 accessibilityLabel="지우기"
                 onPress={() => setItems(items.filter((x) => x.id !== it.id))}
+                hitSlop={6}
                 className="size-9 items-center justify-center active:opacity-60">
                 <Icon name="trash" size={18} className="text-text-3" />
               </Pressable>

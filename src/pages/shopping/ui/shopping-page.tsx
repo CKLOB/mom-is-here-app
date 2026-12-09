@@ -191,6 +191,7 @@ export function ShoppingPage() {
                           accessibilityRole="button"
                           accessibilityLabel="상품 검색"
                           onPress={() => showToast(`'${i.name}' 상품 검색을 열어요`)}
+                          hitSlop={6}
                           className="size-10 items-center justify-center active:opacity-70">
                           <Icon name="externalLink" size={18} className="text-text-3" />
                         </Pressable>
@@ -199,6 +200,7 @@ export function ShoppingPage() {
                         accessibilityRole="button"
                         accessibilityLabel="삭제"
                         onPress={() => removeShop(i.id)}
+                        hitSlop={6}
                         className="size-10 items-center justify-center active:opacity-70">
                         <Icon name="trash" size={18} className="text-text-3" />
                       </Pressable>
