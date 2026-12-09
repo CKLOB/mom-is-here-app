@@ -53,7 +53,7 @@ export function VoiceDataPage() {
         <Text variant="meta" tone="text3" className="w-full">
           {s.voiceKeep === '7d'
             ? '잘못 알아들었을 때 다시 들어볼 수 있어요. 7일 뒤 자동으로 지워요.'
-            : 'AI 통화도 녹음하지 않아요.'}
+            : '글로 바꾼 뒤 목소리 파일은 바로 지워요.'}
         </Text>
       </View>
 
@@ -159,7 +159,7 @@ export function VoiceDataPage() {
         <View className="flex-1">
           <Text weight="medium">음성 대화 쓰기</Text>
           <Text variant="sub" tone="text3">
-            끄면 음성 질문과 AI 통화를 쓰지 않아요
+            끄면 음성 질문을 쓰지 않아요
           </Text>
         </View>
         <Toggle
@@ -172,7 +172,7 @@ export function VoiceDataPage() {
       <Sheet visible={all} onClose={() => setAll(false)}>
         <Text variant="head">음성 기록을 모두 지울까요?</Text>
         <Text variant="sub" tone="text2" className="mt-1.5">
-          음성 질문과 통화 요약 {allCount}개가 지워져요. 할 일에 이미 추가한 건 남아요.
+          음성 질문 {allCount}개가 지워져요. 할 일에 이미 추가한 건 남아요.
         </Text>
         <View className="mt-6 flex-row gap-2">
           <Cta tone="fill" className="flex-1" onPress={() => setAll(false)}>

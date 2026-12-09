@@ -594,6 +594,8 @@ export type Question = {
   asked: string;
   answer?: string;
   addedToFamily?: boolean;
+  /** 자녀가 가족 노하우 저장을 요청했고 답한 부모의 동의를 기다리는 중 (CON-03) */
+  familyRequested?: boolean;
 };
 
 export const questions: Question[] = [
@@ -873,8 +875,8 @@ export const voiceLogs: VoiceLog[] = [
   { id: 'v1', kind: '음성 질문', text: '“패딩 세탁기에 돌려도 돼?”', when: '오늘 오전 8:12' },
   {
     id: 'v2',
-    kind: 'AI 통화 요약',
-    text: '김치볶음밥 · 내일 치과 예약 확인',
+    kind: '음성 질문',
+    text: '“김치볶음밥 어떻게 해?”',
     when: '어제 오후 7:40',
   },
   { id: 'v3', kind: '음성 질문', text: '“이불 빨래 얼마나 자주 해?”', when: '12월 1일' },
@@ -891,21 +893,15 @@ export const districts = [
 
 /** 휴대폰 권한: 필요한 순간에 하나씩 요청, 거절해도 대체 경로가 있음 */
 export type Perm = 'ask' | 'granted' | 'denied';
-export type PermKey = 'camera' | 'mic' | 'calendar' | 'push';
+export type PermKey = 'mic' | 'calendar' | 'push';
 export const permInfo: Record<
   PermKey,
-  { title: string; icon: 'camera' | 'microphone' | 'clock' | 'bell'; why: string; without: string }
+  { title: string; icon: 'microphone' | 'clock' | 'bell'; why: string; without: string }
 > = {
-  camera: {
-    title: '카메라',
-    icon: 'camera',
-    why: '냉장고 사진으로 재료를 찾을 때만 써요',
-    without: '재료를 직접 입력할 수 있어요',
-  },
   mic: {
     title: '마이크',
     icon: 'microphone',
-    why: '음성 질문과 AI 통화를 할 때만 써요',
+    why: '음성 질문을 할 때만 써요',
     without: '키보드로 물어볼 수 있어요',
   },
   calendar: {

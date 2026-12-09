@@ -5,7 +5,6 @@ import { permInfo, useStore, type PermKey } from '@/entities/demo';
 import { Cta, IconDot, Note, Sheet, Text } from '@/shared/ui';
 
 const ALT: Record<PermKey, string> = {
-  camera: '직접 입력할게요',
   mic: '키보드로 할게요',
   calendar: '직접 넣을게요',
   push: '나중에 할게요',

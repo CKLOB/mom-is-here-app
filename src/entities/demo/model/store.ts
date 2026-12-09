@@ -97,7 +97,10 @@ export type Store = {
   toggleTipSave: (id: string) => void;
   addPost: (text: string, audience: string) => void;
   askParent: (to: string, text: string) => void;
-  addToFamily: (id: string) => void;
+  /** 자녀: 받은 답장을 가족 노하우로 저장해 달라고 요청 */
+  requestFamily: (id: string) => void;
+  /** 답한 부모: 저장 요청에 동의 */
+  approveFamily: (id: string) => void;
   showToast: (t: string) => void;
   answerQuestion: (id: string, answer: string, toFamily: boolean) => void;
   readNoti: (id: string) => void;
@@ -158,7 +161,7 @@ const seed = () => ({
   voiceLogs: seedVoiceLogs,
   voiceKeep: 'none' as 'none' | '7d',
   ttsVoice: 'calm' as 'calm' | 'bright',
-  perms: { camera: 'ask', mic: 'ask', calendar: 'granted', push: 'ask' } as Record<PermKey, Perm>,
+  perms: { mic: 'ask', calendar: 'granted', push: 'ask' } as Record<PermKey, Perm>,
   parentVoice: 'none' as 'none' | 'active',
 });
 
@@ -223,9 +226,15 @@ export const useStore = create<Store>()(
             ...s.questions,
           ],
         })),
-      addToFamily: (id) =>
+      requestFamily: (id) =>
         set((s) => ({
-          questions: s.questions.map((q) => (q.id === id ? { ...q, addedToFamily: true } : q)),
+          questions: s.questions.map((q) => (q.id === id ? { ...q, familyRequested: true } : q)),
+        })),
+      approveFamily: (id) =>
+        set((s) => ({
+          questions: s.questions.map((q) =>
+            q.id === id ? { ...q, addedToFamily: true, familyRequested: false } : q,
+          ),
         })),
       showToast: (t) => {
         clearTimeout(toastTimer);
@@ -284,12 +293,18 @@ export const useStore = create<Store>()(
     {
       name: 'ummawatda-demo',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 2,
+      version: 3,
       partialize: ({ toast: _t, demoState: _d, ...rest }) => rest,
       // v2: 목데이터 이름 변경 — 저장된 글·대화를 새 시드로 교체(온보딩 상태는 유지)
-      migrate: (old) => {
+      // v3: 기획서 18개 기능에 맞춤 — 통화·카메라 권한 제거, 가족 노하우 저장 요청 상태 추가
+      migrate: (old, version) => {
         const s = seed();
-        return { ...(old as object), posts: s.posts, chat: s.chat } as Store;
+        const o = old as Store;
+        const next = version < 2 ? { ...o, posts: s.posts, chat: s.chat } : o;
+        const { camera: _c, ...perms } = (o.perms ?? s.perms) as Store['perms'] & {
+          camera?: unknown;
+        };
+        return { ...next, perms, voiceLogs: s.voiceLogs } as Store;
       },
     },
   ),
