@@ -1,5 +1,6 @@
 import { Children, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { cn } from '@/shared/lib/cn';
 import { useTheme } from '@/shared/lib/theme';
@@ -7,6 +8,7 @@ import { useTheme } from '@/shared/lib/theme';
 import { Cta } from './controls';
 import { Icon, type IconName } from './icon';
 import { Illust, type IllustName } from './illust';
+import { PressableScale, usePressScale } from './motion';
 import { Text, TextOrNode } from './text';
 
 type BannerProps = {
@@ -19,10 +21,11 @@ type BannerProps = {
 /** 한 줄 배너: 솔리드 아이콘 + 제목 + 강조 부제 + 셰브론 */
 export function Banner({ icon, title, sub, onPress }: BannerProps) {
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       onPress={onPress}
-      className="flex-row items-center gap-4 rounded-card bg-card px-5 py-4 active:opacity-70">
+      scaleTo={0.98}
+      className="flex-row items-center gap-4 rounded-card bg-card px-5 py-4">
       <Icon name={icon} size={24} />
       <View className="min-w-0 flex-1">
         <Text weight="medium" numberOfLines={1}>
@@ -33,7 +36,7 @@ export function Banner({ icon, title, sub, onPress }: BannerProps) {
         </Text>
       </View>
       <Icon name="chevronRight" size={20} className="text-text-off" />
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -93,44 +96,50 @@ export function Tile({
   dim,
 }: TileProps) {
   const { type } = useTheme();
+  const press = usePressScale(0.96);
   return (
-    <View className={cn('rounded-tile bg-card', dim && 'opacity-50')}>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onPress}
-        className="px-4 pb-4 pt-5 active:opacity-70">
-        <View className="h-24 items-center justify-center">{art}</View>
-        {!!label && (
-          <Text variant="meta" tone="text3" className="mt-3">
-            {label}
-          </Text>
-        )}
-        {/* 한 줄 제목도 두 줄 높이를 차지해 타일 높이를 맞춘다 */}
-        <Text
-          variant="sub"
-          weight="medium"
-          numberOfLines={2}
-          className="mt-0.5"
-          style={{ minHeight: type.sub.lineHeight * 2 }}>
-          {title}
-        </Text>
-        {!!date && (
-          <Text variant="meta" tone="text3" className="mt-3">
-            {date}
-          </Text>
-        )}
-      </Pressable>
-      {onMore && (
+    <Animated.View style={press.style}>
+      <View className={cn('rounded-tile bg-card', dim && 'opacity-50')}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={moreLabel}
-          onPress={onMore}
-          className="absolute right-1.5 top-1.5 size-10 items-center justify-center">
-          <Icon name={moreIcon} size={20} className="text-text-3" />
+          onPress={onPress}
+          onPressIn={press.onPressIn}
+          onPressOut={press.onPressOut}
+          className="px-4 pb-4 pt-5">
+          <View className="h-24 items-center justify-center">{art}</View>
+          {!!label && (
+            <Text variant="meta" tone="text3" className="mt-3">
+              {label}
+            </Text>
+          )}
+          {/* 한 줄 제목도 두 줄 높이를 차지해 타일 높이를 맞춘다 */}
+          <Text
+            variant="sub"
+            weight="medium"
+            numberOfLines={2}
+            className="mt-0.5"
+            style={{ minHeight: type.sub.lineHeight * 2 }}>
+            {title}
+          </Text>
+          {!!date && (
+            <Text variant="meta" tone="text3" className="mt-3">
+              {date}
+            </Text>
+          )}
         </Pressable>
-      )}
-      {!!badge && <View className="absolute left-3 top-3">{badge}</View>}
-    </View>
+        {onMore && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={moreLabel}
+            onPress={onMore}
+            hitSlop={4}
+            className="absolute right-1 top-1 size-11 items-center justify-center rounded-chip active:bg-inset">
+            <Icon name={moreIcon} size={20} className="text-text-3" />
+          </Pressable>
+        )}
+        {!!badge && <View className="absolute left-3 top-3">{badge}</View>}
+      </View>
+    </Animated.View>
   );
 }
 

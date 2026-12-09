@@ -1,9 +1,16 @@
 import { Pressable, ScrollView, View } from 'react-native';
-import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
+import { spring } from '@/shared/config';
 import { cn } from '@/shared/lib/cn';
 
 import { Icon, type IconName } from './icon';
+import { PressableScale } from './motion';
 import { Text, type TextTone } from './text';
 
 type CtaTone = 'accent' | 'fill' | 'danger';
@@ -38,11 +45,14 @@ type CtaProps = {
 /** 전체 폭 버튼 */
 export function Cta({ children, icon, onPress, disabled, tone = 'accent', className }: CtaProps) {
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       onPress={onPress}
       disabled={disabled}
+      scaleTo={0.97}
+      // 전체 폭 버튼: 가운데 정렬 부모 안에서도 폭을 다 쓰고, flex-1이면 행 안에서 늘어난다
+      wrapStyle={/flex-1/.test(className ?? '') ? { flex: 1 } : { alignSelf: 'stretch' }}
       className={cn(
         'h-[52px] w-full flex-row items-center justify-center gap-1.5 rounded-cta',
         CTA_BG[tone],
@@ -50,10 +60,10 @@ export function Cta({ children, icon, onPress, disabled, tone = 'accent', classN
         className,
       )}>
       {icon && <Icon name={icon} size={20} className={CTA_ICON[tone]} />}
-      <Text weight="semibold" tone={CTA_LABEL[tone]}>
+      <Text weight="semibold" tone={CTA_LABEL[tone]} numberOfLines={1}>
         {children}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -67,11 +77,13 @@ type MiniBtnProps = {
 /** 작은 보조 버튼 (카드 안) */
 export function MiniBtn({ children, icon, onPress, active }: MiniBtnProps) {
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       onPress={onPress}
+      scaleTo={0.94}
+      hitSlop={4}
       className={cn(
-        'h-9 flex-row items-center justify-center gap-1 rounded-inset px-3 active:opacity-60',
+        'h-9 flex-row items-center justify-center gap-1 rounded-inset px-3 active:opacity-70',
         active ? 'bg-accent-soft' : 'bg-fill',
       )}>
       {icon && (
@@ -80,7 +92,7 @@ export function MiniBtn({ children, icon, onPress, active }: MiniBtnProps) {
       <Text variant="sub" weight="medium" tone={active ? 'accentInk' : 'text2'}>
         {children}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -94,10 +106,11 @@ type PillProps = {
 /** 알약 선택 칩 하나: 선택 = 진한 채움, 나머지 = 1px 외곽선 */
 export function Pill({ on, onPress, children, size = 'sm' }: PillProps) {
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       onPress={onPress}
+      scaleTo={0.93}
       className={cn(
         'shrink-0 items-center justify-center rounded-chip',
         size === 'md' ? 'h-10 px-4' : 'h-8 px-3.5',
@@ -109,7 +122,7 @@ export function Pill({ on, onPress, children, size = 'sm' }: PillProps) {
         tone={on ? 'onAccent' : 'text2'}>
         {children}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -142,8 +155,9 @@ type CheckProps = { on: boolean; onPress: () => void; label: string };
 
 export function Check({ on, onPress, label }: CheckProps) {
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="checkbox"
+      scaleTo={0.85}
       accessibilityState={{ checked: on }}
       accessibilityLabel={label}
       onPress={onPress}
@@ -153,7 +167,7 @@ export function Check({ on, onPress, label }: CheckProps) {
         on ? 'bg-accent' : 'border-2 border-control',
       )}>
       {on && <Icon name="checkThick" size={16} className="text-on-accent" />}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -161,7 +175,7 @@ type ToggleProps = { on: boolean; onChange: () => void; label: string };
 
 export function Toggle({ on, onChange, label }: ToggleProps) {
   const thumb = useAnimatedStyle(() => ({
-    transform: [{ translateX: withTiming(on ? 20 : 0, { duration: 160 }) }],
+    transform: [{ translateX: withSpring(on ? 20 : 0, spring.snap) }],
   }));
   return (
     <Pressable
@@ -186,12 +200,17 @@ type ProgressProps = {
 
 export function Progress({ value, className }: ProgressProps) {
   const pct = Math.min(100, Math.max(0, value * 100));
+  const bar = useAnimatedStyle(() => ({
+    width: withTiming(`${pct}%`, { duration: 360, easing: Easing.out(Easing.cubic) }),
+  }));
   return (
     <View
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}
       className={cn('h-1.5 overflow-hidden rounded-chip bg-fill', className)}>
-      <View className="h-full rounded-chip bg-accent" style={{ width: `${pct}%` }} />
+      <Animated.View style={[{ height: '100%' }, bar]}>
+        <View className="h-full rounded-chip bg-accent" />
+      </Animated.View>
     </View>
   );
 }
