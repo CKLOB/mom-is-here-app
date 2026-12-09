@@ -76,6 +76,7 @@ export function VoiceDataPage() {
               accessibilityRole="button"
               accessibilityLabel={`${l} 들어보기`}
               onPress={() => s.showToast(`“오늘 오후에 비 온대” · ${l}로 들려줘요`)}
+              hitSlop={6}
               className="size-10 items-center justify-center active:opacity-60">
               <Icon name="megaphone" size={20} className="text-text-3" />
             </Pressable>
@@ -131,6 +132,7 @@ export function VoiceDataPage() {
                   s.removeVoiceLog(v.id);
                   s.showToast('지웠어요');
                 }}
+                hitSlop={6}
                 className="size-10 items-center justify-center active:opacity-60">
                 <Icon name="trash" size={18} className="text-text-3" />
               </Pressable>

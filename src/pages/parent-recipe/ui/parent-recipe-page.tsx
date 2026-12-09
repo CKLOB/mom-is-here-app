@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { View } from 'react-native';
 
 import { user, useStore } from '@/entities/demo';
 import {
@@ -57,9 +57,7 @@ export function ParentRecipePage() {
   };
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <>
       <Screen
         header={<AppBar title="레시피 남기기" onBack={goBack} />}
         footer={
@@ -153,6 +151,6 @@ export function ParentRecipePage() {
           {user.name}이에게만 보여요. 다른 사람에게 공개되지 않아요.
         </Text>
       </Screen>
-    </KeyboardAvoidingView>
+    </>
   );
 }

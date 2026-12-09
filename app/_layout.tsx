@@ -5,6 +5,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavThemeProvider } fro
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useSyncExternalStore } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useStore } from '@/entities/demo';
 import { fontFiles } from '@/shared/config';
@@ -18,6 +19,8 @@ function useHydrated() {
   return useSyncExternalStore(
     (onChange) => useStore.persist.onFinishHydration(onChange),
     () => useStore.persist.hasHydrated(),
+    // 웹 정적 렌더(서버)에는 저장소가 없어 아직 안 읽은 것으로 본다
+    () => false,
   );
 }
 
@@ -40,7 +43,14 @@ function Navigation() {
 
   return (
     <NavThemeProvider value={navTheme}>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.page },
+          // Android도 iOS처럼 오른쪽에서 밀려 들어오고, 가장자리를 끌어 뒤로 갈 수 있다
+          animation: 'ios_from_right',
+          gestureEnabled: true,
+        }}>
         <Stack.Protected guard={onboarded}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
@@ -71,8 +81,10 @@ export default function RootLayout() {
   if (!ready) return null;
 
   return (
-    <ThemeProvider preference={theme} fontScale={fontScale} fontsLoaded={loaded}>
-      <Navigation />
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider preference={theme} fontScale={fontScale} fontsLoaded={loaded}>
+        <Navigation />
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }

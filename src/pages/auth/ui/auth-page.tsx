@@ -1,13 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import {
-  BackHandler,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  TextInput,
-  View,
-} from 'react-native';
+import { BackHandler, Platform, Pressable, TextInput, View } from 'react-native';
 
 import { terms, useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
@@ -19,6 +12,7 @@ import {
   Icon,
   Note,
   Screen,
+  StepBar,
   Sheet,
   StepCard,
   Text,
@@ -74,22 +68,14 @@ export function AuthPage() {
       </Pressable>
       <View className="mr-5 flex-1 flex-row gap-1">
         {STEPS.map((k, i) => (
-          <View
-            key={k}
-            className={cn(
-              'h-1 flex-1 rounded-chip',
-              i <= STEPS.indexOf(step) ? 'bg-text-1' : 'bg-hairline',
-            )}
-          />
+          <StepBar key={k} on={i <= STEPS.indexOf(step)} />
         ))}
       </View>
     </View>
   );
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <>
       {step === 'id' && (
         <IdStep
           header={header}
@@ -115,7 +101,7 @@ export function AuthPage() {
       {step === 'terms' && (
         <TermsStep header={header} onNext={() => router.replace('/onboarding?step=1')} />
       )}
-    </KeyboardAvoidingView>
+    </>
   );
 }
 
@@ -414,6 +400,7 @@ function TermsStep({ header, onNext }: { header: ReactNode; onNext: () => void }
                   setOpen(t);
                   setShown(true);
                 }}
+                hitSlop={6}
                 className="-mr-2 size-10 items-center justify-center active:opacity-60">
                 <Icon name="chevronRight" size={20} className="text-text-off" />
               </Pressable>

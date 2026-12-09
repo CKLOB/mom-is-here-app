@@ -6,7 +6,13 @@ import { useThemeColors } from '@/shared/lib/theme';
 export default function AppLayout() {
   const colors = useThemeColors();
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }}>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.page },
+        animation: 'ios_from_right',
+        fullScreenGestureEnabled: true,
+      }}>
       <Stack.Screen name="(tabs)" />
     </Stack>
   );

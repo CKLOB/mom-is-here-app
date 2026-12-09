@@ -356,7 +356,7 @@ export function MyPage() {
         </View>
       </Sheet>
 
-      <Sheet visible={sheet === 'terms'} onClose={close}>
+      <Sheet visible={sheet === 'terms'} onClose={close} dragArea="handle">
         <Text variant="head">약관 · 개인정보처리방침</Text>
         <ScrollView
           className="mt-4 grow-0"

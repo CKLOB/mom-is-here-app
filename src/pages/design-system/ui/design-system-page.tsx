@@ -228,7 +228,7 @@ export function DesignSystemPage() {
       <Sheet visible={sheet} onClose={() => setSheet(false)}>
         <Text variant="title">바텀시트</Text>
         <Text variant="sub" tone="text2" className="mb-5 mt-1">
-          딤을 누르면 닫혀요
+          딤을 누르거나 아래로 끌면 닫혀요
         </Text>
         <Cta onPress={() => setSheet(false)}>확인</Cta>
       </Sheet>

@@ -139,6 +139,7 @@ export function Today({ onListLayout, onScrollToList }: Props) {
                   accessibilityRole="button"
                   accessibilityLabel="더보기"
                   onPress={() => setMenu(menu === b.id ? null : b.id)}
+                  hitSlop={6}
                   className="-mr-2 -mt-1 size-9 items-center justify-center active:opacity-60">
                   <Icon name="moreHorizontal" size={20} className="text-text-off" />
                 </Pressable>
@@ -210,6 +211,7 @@ export function Today({ onListLayout, onScrollToList }: Props) {
         action={
           <Pressable
             accessibilityRole="button"
+            hitSlop={12}
             onPress={() => router.push('/event/new')}
             className="flex-row items-center gap-1 active:opacity-60">
             <Icon name="plus" size={14} className="text-text-3" />

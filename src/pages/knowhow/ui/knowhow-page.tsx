@@ -81,6 +81,7 @@ export function KnowhowPage() {
               setSearching(!searching);
               setQ('');
             }}
+            hitSlop={6}
             className="size-10 items-center justify-center active:opacity-70">
             <Icon name={searching ? 'close' : 'search'} size={24} className="text-text-off" />
           </Pressable>

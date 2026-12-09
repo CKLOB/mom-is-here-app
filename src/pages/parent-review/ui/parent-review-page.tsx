@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { user, useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
@@ -43,9 +43,7 @@ export function ParentReviewPage() {
   const [know, setKnow] = useState(PROFILE.knowledge);
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <>
       <Screen
         header={<AppBar title="AI 프로필 검토" onBack={goBack} />}
         footer={
@@ -114,6 +112,7 @@ export function ParentReviewPage() {
                 accessibilityRole="button"
                 accessibilityLabel="지우기"
                 onPress={() => setItems(items.filter((x) => x.id !== it.id))}
+                hitSlop={6}
                 className="size-9 items-center justify-center active:opacity-60">
                 <Icon name="trash" size={18} className="text-text-3" />
               </Pressable>
@@ -156,6 +155,6 @@ export function ParentReviewPage() {
           ))}
         </View>
       </Screen>
-    </KeyboardAvoidingView>
+    </>
   );
 }

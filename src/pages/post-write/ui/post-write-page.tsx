@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
@@ -39,9 +39,7 @@ export function PostWritePage() {
   };
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <>
       <Screen
         header={
           <AppBar
@@ -152,6 +150,6 @@ export function PostWritePage() {
           </View>
         </View>
       </Screen>
-    </KeyboardAvoidingView>
+    </>
   );
 }

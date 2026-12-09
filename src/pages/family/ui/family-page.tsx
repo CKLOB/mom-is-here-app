@@ -253,6 +253,7 @@ function Feed() {
                   setMenu((m) => ({ post: p, key: (m?.key ?? 0) + 1 }));
                   setMenuOpen(true);
                 }}
+                hitSlop={6}
                 className="-mr-2 size-10 items-center justify-center active:opacity-70">
                 <Icon name="moreHorizontal" size={20} className="text-text-off" />
               </Pressable>

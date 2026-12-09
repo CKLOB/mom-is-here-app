@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { user, useStore } from '@/entities/demo';
 import { usePermission } from '@/features/permission';
@@ -193,9 +193,7 @@ export function ParentVoicePage() {
     setAgree(on ? agree.filter((x) => x !== i) : [...agree, i]);
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <>
       <Screen
         header={<AppBar title="내 목소리로 읽어주기" onBack={goBack} />}
         footer={
@@ -298,6 +296,6 @@ export function ParentVoicePage() {
         )}
       </Screen>
       {mic.sheet}
-    </KeyboardAvoidingView>
+    </>
   );
 }
