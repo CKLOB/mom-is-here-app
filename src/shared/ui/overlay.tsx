@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -34,14 +34,19 @@ export function Sheet({ visible, onClose, children }: SheetProps) {
           style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
           onPress={onClose}
         />
-        <Animated.View entering={SlideInDown.duration(motion.rise)} style={styles.sheetPosition}>
-          <View
-            className="rounded-t-sheet bg-card px-5 pt-3"
-            style={{ paddingBottom: Math.max(insets.bottom, 12) + 16 }}>
-            <View className="mb-5 h-1 w-9 self-center rounded-chip bg-control" />
-            {children}
-          </View>
-        </Animated.View>
+        {/* 시트 안 입력칸이 키보드에 가리지 않게 시트를 키보드 위로 올린다 */}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.sheetPosition}>
+          <Animated.View entering={SlideInDown.duration(motion.rise)}>
+            <View
+              className="rounded-t-sheet bg-card px-5 pt-3"
+              style={{ paddingBottom: Math.max(insets.bottom, 12) + 16 }}>
+              <View className="mb-5 h-1 w-9 self-center rounded-chip bg-control" />
+              {children}
+            </View>
+          </Animated.View>
+        </KeyboardAvoidingView>
       </View>
     </Modal>
   );
