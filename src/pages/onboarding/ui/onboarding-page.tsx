@@ -77,8 +77,14 @@ export function OnboardingPage() {
       }
     } catch (e) {
       if (e instanceof LoginCancelled) return;
+      console.warn(`[login:${p}]`, e);
+      const reason = e instanceof Error ? e.message : String(e);
       showToast(
-        e instanceof LoginUnavailable ? e.message : '로그인하지 못했어요. 다시 시도해 주세요',
+        e instanceof LoginUnavailable
+          ? e.message
+          : __DEV__
+            ? `로그인 실패: ${reason}`
+            : '로그인하지 못했어요. 다시 시도해 주세요',
       );
     } finally {
       setBusy(false);
