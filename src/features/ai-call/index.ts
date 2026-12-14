@@ -12,3 +12,4 @@ export {
   isRetryableClose,
   type CallFailure,
 } from './model/protocol';
+export { createDeviceAudio, MicPermissionError, type DeviceAudio } from './lib/device-audio';
