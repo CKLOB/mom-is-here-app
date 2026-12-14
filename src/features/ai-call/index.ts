@@ -13,3 +13,5 @@ export {
   type CallFailure,
 } from './model/protocol';
 export { createDeviceAudio, MicPermissionError, type DeviceAudio } from './lib/device-audio';
+export { useAiCall, type CallPhase, type CallState } from './model/use-ai-call';
+export type { TaskCandidate } from './model/protocol';

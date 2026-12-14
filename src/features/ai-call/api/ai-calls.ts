@@ -1,5 +1,3 @@
-import type { TaskCandidate } from '../model/protocol';
-
 export type Persona = 'mom' | 'dad';
 
 export type StartAiCallBody = {
@@ -34,5 +32,3 @@ export const endAiCall = (request: ApiRequest, callId: number, body: EndAiCallBo
 /** 사용자가 확인한 작업 후보만 등록한다. 본문은 server CreateRoutineReqDto */
 export const registerAiCallTask = (request: ApiRequest, callId: number, body: unknown) =>
   request<unknown>(`/v1/ai-calls/${callId}/tasks`, { method: 'POST', body });
-
-export type { TaskCandidate };
