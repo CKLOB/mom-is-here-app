@@ -17,8 +17,8 @@ export const SOCIAL_LABEL: Record<SocialProvider, string> = {
 const BG: Record<SocialProvider, string> = {
   kakao: 'bg-kakao',
   apple: 'bg-apple',
-  // Google 버튼은 바탕이 흰색이라 가이드대로 1px 외곽선을 둔다
-  google: 'bg-google border border-google-line',
+  // Google은 외곽선 없이 페이지 면과의 톤 차이로 구분한다 (다른 카드와 같은 방식)
+  google: 'bg-google',
 };
 const INK = { kakao: 'onKakao', google: 'onGoogle', apple: 'onApple' } as const;
 const MARK: Record<SocialProvider, string | undefined> = {

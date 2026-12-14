@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { BackHandler, Platform, Pressable, View } from 'react-native';
+import { BackHandler, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { styles, useStore, type StyleId } from '@/entities/demo';
@@ -57,6 +57,7 @@ const toggle = (list: string[], v: string) =>
 
 export function OnboardingPage() {
   const params = useLocalSearchParams<{ step?: string }>();
+  const tall = useWindowDimensions().height >= 740;
   const finish = useStore((s) => s.finishOnboarding);
   const set = useStore((s) => s.set);
   const showToast = useStore((s) => s.showToast);
@@ -111,16 +112,14 @@ export function OnboardingPage() {
   if (step === 0)
     return (
       <Screen
-        contentClassName="pt-14"
+        scroll={false}
+        contentClassName="pt-6"
         footer={
           <BottomCTA>
             <View className="gap-2">
               {LOGIN_PROVIDERS.map((p) => (
                 <SocialButton key={p} provider={p} onPress={() => login(p)} />
               ))}
-              <Text variant="meta" tone="text3" className="pt-2 text-center">
-                엄빠 AI는 AI예요. 실제 부모를 대신하지 않아요.
-              </Text>
             </View>
           </BottomCTA>
         }>
@@ -131,10 +130,13 @@ export function OnboardingPage() {
         <Text variant="display" weight="extrabold" className="mt-3 px-1">
           {'혼자 살아도,\n다 혼자 할 필요는 없어'}
         </Text>
-        <View className="mx-1 mt-8 rounded-card bg-card px-5 pb-5 pt-2">
-          <View className="items-center">
-            <Illust name="house" size={120} glow />
-          </View>
+        <View className="mx-1 mt-6 rounded-card bg-card px-5 pb-3 pt-2">
+          {/* 스크롤 없이 한 화면에 담으려고, 낮은 화면에서는 일러스트를 뺀다 */}
+          {tall && (
+            <View className="items-center">
+              <Illust name="house" size={104} glow />
+            </View>
+          )}
           {INTRO.map(([t, d], i) => (
             // ds-ok: 리스트 행 구분선
             <View key={t} className={cn('py-3.5', i > 0 && 'border-t border-divider')}>

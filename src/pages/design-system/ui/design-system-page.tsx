@@ -50,7 +50,6 @@ const SOCIAL: (keyof ThemeColors)[] = [
   'onApple',
   'google',
   'onGoogle',
-  'googleLine',
 ];
 const ACCENTS: (keyof ThemeColors)[] = [
   'accent',
