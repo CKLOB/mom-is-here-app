@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { permInfo, styles, terms, useStore, user, type PermKey } from '@/entities/demo';
+import { signOut } from '@/features/auth';
 import { usePermission } from '@/features/permission';
 import { cn } from '@/shared/lib/cn';
 import {
@@ -322,8 +323,9 @@ export function MyPage() {
           </Cta>
           <Cta
             className="flex-1"
-            onPress={() => {
+            onPress={async () => {
               close();
+              await signOut(s.loginProvider);
               s.set({ onboarded: false });
             }}>
             로그아웃

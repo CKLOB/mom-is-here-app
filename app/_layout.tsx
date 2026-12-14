@@ -8,6 +8,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useStore } from '@/entities/demo';
+import { setSessionExpiredHandler } from '@/shared/api';
 import { fontFiles } from '@/shared/config';
 import { ThemeProvider, useTheme } from '@/shared/lib/theme';
 import { Toast } from '@/shared/ui';
@@ -40,6 +41,15 @@ function Navigation() {
       border: colors.hairline,
     },
   };
+
+  // 토큰 재발급까지 거절되면 로그인 화면으로 돌려보낸다
+  useEffect(() => {
+    setSessionExpiredHandler(() => {
+      const { set, showToast } = useStore.getState();
+      set({ onboarded: false });
+      showToast('로그인이 만료됐어요. 다시 로그인해 주세요');
+    });
+  }, []);
 
   return (
     <NavThemeProvider value={navTheme}>

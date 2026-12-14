@@ -5,6 +5,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { styles, useStore, type StyleId } from '@/entities/demo';
 import { InviteSheet } from '@/features/invite';
+import { LoginCancelled, LoginUnavailable, signIn } from '@/features/auth';
 import { usePermission } from '@/features/permission';
 import { motion } from '@/shared/config';
 import { cn } from '@/shared/lib/cn';
@@ -58,11 +59,29 @@ export function OnboardingPage() {
   const params = useLocalSearchParams<{ step?: string }>();
   const finish = useStore((s) => s.finishOnboarding);
   const set = useStore((s) => s.set);
-  // 데모: 공급자 SDK 로그인 대신 바로 처음 가입한 사람의 약관 동의로 간다.
-  // 실제 연동 후에는 서버 응답의 newMember가 false면 홈으로 보낸다.
-  const login = (p: SocialProvider) => {
-    set({ loginProvider: p });
-    router.push('/auth');
+  const showToast = useStore((s) => s.showToast);
+  const [busy, setBusy] = useState(false);
+  // 공급자 SDK 로그인 → server 로그인. 처음이면 약관 동의로, 이미 가입했으면 바로 홈으로 간다
+  const login = async (p: SocialProvider) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const { newMember } = await signIn(p);
+      if (newMember) {
+        set({ loginProvider: p });
+        router.push('/auth');
+      } else {
+        set({ loginProvider: p, onboarded: true });
+        router.replace('/');
+      }
+    } catch (e) {
+      if (e instanceof LoginCancelled) return;
+      showToast(
+        e instanceof LoginUnavailable ? e.message : '로그인하지 못했어요. 다시 시도해 주세요',
+      );
+    } finally {
+      setBusy(false);
+    }
   };
   const [step, setStep] = useState(() => Number(params.step) || 0);
   const [invite, setInvite] = useState<string | null>(null);

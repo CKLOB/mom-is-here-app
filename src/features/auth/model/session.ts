@@ -1,0 +1,19 @@
+import { clearTokens, setTokens } from '@/shared/api';
+
+import { loginWithOAuth, logoutFromServer } from '../api/auth';
+import { getCredential, signOutProvider, type SocialProvider } from '../lib/credentials';
+
+/** 공급자 SDK 로그인 → server 로그인 → 토큰 저장. newMember면 약관 동의와 온보딩으로 보낸다 */
+export async function signIn(provider: SocialProvider): Promise<{ newMember: boolean }> {
+  const credential = await getCredential(provider);
+  const { accessToken, refreshToken, newMember } = await loginWithOAuth(credential);
+  await setTokens({ accessToken, refreshToken });
+  return { newMember };
+}
+
+/** server 로그아웃은 실패해도(오프라인 등) 이 기기의 토큰은 지운다 */
+export async function signOut(provider: SocialProvider | null) {
+  await logoutFromServer().catch(() => {});
+  await clearTokens();
+  await signOutProvider(provider);
+}

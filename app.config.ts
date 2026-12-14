@@ -1,0 +1,30 @@
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+// 키가 필요한 로그인 SDK 플러그인은 값을 환경변수로 받아 여기서 넣는다 (키를 저장소에 두지 않는다).
+// 로컬은 .env, EAS 빌드는 EAS 환경변수/시크릿에 설정한다. .env.example 참고.
+const KAKAO_NATIVE_APP_KEY = process.env.KAKAO_NATIVE_APP_KEY;
+const GOOGLE_IOS_URL_SCHEME = process.env.GOOGLE_IOS_URL_SCHEME;
+
+if (!KAKAO_NATIVE_APP_KEY || !GOOGLE_IOS_URL_SCHEME) {
+  console.warn(
+    '[app.config] KAKAO_NATIVE_APP_KEY 또는 GOOGLE_IOS_URL_SCHEME이 없어요. 로그인은 이 값 없이 빌드한 앱에서 동작하지 않아요.',
+  );
+}
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...(config as ExpoConfig),
+  plugins: [
+    ...(config.plugins ?? []),
+    // 카카오 SDK는 Maven 저장소가 따로 필요하다
+    [
+      'expo-build-properties',
+      { android: { extraMavenRepos: ['https://devrepo.kakao.com/nexus/content/groups/public/'] } },
+    ],
+    ['@react-native-seoul/kakao-login', { kakaoAppKey: KAKAO_NATIVE_APP_KEY ?? 'missing' }],
+    // iosUrlScheme = iOS 클라이언트 ID를 뒤집은 값 (com.googleusercontent.apps.xxx)
+    [
+      '@react-native-google-signin/google-signin',
+      { iosUrlScheme: GOOGLE_IOS_URL_SCHEME ?? 'com.googleusercontent.apps.missing' },
+    ],
+  ],
+});
