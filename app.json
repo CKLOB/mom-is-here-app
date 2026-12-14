@@ -45,7 +45,8 @@
             "android.permission.MODIFY_AUDIO_SETTINGS"
           ]
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
