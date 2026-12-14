@@ -107,6 +107,14 @@ export function ParentsPage() {
           <>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel="AI 엄빠와 통화"
+              onPress={() => router.push('/ai-call')}
+              hitSlop={6}
+              className="size-10 items-center justify-center">
+              <Icon name="phoneFill" size={24} className="text-text-off" />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
               accessibilityLabel="지난 대화"
               onPress={() => setHistory(true)}
               hitSlop={6}

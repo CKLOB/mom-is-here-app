@@ -1,0 +1,169 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { request } from '@/shared/api';
+
+import { endAiCall, registerAiCallTask, startAiCall, type Persona } from '../api/ai-calls';
+import { createDeviceAudio, MicPermissionError, type DeviceAudio } from '../lib/device-audio';
+import { AiCallSession, type CallStats } from './call-session';
+import { FAILURE_MESSAGE, type CallFailure, type TaskCandidate } from './protocol';
+
+export type CallPhase = 'idle' | 'connecting' | 'live' | 'ending' | 'summary' | 'failed';
+
+/** end 뒤 요약이 이 시간 안에 안 오면 연결을 끊는다 */
+const SUMMARY_WAIT_MS = 15_000;
+
+export type CallState = {
+  phase: CallPhase;
+  notice: string;
+  muted: boolean;
+  summary: string;
+  candidates: TaskCandidate[];
+  /** 사용자가 끊지 않았는데 요약이 왔다 = 최대 통화 시간 */
+  endedByLimit: boolean;
+  error: string | null;
+  retryable: boolean;
+  registered: number[];
+};
+
+const INITIAL: CallState = {
+  phase: 'idle',
+  notice: '',
+  muted: false,
+  summary: '',
+  candidates: [],
+  endedByLimit: false,
+  error: null,
+  retryable: false,
+  registered: [],
+};
+
+export function useAiCall() {
+  const [state, setState] = useState<CallState>(INITIAL);
+  const patch = (p: Partial<CallState>) => setState((s) => ({ ...s, ...p }));
+
+  const session = useRef<AiCallSession | null>(null);
+  const audio = useRef<DeviceAudio | null>(null);
+  const callId = useRef<number | null>(null);
+  const userEnded = useRef(false);
+  const muted = useRef(false);
+  const gotSummary = useRef(false);
+  const summaryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cleanup = useCallback(async () => {
+    if (summaryTimer.current) clearTimeout(summaryTimer.current);
+    summaryTimer.current = null;
+    const a = audio.current;
+    audio.current = null;
+    session.current = null;
+    await a?.stop().catch(() => {});
+  }, []);
+
+  const fail = useCallback((failure: CallFailure | 'mic') => {
+    setState((s) => ({
+      ...s,
+      phase: 'failed',
+      error:
+        failure === 'mic'
+          ? '마이크 권한이 필요해요. 설정에서 허용해 주세요.'
+          : FAILURE_MESSAGE[failure],
+      retryable: failure === 'provider' || failure === 'network' || failure === 'ticket',
+    }));
+  }, []);
+
+  /** 연결이 끊기면 요약이 없어도 종료 API는 부른다 (안 부르면 server가 최대 시간 뒤 닫는다) */
+  const finish = useCallback(async (id: number, stats: CallStats) => {
+    await endAiCall(request, id, stats).catch(() => {});
+  }, []);
+
+  const start = useCallback(
+    async (persona: Persona) => {
+      setState({ ...INITIAL, phase: 'connecting' });
+      userEnded.current = false;
+      muted.current = false;
+      gotSummary.current = false;
+      try {
+        // 권한 팝업이 티켓 60초를 잡아먹지 않도록, 마이크를 먼저 준비하고 티켓을 받는다
+        const device = createDeviceAudio((frame) => session.current?.sendAudio(frame));
+        audio.current = device;
+        await device.start();
+
+        const res = await startAiCall(request, { persona });
+        callId.current = res.callId;
+        patch({ notice: res.notice });
+
+        const s = new AiCallSession(res, device, {
+          onListening: () => patch({ phase: 'live' }),
+          onSummary: ({ summary, taskCandidates }) => {
+            gotSummary.current = true;
+            setState((cur) => ({
+              ...cur,
+              summary,
+              candidates: taskCandidates,
+              endedByLimit: !userEnded.current,
+              phase: 'summary',
+            }));
+          },
+          onClosed: ({ failure, stats }) => {
+            void cleanup();
+            void finish(res.callId, stats);
+            if (gotSummary.current) return;
+            if (failure) fail(failure);
+            else patch({ phase: 'summary' });
+          },
+        });
+        session.current = s;
+        s.connect();
+      } catch (e) {
+        await cleanup();
+        if (e instanceof MicPermissionError) fail('mic');
+        else
+          patch({
+            phase: 'failed',
+            error: '통화를 시작하지 못했어요. 잠시 후 다시 시도해 주세요.',
+            retryable: true,
+          });
+      }
+    },
+    [cleanup, fail, finish],
+  );
+
+  const toggleMute = useCallback(() => {
+    muted.current = !muted.current;
+    session.current?.control(muted.current ? 'mute' : 'unmute');
+    patch({ muted: muted.current });
+  }, []);
+
+  const interrupt = useCallback(() => session.current?.control('interrupt'), []);
+
+  const end = useCallback(() => {
+    userEnded.current = true;
+    patch({ phase: 'ending' });
+    session.current?.end();
+    summaryTimer.current = setTimeout(() => session.current?.abort(), SUMMARY_WAIT_MS);
+  }, []);
+
+  /** 사용자가 확인한 후보만 server에 등록한다 */
+  const registerTask = useCallback(async (index: number, candidate: TaskCandidate) => {
+    const id = callId.current;
+    if (id === null) return;
+    await registerAiCallTask(request, id, {
+      name: candidate.title.slice(0, 50),
+      category: 'OTHER',
+      initialCycleDays: 7,
+    });
+    setState((s) => ({ ...s, registered: [...s.registered, index] }));
+  }, []);
+
+  const reset = useCallback(() => setState(INITIAL), []);
+
+  // 화면을 떠나면 통화를 끊는다
+  useEffect(
+    () => () => {
+      session.current?.abort();
+      void cleanup();
+    },
+    [cleanup],
+  );
+
+  return { ...state, start, toggleMute, interrupt, end, registerTask, reset };
+}
