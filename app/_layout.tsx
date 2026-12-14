@@ -15,6 +15,10 @@ import { Toast } from '@/shared/ui';
 
 SplashScreen.preventAutoHideAsync();
 
+// 로그인 전에는 onboarding·auth·invite 중 파일 이름 순으로 첫 화면이 정해져 약관(auth)이 먼저 떴다.
+// 시작 화면을 onboarding으로 고정한다.
+export const unstable_settings = { anchor: 'onboarding' };
+
 /** 저장된 데모 상태(AsyncStorage)를 다 읽었는지 */
 function useHydrated() {
   return useSyncExternalStore(
