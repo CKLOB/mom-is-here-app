@@ -1,0 +1,38 @@
+import type { TaskCandidate } from '../model/protocol';
+
+export type Persona = 'mom' | 'dad';
+
+export type StartAiCallBody = {
+  persona: Persona;
+  cloneId?: string;
+  voiceOwnerId?: string;
+};
+
+export type StartAiCallResponse = {
+  callId: number;
+  notice: string;
+  /** wss://.../v1/calls */
+  connectUrl: string;
+  /** 1회용 HS256 JWT. 60초 안에 연결 */
+  ticket: string;
+  ticketExpiresAt: string;
+  /** 통화 맥락 JSON 문자열. 파싱·재직렬화 금지 */
+  context: string;
+};
+
+export type EndAiCallBody = { latenciesMs: number[]; bargeInCount: number };
+
+/** 인증 헤더·base URL을 붙여 JSON을 주고받는 함수. 앱의 API 클라이언트가 만들어 주입한다. */
+export type ApiRequest = <T>(path: string, init: { method: 'POST'; body: unknown }) => Promise<T>;
+
+export const startAiCall = (request: ApiRequest, body: StartAiCallBody) =>
+  request<StartAiCallResponse>('/v1/ai-calls', { method: 'POST', body });
+
+export const endAiCall = (request: ApiRequest, callId: number, body: EndAiCallBody) =>
+  request<unknown>(`/v1/ai-calls/${callId}/end`, { method: 'POST', body });
+
+/** 사용자가 확인한 작업 후보만 등록한다. 본문은 server CreateRoutineReqDto */
+export const registerAiCallTask = (request: ApiRequest, callId: number, body: unknown) =>
+  request<unknown>(`/v1/ai-calls/${callId}/tasks`, { method: 'POST', body });
+
+export type { TaskCandidate };
