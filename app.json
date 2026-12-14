@@ -8,7 +8,8 @@
     "scheme": "ummawatda",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.cklob.momishere"
+      "bundleIdentifier": "com.cklob.momishere",
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.cklob.momishere",
@@ -46,7 +47,8 @@
           ]
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-apple-authentication"
     ],
     "experiments": {
       "typedRoutes": true,
