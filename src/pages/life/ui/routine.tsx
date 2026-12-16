@@ -2,16 +2,28 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { BasisTag, events, useStore, type Chore } from '@/entities/demo';
+import { BasisTag, events, useStore } from '@/entities/demo';
+import {
+  cycleLabel,
+  dueLabel,
+  isCompletedToday,
+  isToday,
+  useRoutineActions,
+  useRoutines,
+  type Routine as RoutineItem,
+  type RoutineCategory,
+} from '@/entities/routine';
 import { cn } from '@/shared/lib/cn';
 import {
   Banner,
   Cta,
+  ErrorState,
   Icon,
   Illust,
   ListCard,
   SectionTitle,
   Sheet,
+  Skeleton,
   Text,
   Tile,
   TileGrid,
@@ -20,72 +32,86 @@ import {
 
 import { EventRow, useLast } from './event-row';
 
-const AREA_ART: Record<Chore['area'], IllustName> = {
-  세탁: 'shirt',
-  청소: 'spray',
-  주방: 'pot',
-  생활: 'list',
+const AREA_ART: Record<RoutineCategory, IllustName> = {
+  LAUNDRY: 'shirt',
+  CLEANING: 'spray',
+  RECYCLING: 'basket',
+  OTHER: 'list',
 };
 
 /** 생활 > 루틴. 집안일/캘린더 칩은 페이지 header에 있다 */
 export function Routine({ view }: { view: 'chores' | 'cal' }) {
   const s = useStore();
-  const [act, setAct] = useState<Chore | null>(null);
-  const [del, setDel] = useState<Chore | null>(null);
+  const routines = useRoutines();
+  const { complete, postpone, remove } = useRoutineActions();
+  const [act, setAct] = useState<RoutineItem | null>(null);
+  // 지우기 확인은 같은 시트 안에서 내용만 바꾼다. 모달 두 개를 연달아 열면 iOS에서 두 번째가 뜨지 않는다
+  const [confirming, setConfirming] = useState(false);
+  const onError = () => s.showToast('잠깐 문제가 생겼어요. 다시 시도해 주세요');
+  const list = routines.data ?? [];
+  const guessed = list.filter((c) => c.source === 'ESTIMATED').length;
   const actShown = useLast(act);
-  const delShown = useLast(del);
   return (
     <>
       {view === 'chores' ? (
         <View>
-          <Banner
-            icon="sparkleFill"
-            title="짐작한 날짜 2개가 있어요"
-            sub="빨래 · 이불 빨래 날짜가 맞는지 알려주세요"
-            onPress={() => router.push('/my/patterns')}
-          />
+          {guessed > 0 && (
+            <Banner
+              icon="sparkleFill"
+              title={`짐작한 날짜 ${guessed}개가 있어요`}
+              sub="날짜가 맞는지 알려주세요"
+              onPress={() => router.push('/my/patterns')}
+            />
+          )}
           <View className="mt-3">
-            <TileGrid>
-              {s.chores.map((c) => {
-                const done = s.doneChores.includes(c.id);
-                const snoozed = s.snoozedChores.includes(c.id);
-                return (
-                  <Tile
-                    key={c.id}
-                    art={<Illust name={AREA_ART[c.area]} size={80} />}
-                    label={c.cycle}
-                    title={c.name}
-                    date={
-                      done
-                        ? '완료했어요'
-                        : snoozed
-                          ? '내일로 미룸'
-                          : c.dday === 0
+            {routines.isPending ? (
+              <Skeleton variant="list" />
+            ) : routines.isError ? (
+              <ErrorState onRetry={() => routines.refetch()} />
+            ) : (
+              <TileGrid>
+                {list.map((c) => {
+                  const done = isCompletedToday(c);
+                  return (
+                    <Tile
+                      key={c.id}
+                      art={<Illust name={AREA_ART[c.category]} size={80} />}
+                      label={cycleLabel(c.cycleDays)}
+                      title={c.name}
+                      date={
+                        done
+                          ? '완료했어요'
+                          : isToday(c.nextDueAt)
                             ? '오늘 할 차례'
-                            : `다음 · ${c.next}`
-                    }
-                    badge={
-                      done ? (
-                        <View className="rounded-tag bg-accent px-1.5 py-0.5">
-                          <Text variant="tiny" weight="semibold" tone="onAccent">
-                            완료
-                          </Text>
-                        </View>
-                      ) : c.basis === 'estimated' ? (
-                        <BasisTag basis="estimated" />
-                      ) : undefined
-                    }
-                    dim={done}
-                    onPress={() => {
-                      s.toggleChore(c.id);
-                      if (!done) s.showToast(`${c.name} 완료 · 다음 차례를 다시 계산했어요`);
-                    }}
-                    moreLabel={`${c.name} 더보기`}
-                    onMore={() => setAct(c)}
-                  />
-                );
-              })}
-            </TileGrid>
+                            : `다음 · ${dueLabel(c.nextDueAt)}`
+                      }
+                      badge={
+                        done ? (
+                          <View className="rounded-tag bg-accent px-1.5 py-0.5">
+                            <Text variant="tiny" weight="semibold" tone="onAccent">
+                              완료
+                            </Text>
+                          </View>
+                        ) : c.source === 'ESTIMATED' ? (
+                          <BasisTag basis="estimated" />
+                        ) : undefined
+                      }
+                      dim={done}
+                      onPress={() => {
+                        if (done) return;
+                        s.showToast(`${c.name} 완료 · 다음 차례를 다시 계산했어요`);
+                        complete.mutate(c.id, { onError });
+                      }}
+                      moreLabel={`${c.name} 더보기`}
+                      onMore={() => {
+                        setConfirming(false);
+                        setAct(c);
+                      }}
+                    />
+                  );
+                })}
+              </TileGrid>
+            )}
           </View>
           <View className="mt-3 gap-3">
             <Banner
@@ -106,10 +132,10 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
         <CalendarView />
       )}
       <Sheet visible={!!act} onClose={() => setAct(null)}>
-        {actShown && (
+        {actShown && !confirming && (
           <>
             <Text variant="meta" tone="text3">
-              {actShown.cycle} · 마지막 {actShown.last}
+              {cycleLabel(actShown.cycleDays)}
             </Text>
             <Text variant="head" className="mt-1">
               {actShown.name}
@@ -117,68 +143,50 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
             <View className="mt-5 gap-2">
               <Cta
                 onPress={() => {
-                  s.toggleChore(actShown.id);
-                  s.showToast(`${actShown.name} 완료 · 다음 차례를 다시 계산했어요`);
+                  const c = actShown;
+                  s.showToast(`${c.name} 완료 · 다음 차례를 다시 계산했어요`);
+                  complete.mutate(c.id, { onError });
                   setAct(null);
                 }}>
-                {s.doneChores.includes(actShown.id) ? '완료 취소' : '지금 했어요'}
+                지금 했어요
               </Cta>
               <Cta
                 tone="fill"
                 icon="clock"
                 onPress={() => {
-                  s.snoozeChore(actShown.id);
-                  s.showToast(`${actShown.name}을 내일로 미뤘어요`);
+                  const c = actShown;
+                  s.showToast(`${c.name}을 내일로 미뤘어요`);
+                  postpone.mutate({ id: c.id, days: 1 }, { onError });
                   setAct(null);
                 }}>
                 내일로 미루기
               </Cta>
-              <Cta
-                tone="fill"
-                icon="pencil"
-                onPress={() => {
-                  setAct(null);
-                  router.push({ pathname: '/routine/[id]', params: { id: actShown.id } });
-                }}>
-                주기 · 이름 고치기
-              </Cta>
-              <Cta
-                tone="danger"
-                icon="trash"
-                onPress={() => {
-                  setDel(actShown);
-                  setAct(null);
-                }}>
+              <Cta tone="danger" icon="trash" onPress={() => setConfirming(true)}>
                 루틴 지우기
               </Cta>
             </View>
           </>
         )}
-      </Sheet>
-      <Sheet visible={!!del} onClose={() => setDel(null)}>
-        {delShown && (
+        {actShown && confirming && (
           <>
-            <Text variant="head">{`'${delShown.name}' 루틴을 지울까요?`}</Text>
+            <Text variant="head">{`'${actShown.name}' 루틴을 지울까요?`}</Text>
             <Text variant="sub" tone="text2" className="mt-1.5">
               더 이상 차례를 알려주지 않아요. 지금까지의 완료 기록은 생활 패턴 짐작에 남아요.
             </Text>
             <View className="mt-6 flex-row gap-2">
-              <View className="flex-1">
-                <Cta tone="fill" onPress={() => setDel(null)}>
-                  취소
-                </Cta>
-              </View>
-              <View className="flex-1">
-                <Cta
-                  tone="danger"
-                  onPress={() => {
-                    s.removeChore(delShown.id);
-                    s.showToast('루틴을 지웠어요');
-                    setDel(null);
-                  }}>
-                  지우기
-                </Cta>
-              </View>
+              <Cta tone="fill" className="flex-1" onPress={() => setAct(null)}>
+                취소
+              </Cta>
+              <Cta
+                tone="danger"
+                className="flex-1"
+                onPress={() => {
+                  s.showToast('루틴을 지웠어요');
+                  remove.mutate(actShown.id, { onError });
+                  setAct(null);
+                }}>
+                지우기
+              </Cta>
             </View>
           </>
         )}

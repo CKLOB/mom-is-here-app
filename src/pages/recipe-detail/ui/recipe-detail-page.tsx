@@ -1,3 +1,4 @@
+import { useShoppingActions } from '@/entities/shopping';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
@@ -50,7 +51,7 @@ function DetailHead({
 
 export function RecipeDetailPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const addShop = useStore((s) => s.addShop);
+  const { fromRecipe } = useShoppingActions();
   const showToast = useStore((s) => s.showToast);
   const familyRecipes = useStore((s) => s.familyRecipes);
   const r = [...familyRecipes, ...recipes].find((x) => x.id === id);
@@ -67,8 +68,13 @@ export function RecipeDetailPage() {
               <Cta
                 tone="fill"
                 onPress={() => {
-                  need.forEach((n) => addShop(n.name));
-                  showToast(`재료 ${need.length}개를 담았어요`);
+                  fromRecipe.mutate(
+                    { recipeName: r.title, ingredients: need.map((n) => n.name) },
+                    {
+                      onSuccess: () => showToast(`재료 ${need.length}개를 담았어요`),
+                      onError: () => showToast('잠깐 문제가 생겼어요. 다시 시도해 주세요'),
+                    },
+                  );
                 }}>
                 재료 담기
               </Cta>

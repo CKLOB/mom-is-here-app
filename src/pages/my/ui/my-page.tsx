@@ -315,7 +315,7 @@ export function MyPage() {
       <Sheet visible={sheet === 'logout'} onClose={close}>
         <Text variant="head">로그아웃할까요?</Text>
         <Text variant="sub" tone="text2" className="mt-1.5">
-          기록과 가족 연결은 그대로 있어요. 같은 번호로 다시 로그인하면 이어서 쓸 수 있어요.
+          기록과 가족 연결은 그대로 있어요. 같은 계정으로 다시 로그인하면 이어서 쓸 수 있어요.
         </Text>
         <View className="mt-6 flex-row gap-2">
           <Cta tone="fill" onPress={close} className="flex-1">

@@ -13,6 +13,7 @@ import {
   useStore,
   weather,
 } from '@/entities/demo';
+import { useShoppingItems } from '@/entities/shopping';
 import { usePermission } from '@/features/permission';
 import { cn } from '@/shared/lib/cn';
 import {
@@ -58,12 +59,13 @@ export function Today({ onListLayout, onScrollToList }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
   const editingId = useLast(editing);
   const calendar = usePermission('calendar');
+  const shopping = useShoppingItems();
   const list = briefings.filter((b) => !s.dismissedBriefings.includes(b.id));
   const left = list.filter((b) => !s.doneBriefings.includes(b.id)).length;
   const today = [...(s.calendarLinked ? events : []), ...s.myEvents]
     .filter((e) => e.day === 4)
     .sort((a, b) => a.time.localeCompare(b.time));
-  const shopLeft = s.shopping.filter((i) => !i.done).length;
+  const shopLeft = (shopping.data ?? []).filter((i) => !i.checked).length;
 
   return (
     <>
