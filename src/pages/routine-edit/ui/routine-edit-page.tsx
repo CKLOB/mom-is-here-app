@@ -10,6 +10,7 @@ import {
   ROUTINE_CATEGORIES,
   cycleLabel,
   dueLabel,
+  nextDueAt,
   useRoutineActions,
   type RoutineCategory,
 } from '@/entities/routine';
@@ -42,20 +43,20 @@ export function RoutineEditPage() {
   const [last, setLast] = useState<string>('0');
   const [remind, setRemind] = useState(true);
 
+  // 목록에는 바로 들어가니 응답을 기다리지 않고 돌아간다. 실패하면 목록에서 빠지고 토스트로 알린다
   const save = () => {
+    const n = name.trim();
+    const now = new Date().toISOString();
     const lastDoneAt =
       last === '?' ? undefined : new Date(Date.now() - Number(last) * 86_400_000).toISOString();
-    create.mutate(
-      { name: name.trim(), category: area, initialCycleDays: cycle, lastDoneAt },
-      {
-        onSuccess: (r) => {
-          showToast(`'${name.trim()}' 루틴을 만들었어요 · 다음 차례 ${dueLabel(r.nextDueAt)}`);
-          if (fromChat && router.canGoBack()) router.back();
-          else router.replace({ pathname: '/', params: { tab: 'routine' } });
-        },
-        onError: () => showToast('루틴을 만들지 못했어요. 다시 시도해 주세요'),
-      },
+    create
+      .mutateAsync({ name: n, category: area, initialCycleDays: cycle, lastDoneAt })
+      .catch(() => showToast(`'${n}' 루틴을 만들지 못했어요. 다시 시도해 주세요`));
+    showToast(
+      `'${n}' 루틴을 만들었어요 · 다음 차례 ${dueLabel(nextDueAt(lastDoneAt ?? now, cycle))}`,
     );
+    if (fromChat && router.canGoBack()) router.back();
+    else router.replace({ pathname: '/', params: { tab: 'routine' } });
   };
 
   return (

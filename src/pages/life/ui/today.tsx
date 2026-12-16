@@ -6,6 +6,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useBriefingActions, useTodayBriefing, type BriefingItem } from '@/entities/briefing';
 import { useToday } from '@/entities/calendar';
 import { BasisTag, dadInterview, styles, useStore, type CalEvent } from '@/entities/demo';
+import { minutesUntilMidnight, useSnoozeNotifications } from '@/entities/notification';
 import { useShoppingItems } from '@/entities/shopping';
 import { usePermission } from '@/features/permission';
 import { cn } from '@/shared/lib/cn';
@@ -78,6 +79,13 @@ export function Today({ onListLayout, onScrollToList }: Props) {
     .map((e) => ({ id: String(e.id), day: 0, time: hm(e.startAt), title: e.title }))
     .sort((a, b) => a.time.localeCompare(b.time));
   const shopLeft = (shopping.data ?? []).filter((i) => !i.checked).length;
+  const snooze = useSnoozeNotifications();
+  // 서버는 알림 하나가 아니라 잔소리 전체를 정한 시각까지 멈춘다
+  const pause = (minutes: number, done: string) =>
+    snooze.mutate(minutes, {
+      onSuccess: () => s.showToast(done),
+      onError: failed,
+    });
 
   return (
     <>
@@ -210,12 +218,14 @@ export function Today({ onListLayout, onScrollToList }: Props) {
         </View>
         <View className="mt-3 flex-row gap-2">
           <View className="flex-1">
-            <MiniBtn icon="clock" onPress={() => s.showToast('1시간 뒤에 다시 알려줄게요')}>
+            <MiniBtn icon="clock" onPress={() => pause(60, '1시간 뒤에 다시 알려줄게요')}>
               1시간 뒤에
             </MiniBtn>
           </View>
           <View className="flex-1">
-            <MiniBtn icon="moon" onPress={() => s.showToast('오늘은 이 알림을 끌게요')}>
+            <MiniBtn
+              icon="moon"
+              onPress={() => pause(minutesUntilMidnight(), '오늘은 잔소리를 그만할게요')}>
               오늘 그만
             </MiniBtn>
           </View>

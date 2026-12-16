@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { permInfo, styles, terms, useStore, user, type PermKey } from '@/entities/demo';
+import { dailyLimit, useNotificationSetting } from '@/entities/notification';
 import { deleteAccount, signOut } from '@/features/auth';
 import { usePermission } from '@/features/permission';
 import { cn } from '@/shared/lib/cn';
@@ -87,6 +88,12 @@ function LinkRow({ title, sub, onPress, divider, dim }: LinkRowProps) {
 
 export function MyPage() {
   const s = useStore();
+  const notif = useNotificationSetting().data;
+  const nagSub = !notif
+    ? '잔소리 강도 · 조용한 시간'
+    : notif.enabled
+      ? `하루 최대 ${dailyLimit(notif.intensity)}회`
+      : '꺼져 있어요';
   const queryClient = useQueryClient();
   const [sheet, setSheet] = useState<SheetKind | null>(null);
   const [regionKey, setRegionKey] = useState(0);
@@ -129,7 +136,7 @@ export function MyPage() {
 
       <SectionTitle>생활 케어</SectionTitle>
       <ListCard>
-        <LinkRow title="잔소리 · 알림" sub={`하루 ${s.nagMax}회`} onPress={() => go('/my/nag')} />
+        <LinkRow title="잔소리 · 알림" sub={nagSub} onPress={() => go('/my/nag')} />
         <LinkRow
           title="짐작한 생활 패턴"
           sub="확인 2개"
