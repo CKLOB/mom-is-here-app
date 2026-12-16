@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
+import { dailyLimit, levelToIntensity } from '@/entities/notification';
 import { brandImages } from '@/shared/config';
 import { cn } from '@/shared/lib/cn';
 import { AppBar, Image, ListCard, Note, Pill, Screen, SectionTitle, Text } from '@/shared/ui';
@@ -122,8 +123,8 @@ export function PushPreviewPage() {
         />
       </ListCard>
       <Text variant="meta" tone="text3" className="mt-2 px-1">
-        조용한 시간에 생긴 알림은 소리 없이 모았다가 아침에 한 번에 보여요. 하루 최대 {s.nagMax}
-        회를 넘기지 않아요.
+        조용한 시간에 생긴 알림은 소리 없이 모았다가 아침에 한 번에 보여요. 하루 최대{' '}
+        {dailyLimit(levelToIntensity(level))}회를 넘기지 않아요.
       </Text>
 
       <SectionTitle>가족 · AI</SectionTitle>
