@@ -156,20 +156,22 @@ export function Chips<T extends string>({ items, value, onChange }: ChipsProps<T
   );
 }
 
-type CheckProps = { on: boolean; onPress: () => void; label: string };
+type CheckProps = { on: boolean; onPress: () => void; label: string; disabled?: boolean };
 
-export function Check({ on, onPress, label }: CheckProps) {
+export function Check({ on, onPress, label, disabled }: CheckProps) {
   return (
     <PressableScale
       accessibilityRole="checkbox"
       scaleTo={0.85}
-      accessibilityState={{ checked: on }}
+      accessibilityState={{ checked: on, disabled }}
       accessibilityLabel={label}
       onPress={onPress}
+      disabled={disabled}
       hitSlop={10}
       className={cn(
         'size-6 items-center justify-center rounded-chip',
         on ? 'bg-accent' : 'border-2 border-control',
+        disabled && 'opacity-35',
       )}>
       {on && <Icon name="checkThick" size={16} className="text-on-accent" />}
     </PressableScale>
