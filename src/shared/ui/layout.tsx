@@ -1,3 +1,4 @@
+import { useSegments } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
@@ -36,20 +37,27 @@ export function Screen({
   children,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
+  // 탭 화면은 탭 바가, footer가 있으면 footer가 아래 안전 영역을 맡는다. 그 밖의 화면은 내비게이션 바에 가리지 않게 띄운다
+  const inTabs = (useSegments() as string[]).includes('(tabs)');
+  const bottomInset = inTabs || footer ? 0 : insets.bottom;
   const body = cn('px-4 pb-10', contentClassName);
+  const bodyStyle = bottomInset ? { paddingBottom: 40 + bottomInset } : undefined;
   const main = (
     <>
       {scroll ? (
         <ScrollView
           className="flex-1"
           contentContainerClassName={body}
+          contentContainerStyle={bodyStyle}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive">
           {children}
         </ScrollView>
       ) : (
-        <View className={cn('flex-1', body)}>{children}</View>
+        <View className={cn('flex-1', body)} style={bodyStyle}>
+          {children}
+        </View>
       )}
       {footer}
     </>
