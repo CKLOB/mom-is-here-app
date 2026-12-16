@@ -2,8 +2,10 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { useStore, type Person } from '@/entities/demo';
+import { useConnectionActions } from '@/entities/connection';
+import { useStore } from '@/entities/demo';
 import { InviteSheet } from '@/features/invite';
+import { usePerson } from '@/features/people';
 import { cn } from '@/shared/lib/cn';
 import {
   AppBar,
@@ -13,17 +15,15 @@ import {
   IconDot,
   ListCard,
   Note,
-  Pill,
   Screen,
   SectionTitle,
   Sheet,
+  Skeleton,
   Text,
   Toggle,
 } from '@/shared/ui';
 
 /* ── 연결된 사람 관리 (CON-01 관계 · 공유 권한 · 해제) ── */
-
-const RELATIONS = ['부모', '형제자매', '동생', '친구', '기타'];
 
 type Confirm = 'cut' | 'cancel';
 
@@ -32,11 +32,18 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 export function PersonDetailPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const s = useStore();
-  const p = s.people.find((x) => x.id === id);
+  const { person: p, isPending } = usePerson(id);
+  const { remove, setShare } = useConnectionActions();
   const [invite, setInvite] = useState(false);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   // 닫히는 동안에도 시트 내용이 남도록 마지막으로 연 확인 종류를 들고 있는다
   const [confirmShown, setConfirmShown] = useState<Confirm>('cut');
+  if (isPending)
+    return (
+      <Screen header={<AppBar title="연결" onBack={back} />}>
+        <Skeleton variant="list" />
+      </Screen>
+    );
   if (!p) return <Redirect href={{ pathname: '/family', params: { tab: 'feed' } }} />;
 
   const parent = p.relation === '부모';
@@ -45,13 +52,9 @@ export function PersonDetailPage() {
     setConfirmShown(k);
     setConfirm(k);
   };
-  const perm = (k: keyof Person['perms'], label: string, sub: string, i: number) => (
-    <View
-      key={k}
-      className={cn(
-        'flex-row items-center gap-3 px-5 py-4',
-        i > 0 && 'border-t border-divider', // ds-ok: 리스트 행 구분선
-      )}>
+  // 서버가 정하는 공유 권한은 '일상 공유' 하나뿐이다
+  const feed = (label: string, sub: string) => (
+    <View className="flex-row items-center gap-3 px-5 py-4">
       <View className="flex-1">
         <Text weight="medium">{label}</Text>
         <Text variant="sub" tone="text2" className="mt-0.5">
@@ -60,10 +63,14 @@ export function PersonDetailPage() {
       </View>
       <Toggle
         label={label}
-        on={p.perms[k]}
+        on={p.perms.feed}
         onChange={() => {
-          s.updatePerson(p.id, { perms: { ...p.perms, [k]: !p.perms[k] } });
-          s.showToast(p.perms[k] ? `${p.name}에게 이제 보이지 않아요` : `${p.name}에게 보여요`);
+          const next = !p.perms.feed;
+          setShare.mutate(
+            { id: Number(p.id), canShareDaily: next },
+            { onError: () => s.showToast('바꾸지 못했어요. 다시 시도해 주세요') },
+          );
+          s.showToast(next ? `${p.name}에게 보여요` : `${p.name}에게 이제 보이지 않아요`);
         }}
       />
     </View>
@@ -79,7 +86,7 @@ export function PersonDetailPage() {
           {p.name}
         </Text>
         <Text variant="sub" tone="text3" className="mt-0.5 text-center">
-          {invited ? `${p.since} 초대 · 수락 기다리는 중` : `${p.relation} · ${p.since}부터 연결`}
+          {invited ? `${p.since} 초대 · 수락 기다리는 중` : `${p.relation} · 연결됨`}
         </Text>
       </View>
 
@@ -98,27 +105,9 @@ export function PersonDetailPage() {
         </>
       ) : (
         <>
-          <SectionTitle>관계</SectionTitle>
-          <View className="flex-row flex-wrap gap-2 rounded-card bg-card px-5 py-4">
-            {RELATIONS.map((r) => (
-              <Pill
-                key={r}
-                on={p.relation === r}
-                onPress={() => s.updatePerson(p.id, { relation: r })}>
-                {r}
-              </Pill>
-            ))}
-          </View>
           <SectionTitle>{p.name}에게 보이는 것</SectionTitle>
           <ListCard>
-            {perm('feed', '내 소식', '내가 고른 글만 보여요. 새 글마다 다시 고를 수 있어요', 0)}
-            {perm('ask', '질문 주고받기', `${p.name}에게 생활 질문을 보내고 답장을 받아요`, 1)}
-            {perm(
-              'knowhow',
-              '가족 노하우 함께 보기',
-              '서로 승인한 레시피와 생활 팁을 같이 봐요',
-              2,
-            )}
+            {feed('내 소식', '내가 고른 글만 보여요. 새 글마다 다시 고를 수 있어요')}
           </ListCard>
           <Text variant="meta" tone="text3" className="mt-2 px-1">
             할 일, 일정, 생활 패턴, AI와 나눈 대화는 누구에게도 자동으로 공유되지 않아요.
@@ -195,7 +184,10 @@ export function PersonDetailPage() {
               setConfirm(null);
               s.showToast(cut ? '연결을 끊었어요' : '초대를 취소했어요');
               router.replace({ pathname: '/family', params: { tab: 'feed' } });
-              s.removePerson(p.id);
+              if (cut)
+                remove.mutate(Number(p.id), {
+                  onError: () => s.showToast('연결을 끊지 못했어요. 다시 시도해 주세요'),
+                });
             }}>
             {confirmShown === 'cut' ? '연결 끊기' : '초대 취소'}
           </Cta>

@@ -29,3 +29,9 @@ export const acceptInvite = (code: string) =>
 
 export const rejectInvite = (code: string) =>
   request<void>(`/v1/connections/invites/${encodeURIComponent(code)}/reject`, { method: 'POST' });
+
+export const deleteConnection = (id: number) =>
+  request<void>(`/v1/connections/${id}`, { method: 'DELETE' });
+
+export const updateSharePermission = (id: number, canShareDaily: boolean) =>
+  request<Connection>(`/v1/connections/${id}`, { method: 'PATCH', body: { canShareDaily } });

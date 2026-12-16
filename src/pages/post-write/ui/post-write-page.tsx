@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
+import { usePeople } from '@/features/people';
 import { cn } from '@/shared/lib/cn';
 import { AppBar, Avatar, BottomCTA, Cta, Icon, Image, Screen, Text, TextArea } from '@/shared/ui';
 
@@ -18,7 +19,7 @@ function Ring() {
 export function PostWritePage() {
   const addPost = useStore((s) => s.addPost);
   const showToast = useStore((s) => s.showToast);
-  const people = useStore((s) => s.people);
+  const { people } = usePeople();
   const connected = people.filter((p) => p.status === 'connected' && p.perms.feed);
   const [to, setTo] = useState<string[]>(['엄마', '아빠']);
   const [text, setText] = useState('');
