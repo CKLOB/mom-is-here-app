@@ -45,12 +45,12 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
   const routines = useRoutines();
   const { complete, postpone, remove } = useRoutineActions();
   const [act, setAct] = useState<RoutineItem | null>(null);
-  const [del, setDel] = useState<RoutineItem | null>(null);
+  // 지우기 확인은 같은 시트 안에서 내용만 바꾼다. 모달 두 개를 연달아 열면 iOS에서 두 번째가 뜨지 않는다
+  const [confirming, setConfirming] = useState(false);
   const onError = () => s.showToast('잠깐 문제가 생겼어요. 다시 시도해 주세요');
   const list = routines.data ?? [];
   const guessed = list.filter((c) => c.source === 'ESTIMATED').length;
   const actShown = useLast(act);
-  const delShown = useLast(del);
   return (
     <>
       {view === 'chores' ? (
@@ -99,14 +99,14 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
                       dim={done}
                       onPress={() => {
                         if (done) return;
-                        complete.mutate(c.id, {
-                          onSuccess: () =>
-                            s.showToast(`${c.name} 완료 · 다음 차례를 다시 계산했어요`),
-                          onError,
-                        });
+                        s.showToast(`${c.name} 완료 · 다음 차례를 다시 계산했어요`);
+                        complete.mutate(c.id, { onError });
                       }}
                       moreLabel={`${c.name} 더보기`}
-                      onMore={() => setAct(c)}
+                      onMore={() => {
+                        setConfirming(false);
+                        setAct(c);
+                      }}
                     />
                   );
                 })}
@@ -132,7 +132,7 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
         <CalendarView />
       )}
       <Sheet visible={!!act} onClose={() => setAct(null)}>
-        {actShown && (
+        {actShown && !confirming && (
           <>
             <Text variant="meta" tone="text3">
               {cycleLabel(actShown.cycleDays)}
@@ -144,10 +144,8 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
               <Cta
                 onPress={() => {
                   const c = actShown;
-                  complete.mutate(c.id, {
-                    onSuccess: () => s.showToast(`${c.name} 완료 · 다음 차례를 다시 계산했어요`),
-                    onError,
-                  });
+                  s.showToast(`${c.name} 완료 · 다음 차례를 다시 계산했어요`);
+                  complete.mutate(c.id, { onError });
                   setAct(null);
                 }}>
                 지금 했어요
@@ -157,53 +155,38 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
                 icon="clock"
                 onPress={() => {
                   const c = actShown;
-                  postpone.mutate(
-                    { id: c.id, days: 1 },
-                    { onSuccess: () => s.showToast(`${c.name}을 내일로 미뤘어요`), onError },
-                  );
+                  s.showToast(`${c.name}을 내일로 미뤘어요`);
+                  postpone.mutate({ id: c.id, days: 1 }, { onError });
                   setAct(null);
                 }}>
                 내일로 미루기
               </Cta>
-              <Cta
-                tone="danger"
-                icon="trash"
-                onPress={() => {
-                  setDel(actShown);
-                  setAct(null);
-                }}>
+              <Cta tone="danger" icon="trash" onPress={() => setConfirming(true)}>
                 루틴 지우기
               </Cta>
             </View>
           </>
         )}
-      </Sheet>
-      <Sheet visible={!!del} onClose={() => setDel(null)}>
-        {delShown && (
+        {actShown && confirming && (
           <>
-            <Text variant="head">{`'${delShown.name}' 루틴을 지울까요?`}</Text>
+            <Text variant="head">{`'${actShown.name}' 루틴을 지울까요?`}</Text>
             <Text variant="sub" tone="text2" className="mt-1.5">
               더 이상 차례를 알려주지 않아요. 지금까지의 완료 기록은 생활 패턴 짐작에 남아요.
             </Text>
             <View className="mt-6 flex-row gap-2">
-              <View className="flex-1">
-                <Cta tone="fill" onPress={() => setDel(null)}>
-                  취소
-                </Cta>
-              </View>
-              <View className="flex-1">
-                <Cta
-                  tone="danger"
-                  onPress={() => {
-                    remove.mutate(delShown.id, {
-                      onSuccess: () => s.showToast('루틴을 지웠어요'),
-                      onError,
-                    });
-                    setDel(null);
-                  }}>
-                  지우기
-                </Cta>
-              </View>
+              <Cta tone="fill" className="flex-1" onPress={() => setAct(null)}>
+                취소
+              </Cta>
+              <Cta
+                tone="danger"
+                className="flex-1"
+                onPress={() => {
+                  s.showToast('루틴을 지웠어요');
+                  remove.mutate(actShown.id, { onError });
+                  setAct(null);
+                }}>
+                지우기
+              </Cta>
             </View>
           </>
         )}
