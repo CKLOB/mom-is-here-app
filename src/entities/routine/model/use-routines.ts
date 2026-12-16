@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
+import { tempId } from '@/shared/lib/temp-id';
+
 import {
   completeRoutine,
   createRoutine,
@@ -10,8 +12,10 @@ import {
   type CreateRoutineBody,
   type Routine,
 } from '../api/routine';
+import { nextDueAt } from '../lib/due';
 
 const KEY = ['routines'] as const;
+const CREATE_KEY = ['routines', 'create'] as const;
 const DAY = 86_400_000;
 
 export const useRoutines = () => useQuery({ queryKey: KEY, queryFn: fetchRoutines });
@@ -39,13 +43,41 @@ export function useRoutineActions() {
   const patch = (id: number, fn: (r: Routine) => Routine) => (list: Routine[]) =>
     list.map((r) => (r.id === id ? fn(r) : r));
 
-  /** 만들고, 마지막으로 한 날을 알면 완료 기록까지 남겨 다음 차례를 계산하게 한다 */
+  /**
+   * 만들고, 마지막으로 한 날을 알면 완료 기록까지 남겨 다음 차례를 계산하게 한다.
+   * 임시 id로 목록에 먼저 넣고 응답이 오면 서버 루틴으로 바꾼다. 실패하면 그 임시 루틴만 뺀다
+   */
   const create = useMutation({
+    mutationKey: CREATE_KEY,
     mutationFn: async ({ lastDoneAt, ...body }: CreateRoutineBody & { lastDoneAt?: string }) => {
       const routine = await createRoutine(body);
       return lastDoneAt ? completeRoutine(routine.id, lastDoneAt) : routine;
     },
-    onSuccess: refresh,
+    onMutate: async ({ lastDoneAt, name, category, initialCycleDays }) => {
+      // 마지막 한 날을 모르면 서버는 만든 시각을 마지막 완료로 친다
+      const now = new Date().toISOString();
+      const last = lastDoneAt ?? now;
+      const routine: Routine = {
+        id: tempId(),
+        name,
+        category,
+        cycleDays: initialCycleDays,
+        source: 'ESTIMATED',
+        lastCompletedAt: last,
+        nextDueAt: nextDueAt(last, initialCycleDays),
+        createdAt: now,
+      };
+      await optimistic((list) => [...list, routine]);
+      return { id: routine.id };
+    },
+    onSuccess: (saved, _v, ctx) =>
+      qc.setQueryData<Routine[]>(KEY, (list) => list?.map((r) => (r.id === ctx?.id ? saved : r))),
+    onError: (_e, _v, ctx) =>
+      qc.setQueryData<Routine[]>(KEY, (list) => list?.filter((r) => r.id !== ctx?.id)),
+    // 연달아 만드는 중이면 마지막 요청이 끝난 뒤에만 다시 받는다
+    onSettled: () => {
+      if (qc.isMutating({ mutationKey: CREATE_KEY }) === 1) refresh();
+    },
   });
 
   // 완료: 지금 한 것으로 보고 다음 차례를 주기만큼 뒤로 민다 (서버도 같은 식으로 계산한다)
