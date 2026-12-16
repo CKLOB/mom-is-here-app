@@ -2,16 +2,28 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { BasisTag, events, useStore, type Chore } from '@/entities/demo';
+import { BasisTag, events, useStore } from '@/entities/demo';
+import {
+  cycleLabel,
+  dueLabel,
+  isCompletedToday,
+  isToday,
+  useRoutineActions,
+  useRoutines,
+  type Routine as RoutineItem,
+  type RoutineCategory,
+} from '@/entities/routine';
 import { cn } from '@/shared/lib/cn';
 import {
   Banner,
   Cta,
+  ErrorState,
   Icon,
   Illust,
   ListCard,
   SectionTitle,
   Sheet,
+  Skeleton,
   Text,
   Tile,
   TileGrid,
@@ -20,72 +32,86 @@ import {
 
 import { EventRow, useLast } from './event-row';
 
-const AREA_ART: Record<Chore['area'], IllustName> = {
-  세탁: 'shirt',
-  청소: 'spray',
-  주방: 'pot',
-  생활: 'list',
+const AREA_ART: Record<RoutineCategory, IllustName> = {
+  LAUNDRY: 'shirt',
+  CLEANING: 'spray',
+  RECYCLING: 'basket',
+  OTHER: 'list',
 };
 
 /** 생활 > 루틴. 집안일/캘린더 칩은 페이지 header에 있다 */
 export function Routine({ view }: { view: 'chores' | 'cal' }) {
   const s = useStore();
-  const [act, setAct] = useState<Chore | null>(null);
-  const [del, setDel] = useState<Chore | null>(null);
+  const routines = useRoutines();
+  const { complete, postpone, remove } = useRoutineActions();
+  const [act, setAct] = useState<RoutineItem | null>(null);
+  const [del, setDel] = useState<RoutineItem | null>(null);
+  const onError = () => s.showToast('잠깐 문제가 생겼어요. 다시 시도해 주세요');
+  const list = routines.data ?? [];
+  const guessed = list.filter((c) => c.source === 'ESTIMATED').length;
   const actShown = useLast(act);
   const delShown = useLast(del);
   return (
     <>
       {view === 'chores' ? (
         <View>
-          <Banner
-            icon="sparkleFill"
-            title="짐작한 날짜 2개가 있어요"
-            sub="빨래 · 이불 빨래 날짜가 맞는지 알려주세요"
-            onPress={() => router.push('/my/patterns')}
-          />
+          {guessed > 0 && (
+            <Banner
+              icon="sparkleFill"
+              title={`짐작한 날짜 ${guessed}개가 있어요`}
+              sub="날짜가 맞는지 알려주세요"
+              onPress={() => router.push('/my/patterns')}
+            />
+          )}
           <View className="mt-3">
-            <TileGrid>
-              {s.chores.map((c) => {
-                const done = s.doneChores.includes(c.id);
-                const snoozed = s.snoozedChores.includes(c.id);
-                return (
-                  <Tile
-                    key={c.id}
-                    art={<Illust name={AREA_ART[c.area]} size={80} />}
-                    label={c.cycle}
-                    title={c.name}
-                    date={
-                      done
-                        ? '완료했어요'
-                        : snoozed
-                          ? '내일로 미룸'
-                          : c.dday === 0
+            {routines.isPending ? (
+              <Skeleton variant="list" />
+            ) : routines.isError ? (
+              <ErrorState onRetry={() => routines.refetch()} />
+            ) : (
+              <TileGrid>
+                {list.map((c) => {
+                  const done = isCompletedToday(c);
+                  return (
+                    <Tile
+                      key={c.id}
+                      art={<Illust name={AREA_ART[c.category]} size={80} />}
+                      label={cycleLabel(c.cycleDays)}
+                      title={c.name}
+                      date={
+                        done
+                          ? '완료했어요'
+                          : isToday(c.nextDueAt)
                             ? '오늘 할 차례'
-                            : `다음 · ${c.next}`
-                    }
-                    badge={
-                      done ? (
-                        <View className="rounded-tag bg-accent px-1.5 py-0.5">
-                          <Text variant="tiny" weight="semibold" tone="onAccent">
-                            완료
-                          </Text>
-                        </View>
-                      ) : c.basis === 'estimated' ? (
-                        <BasisTag basis="estimated" />
-                      ) : undefined
-                    }
-                    dim={done}
-                    onPress={() => {
-                      s.toggleChore(c.id);
-                      if (!done) s.showToast(`${c.name} 완료 · 다음 차례를 다시 계산했어요`);
-                    }}
-                    moreLabel={`${c.name} 더보기`}
-                    onMore={() => setAct(c)}
-                  />
-                );
-              })}
-            </TileGrid>
+                            : `다음 · ${dueLabel(c.nextDueAt)}`
+                      }
+                      badge={
+                        done ? (
+                          <View className="rounded-tag bg-accent px-1.5 py-0.5">
+                            <Text variant="tiny" weight="semibold" tone="onAccent">
+                              완료
+                            </Text>
+                          </View>
+                        ) : c.source === 'ESTIMATED' ? (
+                          <BasisTag basis="estimated" />
+                        ) : undefined
+                      }
+                      dim={done}
+                      onPress={() => {
+                        if (done) return;
+                        complete.mutate(c.id, {
+                          onSuccess: () =>
+                            s.showToast(`${c.name} 완료 · 다음 차례를 다시 계산했어요`),
+                          onError,
+                        });
+                      }}
+                      moreLabel={`${c.name} 더보기`}
+                      onMore={() => setAct(c)}
+                    />
+                  );
+                })}
+              </TileGrid>
+            )}
           </View>
           <View className="mt-3 gap-3">
             <Banner
@@ -109,7 +135,7 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
         {actShown && (
           <>
             <Text variant="meta" tone="text3">
-              {actShown.cycle} · 마지막 {actShown.last}
+              {cycleLabel(actShown.cycleDays)}
             </Text>
             <Text variant="head" className="mt-1">
               {actShown.name}
@@ -117,30 +143,27 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
             <View className="mt-5 gap-2">
               <Cta
                 onPress={() => {
-                  s.toggleChore(actShown.id);
-                  s.showToast(`${actShown.name} 완료 · 다음 차례를 다시 계산했어요`);
+                  const c = actShown;
+                  complete.mutate(c.id, {
+                    onSuccess: () => s.showToast(`${c.name} 완료 · 다음 차례를 다시 계산했어요`),
+                    onError,
+                  });
                   setAct(null);
                 }}>
-                {s.doneChores.includes(actShown.id) ? '완료 취소' : '지금 했어요'}
+                지금 했어요
               </Cta>
               <Cta
                 tone="fill"
                 icon="clock"
                 onPress={() => {
-                  s.snoozeChore(actShown.id);
-                  s.showToast(`${actShown.name}을 내일로 미뤘어요`);
+                  const c = actShown;
+                  postpone.mutate(
+                    { id: c.id, days: 1 },
+                    { onSuccess: () => s.showToast(`${c.name}을 내일로 미뤘어요`), onError },
+                  );
                   setAct(null);
                 }}>
                 내일로 미루기
-              </Cta>
-              <Cta
-                tone="fill"
-                icon="pencil"
-                onPress={() => {
-                  setAct(null);
-                  router.push({ pathname: '/routine/[id]', params: { id: actShown.id } });
-                }}>
-                주기 · 이름 고치기
               </Cta>
               <Cta
                 tone="danger"
@@ -172,8 +195,10 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
                 <Cta
                   tone="danger"
                   onPress={() => {
-                    s.removeChore(delShown.id);
-                    s.showToast('루틴을 지웠어요');
+                    remove.mutate(delShown.id, {
+                      onSuccess: () => s.showToast('루틴을 지웠어요'),
+                      onError,
+                    });
                     setDel(null);
                   }}>
                   지우기
