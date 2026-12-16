@@ -146,7 +146,7 @@ export function MyPage() {
             onChange={() => {
               if (s.calendarLinked) {
                 s.set({ calendarLinked: false });
-                s.showToast('연동을 껐어요. 직접 넣은 일정으로 챙길게요');
+                s.showToast('연동을 껐어요. 앱에 넣어둔 일정도 함께 지워졌어요');
               } else {
                 calendar.request(
                   () => s.set({ calendarLinked: true }),
