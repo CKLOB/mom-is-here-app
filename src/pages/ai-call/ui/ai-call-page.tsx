@@ -3,13 +3,21 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
-import { useAiCall, type Persona } from '@/features/ai-call';
+import {
+  CYCLE_DAYS,
+  DEFAULT_CYCLE_DAYS,
+  ROUTINE_CATEGORIES,
+  cycleLabel,
+  type RoutineCategory,
+} from '@/entities/routine';
+import { TASK_NAME_MAX, useAiCall, type Persona, type TaskCandidate } from '@/features/ai-call';
 import {
   AppBar,
   Avatar,
   BottomCTA,
   Cta,
   ErrorState,
+  Field,
   ListCard,
   MiniBtn,
   Note,
@@ -17,6 +25,7 @@ import {
   Row,
   Screen,
   SectionTitle,
+  Sheet,
   StepCard,
   Text,
 } from '@/shared/ui';
@@ -26,6 +35,23 @@ const PERSONAS: readonly [Persona, string][] = [
   ['DAD', 'AI 아빠'],
 ];
 
+/** 작업 후보를 등록하기 전에 사용자가 확인·수정하는 값 */
+type TaskDraft = {
+  index: number;
+  hint?: string | null;
+  name: string;
+  category: RoutineCategory;
+  cycle: number;
+};
+
+const draftFrom = (index: number, c: TaskCandidate): TaskDraft => ({
+  index,
+  hint: c.dueHint,
+  name: c.title.slice(0, TASK_NAME_MAX),
+  category: 'OTHER',
+  cycle: DEFAULT_CYCLE_DAYS,
+});
+
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 /* AI 엄빠 통화 (AI-06): 엄마·아빠 선택 → 연결 → 통화(음소거·발화 중단·종료) → 요약과 작업 후보 확인 */
@@ -33,6 +59,28 @@ export function AiCallPage() {
   const call = useAiCall();
   const showToast = useStore((s) => s.showToast);
   const [persona, setPersona] = useState<Persona>('MOM');
+  const [draft, setDraft] = useState<TaskDraft | null>(null);
+  const [saving, setSaving] = useState(false);
+  const edit = (p: Partial<TaskDraft>) => setDraft((d) => (d ? { ...d, ...p } : d));
+
+  const register = async () => {
+    if (!draft || saving) return;
+    const name = draft.name.trim();
+    setSaving(true);
+    try {
+      await call.registerTask(draft.index, {
+        name,
+        category: draft.category,
+        initialCycleDays: draft.cycle,
+      });
+      showToast(`'${name}' 루틴을 만들었어요 · ${cycleLabel(draft.cycle)}`);
+      setDraft(null);
+    } catch {
+      showToast('등록하지 못했어요. 다시 시도해 주세요');
+    } finally {
+      setSaving(false);
+    }
+  };
   const label = PERSONAS.find(([k]) => k === persona)![1];
 
   const header = <AppBar title="AI 엄빠 통화" onBack={goBack} />;
@@ -120,14 +168,7 @@ export function AiCallPage() {
                           등록했어요
                         </Text>
                       ) : (
-                        <MiniBtn
-                          onPress={() =>
-                            call
-                              .registerTask(i, c)
-                              .catch(() => showToast('등록하지 못했어요. 다시 시도해 주세요'))
-                          }>
-                          등록
-                        </MiniBtn>
+                        <MiniBtn onPress={() => setDraft(draftFrom(i, c))}>등록</MiniBtn>
                       )
                     }
                   />
@@ -135,10 +176,60 @@ export function AiCallPage() {
               })}
             </ListCard>
             <Text variant="meta" tone="text3" className="mt-2 px-1">
-              확인한 작업만 등록해요. 주기는 7일마다로 시작하고 나중에 바꿀 수 있어요.
+              확인한 작업만 등록해요. 분야와 주기는 등록할 때 골라요.
             </Text>
           </>
         )}
+        <Sheet visible={!!draft} onClose={() => !saving && setDraft(null)}>
+          {draft && (
+            <>
+              <Text variant="head">생활 작업으로 등록해요</Text>
+              <Text variant="sub" tone="text2" className="mt-1.5">
+                {draft.hint
+                  ? `AI가 통화에서 제안한 작업이에요 · ${draft.hint}`
+                  : 'AI가 통화에서 제안한 작업이에요. 확인하고 등록해 주세요.'}
+              </Text>
+              <View className="mt-5">
+                <Field
+                  label="무엇을 할까요?"
+                  value={draft.name}
+                  onChangeText={(name) => edit({ name })}
+                  maxLength={TASK_NAME_MAX}
+                />
+              </View>
+              <Text variant="meta" tone="text3" className="mt-5">
+                분야
+              </Text>
+              <View className="mt-2 flex-row flex-wrap gap-2">
+                {ROUTINE_CATEGORIES.map(([k, l]) => (
+                  <Pill
+                    key={k}
+                    size="md"
+                    on={draft.category === k}
+                    onPress={() => edit({ category: k })}>
+                    {l}
+                  </Pill>
+                ))}
+              </View>
+              <Text variant="meta" tone="text3" className="mt-5">
+                얼마나 자주?
+              </Text>
+              <View className="mt-2 flex-row flex-wrap gap-2">
+                {CYCLE_DAYS.map((d) => (
+                  <Pill key={d} size="md" on={draft.cycle === d} onPress={() => edit({ cycle: d })}>
+                    {cycleLabel(d)}
+                  </Pill>
+                ))}
+              </View>
+              <Cta
+                className="mt-6"
+                disabled={!draft.name.trim() || saving}
+                onPress={() => void register()}>
+                등록하기
+              </Cta>
+            </>
+          )}
+        </Sheet>
       </Screen>
     );
 

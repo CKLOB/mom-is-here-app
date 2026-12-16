@@ -1,4 +1,6 @@
 /** server CallPersona enum 그대로 (대소문자 구분) */
+import type { CreateRoutineBody, Routine } from '@/entities/routine';
+
 export type Persona = 'MOM' | 'DAD';
 
 export type StartAiCallBody = {
@@ -30,6 +32,6 @@ export const startAiCall = (request: ApiRequest, body: StartAiCallBody) =>
 export const endAiCall = (request: ApiRequest, callId: number, body: EndAiCallBody) =>
   request<unknown>(`/v1/ai-calls/${callId}/end`, { method: 'POST', body });
 
-/** 사용자가 확인한 작업 후보만 등록한다. 본문은 server CreateRoutineReqDto */
-export const registerAiCallTask = (request: ApiRequest, callId: number, body: unknown) =>
-  request<unknown>(`/v1/ai-calls/${callId}/tasks`, { method: 'POST', body });
+/** 사용자가 확인한 작업 후보만 등록한다. 본문은 server CreateRoutineReqDto, 응답은 만든 루틴 */
+export const registerAiCallTask = (request: ApiRequest, callId: number, body: CreateRoutineBody) =>
+  request<Routine>(`/v1/ai-calls/${callId}/tasks`, { method: 'POST', body });
