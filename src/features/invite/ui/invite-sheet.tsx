@@ -1,8 +1,9 @@
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, Share, View } from 'react-native';
 
+import { useInviteActions, type RelationType } from '@/entities/connection';
 import { useStore } from '@/entities/demo';
 import { Cta, Note, Sheet, Text } from '@/shared/ui';
 
@@ -12,7 +13,14 @@ type Props = {
   onClose: () => void;
 };
 
-/** 초대 보내기: 링크 복사 / 문자 · 받는 사람 화면 미리보기 */
+const relationOf = (name: string | null): RelationType => {
+  if (name === '부모님' || name === '엄마' || name === '아빠') return 'PARENT';
+  if (name?.includes('형제') || name?.includes('자매')) return 'SIBLING';
+  if (name?.includes('친구')) return 'FRIEND';
+  return 'OTHER';
+};
+
+/** 초대 보내기: 열 때 서버에서 초대 코드를 받아 링크로 보여준다 */
 export function InviteSheet({ who, onClose }: Props) {
   const showToast = useStore((s) => s.showToast);
   // 닫히는 동안에도 이름이 남아 있게 마지막으로 연 사람을 들고 있는다
@@ -20,7 +28,16 @@ export function InviteSheet({ who, onClose }: Props) {
   if (who && who !== shown) setShown(who);
   const name = who ?? shown;
   const parent = name === '부모님' || name === '엄마' || name === '아빠';
-  const link = `ummawatda.app/i/${parent ? 'dad' : 'friend'}-8KQ2`;
+  const { create: invite } = useInviteActions();
+  const open = !!who;
+  useEffect(() => {
+    if (!open) return;
+    invite.reset();
+    invite.mutate(relationOf(who));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  const code = invite.data?.code;
+  const link = code ? `ummawatda://invite/${parent ? 'dad' : 'friend'}?code=${code}` : '';
   return (
     <Sheet visible={!!who} onClose={onClose}>
       <Text variant="head" weight="bold">
@@ -31,12 +48,13 @@ export function InviteSheet({ who, onClose }: Props) {
       </Text>
       <View className="mt-5 flex-row items-center gap-2 rounded-inset bg-inset py-1.5 pl-4 pr-1.5">
         <Text weight="medium" numberOfLines={1} className="min-w-0 flex-1">
-          {link}
+          {link || (invite.isError ? '초대 코드를 만들지 못했어요' : '초대 코드를 만드는 중…')}
         </Text>
         <Pressable
           accessibilityRole="button"
+          disabled={!link}
           onPress={() => {
-            Clipboard.setStringAsync('https://' + link).catch(() => {});
+            Clipboard.setStringAsync(link).catch(() => {});
             showToast('초대 링크를 복사했어요');
           }}
           className="h-10 shrink-0 justify-center rounded-inset bg-card px-3.5 active:opacity-60">
@@ -60,11 +78,14 @@ export function InviteSheet({ who, onClose }: Props) {
       <View className="mt-5 gap-2">
         <Cta
           icon="send"
+          disabled={!link}
           onPress={() => {
-            showToast('문자 앱을 열어요');
+            Share.share({
+              message: `엄마왔다에서 초대했어요. 링크를 열어 수락해 주세요.\n${link}`,
+            }).catch(() => {});
             onClose();
           }}>
-          문자로 보내기
+          초대 보내기
         </Cta>
         <Cta
           tone="fill"
