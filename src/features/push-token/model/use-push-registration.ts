@@ -26,10 +26,17 @@ async function register() {
   await send(String(data));
 }
 
+// getDevicePushTokenAsync가 토큰 리스너도 부르므로 같은 토큰이 거의 동시에 두 번 들어온다.
+// 보내기 전에 표시해 두어 한 번만 보내고, 실패하면 표시를 지워 다음에 다시 보내게 한다
 async function send(token: string) {
   if (token === lastSent) return;
-  await registerDeviceToken(token, Platform.OS === 'android' ? 'ANDROID' : 'IOS');
   lastSent = token;
+  try {
+    await registerDeviceToken(token, Platform.OS === 'android' ? 'ANDROID' : 'IOS');
+  } catch (e) {
+    if (lastSent === token) lastSent = null;
+    throw e;
+  }
 }
 
 const warn = (e: unknown) => {
