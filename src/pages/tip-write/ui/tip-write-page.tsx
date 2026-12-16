@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
+import { useCreateTip } from '@/entities/tip';
+import { packTipSource } from '@/features/knowledge';
 import { useTheme } from '@/shared/lib/theme';
 import { AppBar, BottomCTA, Chips, Cta, Screen, Text, TextArea } from '@/shared/ui';
 
@@ -18,6 +20,7 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 export function TipWritePage() {
   const showToast = useStore((s) => s.showToast);
   const addMyTip = useStore((s) => s.addMyTip);
+  const create = useCreateTip();
   const { type, font, colors } = useTheme();
   const [cat, setCat] = useState('요리');
   const [title, setTitle] = useState('');
@@ -31,12 +34,28 @@ export function TipWritePage() {
         footer={
           <BottomCTA>
             <Cta
-              disabled={!title.trim() || !body.trim()}
-              onPress={() => {
-                addMyTip({ title: title.trim(), body: body.trim(), category: cat });
-                showToast('검토를 요청했어요');
-                router.replace({ pathname: '/knowhow', params: { tab: 'tips', mine: '1' } });
-              }}>
+              disabled={!title.trim() || !body.trim() || create.isPending}
+              onPress={() =>
+                create.mutate(
+                  {
+                    title: title.trim(),
+                    body: body.trim(),
+                    source: packTipSource(cat, SOURCES.find((s) => s[0] === src)?.[1] ?? ''),
+                  },
+                  {
+                    onSuccess: () => {
+                      // 서버에는 '내가 쓴 팁' 목록이 없어 기기에도 기록해 둔다
+                      addMyTip({ title: title.trim(), body: body.trim(), category: cat });
+                      showToast('검토를 요청했어요');
+                      router.replace({
+                        pathname: '/knowhow',
+                        params: { tab: 'tips', mine: '1' },
+                      });
+                    },
+                    onError: () => showToast('팁을 보내지 못했어요. 다시 시도해 주세요'),
+                  },
+                )
+              }>
               검토 요청하기
             </Cta>
           </BottomCTA>

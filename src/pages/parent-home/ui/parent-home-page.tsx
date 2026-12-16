@@ -2,7 +2,9 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { user, useStore } from '@/entities/demo';
+import { useFamilyRecipeActions } from '@/entities/family-recipe';
 import { useReceivedLetters } from '@/features/family';
+import { useFamilyRecipeList } from '@/features/knowledge';
 import { cn } from '@/shared/lib/cn';
 import {
   Avatar,
@@ -12,6 +14,8 @@ import {
   Icon,
   Illust,
   ListCard,
+  MiniBtn,
+  Row,
   Logo,
   Pill,
   Screen,
@@ -54,6 +58,9 @@ export function ParentHomePage() {
   const posts = useStore((s) => s.posts);
   const interviewDone = useStore((s) => s.interviewDone);
   const showToast = useStore((s) => s.showToast);
+  const { pending } = useFamilyRecipeList();
+  const { approve, reject } = useFamilyRecipeActions();
+  const fail = (e: Error) => showToast(e.message || '처리하지 못했어요');
   const waiting = questions.filter((q) => q.status === 'waiting');
   const answered = questions.filter((q) => q.status === 'answered');
   const shared = posts.filter((p) => p.mine && /아빠|가족/.test(p.audience));
@@ -145,6 +152,36 @@ export function ParentHomePage() {
         ))
       ) : (
         <EmptyState art="heart" title="아직 공유한 소식이 없어요" />
+      )}
+
+      {pending.length > 0 && (
+        <>
+          <SectionTitle>승인을 기다리는 레시피</SectionTitle>
+          <ListCard>
+            {pending.map((r, i) => (
+              <Row
+                key={r.id}
+                divider={i > 0}
+                title={r.title}
+                sub="승인하면 가족 레시피에 올라가요"
+                right={
+                  <View className="flex-row gap-2">
+                    <MiniBtn onPress={() => reject.mutate(r.id, { onError: fail })}>거절</MiniBtn>
+                    <MiniBtn
+                      onPress={() =>
+                        approve.mutate(r.id, {
+                          onSuccess: () => showToast('승인했어요'),
+                          onError: fail,
+                        })
+                      }>
+                      승인
+                    </MiniBtn>
+                  </View>
+                }
+              />
+            ))}
+          </ListCard>
+        </>
       )}
 
       <ParentManage me={ME} />

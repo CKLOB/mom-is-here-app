@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { recipes, SourceTag, useStore } from '@/entities/demo';
+import { useFamilyRecipeList } from '@/features/knowledge';
 import { cn } from '@/shared/lib/cn';
 import {
   AppBar,
@@ -13,6 +14,7 @@ import {
   ListCard,
   Screen,
   SectionTitle,
+  Skeleton,
   Text,
   type IllustName,
 } from '@/shared/ui';
@@ -53,8 +55,14 @@ export function RecipeDetailPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { fromRecipe } = useShoppingActions();
   const showToast = useStore((s) => s.showToast);
-  const familyRecipes = useStore((s) => s.familyRecipes);
+  const { recipes: familyRecipes, isPending } = useFamilyRecipeList();
   const r = [...familyRecipes, ...recipes].find((x) => x.id === id);
+  if (!r && isPending)
+    return (
+      <Screen header={<AppBar title="레시피" onBack={goBack} />}>
+        <Skeleton variant="list" />
+      </Screen>
+    );
   if (!r) return <Redirect href="/knowhow?tab=recipe" />;
   const need = r.ingredients.filter((i) => !i.have);
   return (
@@ -85,7 +93,10 @@ export function RecipeDetailPage() {
           </View>
         </BottomCTA>
       }>
-      <DetailHead art="pot" label={`${r.minutes}분 · ${r.serves}`} title={r.title}>
+      <DetailHead
+        art="pot"
+        label={r.minutes ? `${r.minutes}분 · ${r.serves}` : r.source.label}
+        title={r.title}>
         <View className="mt-3">
           <SourceTag source={r.source} />
         </View>

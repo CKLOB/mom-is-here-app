@@ -3,58 +3,47 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { user, useStore } from '@/entities/demo';
-import {
-  AppBar,
-  BottomCTA,
-  Cta,
-  Field,
-  MiniBtn,
-  Screen,
-  Text,
-  TextArea,
-  Toggle,
-} from '@/shared/ui';
-
-const ME = '아빠';
+import { useFamilyRecipeActions } from '@/entities/family-recipe';
+import { AppBar, BottomCTA, Cta, Field, MiniBtn, Screen, Text, TextArea } from '@/shared/ui';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 /** 부모가 가족 레시피를 직접 등록 (KNW-03). 부모가 쓴 것 = 제공자 승인, 공개 범위는 부모가 고름 */
 export function ParentRecipePage() {
-  const addFamilyRecipe = useStore((s) => s.addFamilyRecipe);
+  const { create } = useFamilyRecipeActions();
   const showToast = useStore((s) => s.showToast);
   const [title, setTitle] = useState('');
   const [minutes, setMinutes] = useState('20');
   const [ings, setIngs] = useState([{ name: '', qty: '' }]);
   const [steps, setSteps] = useState('');
   const [memo, setMemo] = useState('');
-  const [useAi, setUseAi] = useState(true);
   const valid = title.trim() && ings.some((i) => i.name.trim()) && steps.trim();
 
-  const save = () => {
-    addFamilyRecipe({
-      id: 'fr' + Date.now(),
-      title: title.trim(),
-      by: ME,
-      minutes: Number(minutes) || 20,
-      serves: '1~2인분',
-      ingredients: ings
-        .filter((i) => i.name.trim())
-        .map((i) => ({ name: i.name.trim(), qty: i.qty.trim(), have: false })),
-      steps: steps
-        .split('\n')
-        .map((x) => x.trim())
-        .filter(Boolean),
-      memo: memo.trim() || undefined,
-      source: { type: 'family', label: `${ME}가 직접 쓴 레시피` },
-    });
-    showToast(
-      useAi
-        ? `${user.name}이 레시피에 올렸어요. 엄빠 AI도 참고해요`
-        : `${user.name}이 레시피에 올렸어요`,
+  const save = () =>
+    create.mutate(
+      {
+        kind: 'RECIPE',
+        title: title.trim(),
+        // 서버 필드는 제목·본문·재료·순서뿐이라 조리 시간과 한마디는 본문에 적는다
+        body:
+          [memo.trim(), minutes ? `조리 시간 ${minutes}분` : ''].filter(Boolean).join('\n') ||
+          title.trim(),
+        ingredients: ings
+          .filter((i) => i.name.trim())
+          .map((i) => ({ name: i.name.trim(), quantity: i.qty.trim() || undefined })),
+        steps: steps
+          .split('\n')
+          .map((x) => x.trim())
+          .filter(Boolean),
+      },
+      {
+        onSuccess: () => {
+          showToast(`${user.name}이 레시피에 올렸어요`);
+          router.replace('/parent');
+        },
+        onError: () => showToast('레시피를 보내지 못했어요. 다시 시도해 주세요'),
+      },
     );
-    router.replace('/parent');
-  };
 
   return (
     <>
@@ -62,7 +51,7 @@ export function ParentRecipePage() {
         header={<AppBar title="레시피 남기기" onBack={goBack} />}
         footer={
           <BottomCTA>
-            <Cta disabled={!valid} onPress={save}>
+            <Cta disabled={!valid || create.isPending} onPress={save}>
               {`${user.name}이에게 레시피 보내기`}
             </Cta>
           </BottomCTA>
@@ -137,15 +126,6 @@ export function ParentRecipePage() {
             {user.name}이에게 한마디 (선택)
           </Text>
           <TextArea value={memo} onChangeText={setMemo} placeholder="불은 약하게. 급하면 다 탄다" />
-        </View>
-        <View className="flex-row items-center gap-3 rounded-card bg-card px-5 py-4">
-          <View className="flex-1">
-            <Text weight="medium">엄빠 AI가 참고하기</Text>
-            <Text variant="sub" tone="text3">
-              끄면 레시피 목록에만 보여요. 언제든 바꿀 수 있어요
-            </Text>
-          </View>
-          <Toggle label="엄빠 AI가 참고하기" on={useAi} onChange={() => setUseAi(!useAi)} />
         </View>
         <Text variant="meta" tone="text3" className="px-1">
           {user.name}이에게만 보여요. 다른 사람에게 공개되지 않아요.

@@ -1,9 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { guides, MainHeader, recipes, StateGate, useStore, type Guide } from '@/entities/demo';
+import { useReportTip, useTipSave } from '@/entities/tip';
+import { useFamilyRecipeList, useTipFeed } from '@/features/knowledge';
 import { cn } from '@/shared/lib/cn';
 import { useTheme } from '@/shared/lib/theme';
 import {
@@ -13,6 +15,7 @@ import {
   Illust,
   MiniBtn,
   Screen,
+  Skeleton,
   Text,
   Tile,
   TileGrid,
@@ -56,10 +59,18 @@ export function KnowhowPage() {
   const [searching, setSearching] = useState(false);
   const [savedG, setSavedG] = useState<string[]>([]);
   const [q, setQ] = useState('');
-  const tips = useStore((s) => s.tips);
-  const toggleTipSave = useStore((s) => s.toggleTipSave);
   const showToast = useStore((s) => s.showToast);
-  const familyRecipes = useStore((s) => s.familyRecipes);
+  // 글자를 칠 때마다 서버에 묻지 않도록 멈춘 뒤에 검색한다
+  const [keyword, setKeyword] = useState('');
+  useEffect(() => {
+    const id = setTimeout(() => setKeyword(q), 300);
+    return () => clearTimeout(id);
+  }, [q]);
+  const feed = useTipFeed(keyword, tcat === 'saved');
+  const familyList = useFamilyRecipeList();
+  const tipSave = useTipSave();
+  const report = useReportTip();
+  const familyRecipes = familyList.recipes;
   const myTips = useStore((s) => s.myTips);
   const { type, font, colors } = useTheme();
 
@@ -67,7 +78,7 @@ export function KnowhowPage() {
   const rl = [...familyRecipes, ...recipes].filter(
     (r) => (rcat === 'all' || r.source.type === rcat) && r.title.includes(q),
   );
-  const tl = tips.filter((t) => (tcat === 'all' || t.saved) && (t.title + t.body).includes(q));
+  const tl = feed.tips;
   const ml = myTips.filter((t) => (t.title + t.body).includes(q));
 
   const header = (
@@ -170,7 +181,7 @@ export function KnowhowPage() {
                     art={<Illust name="pot" size={80} />}
                     label={r.source.type === 'family' ? `From. ${r.by}` : '공통 레시피'}
                     title={r.title}
-                    date={`${r.minutes}분 · 살 것 ${need}개`}
+                    date={`${r.minutes ? `${r.minutes}분 · ` : ''}살 것 ${need}개`}
                     onPress={() => router.push(`/knowhow/recipe/${r.id}`)}
                   />
                 );
@@ -266,6 +277,7 @@ export function KnowhowPage() {
                 </View>
               ))}
             {tcat === 'mine' && ml.length === 0 && <EmptyNote>아직 쓴 팁이 없어요</EmptyNote>}
+            {tcat !== 'mine' && feed.isPending && <Skeleton variant="list" />}
             {tcat !== 'mine' &&
               tl.map((t) => (
                 <View key={t.id} className="rounded-card bg-card px-5 pb-3 pt-5">
@@ -303,7 +315,14 @@ export function KnowhowPage() {
                       accessibilityRole="button"
                       accessibilityLabel={t.saved ? '저장 취소' : '저장'}
                       accessibilityState={{ selected: !!t.saved }}
-                      onPress={() => toggleTipSave(t.id)}
+                      onPress={() => {
+                        const raw = feed.raw.find((x) => String(x.id) === t.id);
+                        if (raw)
+                          tipSave.mutate(
+                            { tip: raw, save: !t.saved },
+                            { onError: () => showToast('저장하지 못했어요. 다시 시도해 주세요') },
+                          );
+                      }}
                       className="-ml-2 h-9 flex-row items-center gap-1.5 px-2 active:opacity-70">
                       <Icon
                         name={t.saved ? 'bookmarkFill' : 'bookmark'}
@@ -314,12 +333,20 @@ export function KnowhowPage() {
                         variant="sub"
                         weight={t.saved ? 'semibold' : undefined}
                         tone={t.saved ? 'text1' : 'text3'}>
-                        {t.saves.toLocaleString()}
+                        {t.saves > 0 ? t.saves.toLocaleString() : t.saved ? '저장함' : '저장'}
                       </Text>
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
-                      onPress={() => showToast('신고가 접수됐어요. 운영자가 검토할게요')}
+                      onPress={() =>
+                        report.mutate(
+                          { id: Number(t.id), reason: '부적절한 내용' },
+                          {
+                            onSuccess: () => showToast('신고가 접수됐어요. 운영자가 검토할게요'),
+                            onError: () => showToast('신고하지 못했어요. 다시 시도해 주세요'),
+                          },
+                        )
+                      }
                       className="ml-auto h-9 flex-row items-center gap-1 px-2 active:opacity-70">
                       <Icon name="flag" size={14} className="text-text-off" />
                       <Text variant="sub" tone="textOff">
@@ -329,7 +356,11 @@ export function KnowhowPage() {
                   </View>
                 </View>
               ))}
-            {tcat !== 'mine' && tl.length === 0 && <EmptyNote>아직 저장한 팁이 없어요</EmptyNote>}
+            {tcat !== 'mine' && !feed.isPending && tl.length === 0 && (
+              <EmptyNote>
+                {tcat === 'saved' ? '아직 저장한 팁이 없어요' : '아직 올라온 팁이 없어요'}
+              </EmptyNote>
+            )}
           </View>
         )}
       </StateGate>
