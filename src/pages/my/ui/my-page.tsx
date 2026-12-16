@@ -1,9 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { permInfo, styles, terms, useStore, user, type PermKey } from '@/entities/demo';
-import { signOut } from '@/features/auth';
+import { deleteAccount, signOut } from '@/features/auth';
 import { usePermission } from '@/features/permission';
 import { cn } from '@/shared/lib/cn';
 import {
@@ -85,6 +86,7 @@ function LinkRow({ title, sub, onPress, divider, dim }: LinkRowProps) {
 
 export function MyPage() {
   const s = useStore();
+  const queryClient = useQueryClient();
   const [sheet, setSheet] = useState<SheetKind | null>(null);
   const [regionKey, setRegionKey] = useState(0);
   const calendar = usePermission('calendar');
@@ -326,6 +328,7 @@ export function MyPage() {
             onPress={async () => {
               close();
               await signOut(s.loginProvider);
+              queryClient.clear(); // 다음 계정에 이 계정의 서버 값이 보이지 않게
               s.set({ onboarded: false });
             }}>
             로그아웃
@@ -353,8 +356,15 @@ export function MyPage() {
           <Cta
             tone="danger"
             className="flex-1"
-            onPress={() => {
+            onPress={async () => {
+              try {
+                await deleteAccount(s.loginProvider);
+              } catch {
+                s.showToast('탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요');
+                return;
+              }
               close();
+              queryClient.clear();
               s.reset();
               s.showToast('탈퇴했어요. 그동안 고마웠어요');
             }}>

@@ -18,3 +18,5 @@ export const loginWithOAuth = (body: OAuthLoginBody) =>
   request<OAuthLoginResponse>('/v1/auth/oauth/login', { method: 'POST', body, auth: false });
 
 export const logoutFromServer = () => request<void>('/v1/auth/logout', { method: 'POST' });
+
+export const deleteMember = () => request<void>('/v1/members/me', { method: 'DELETE' });
