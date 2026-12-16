@@ -388,7 +388,8 @@ function PostMenu({
   const { people } = usePeople();
   const { remove, setTargets } = useSharedPostActions();
   const showToast = useStore((s) => s.showToast);
-  const connected = people.filter((p) => p.status === 'connected');
+  // 서버는 일상 공유를 켠 연결에게만 공개할 수 있다 (아니면 400)
+  const connected = people.filter((p) => p.status === 'connected' && p.perms.feed);
   const [mode, setMode] = useState<'menu' | 'audience' | 'delete'>('menu');
   const [to, setTo] = useState(
     connected.filter((p) => post.targetMemberIds.includes(p.memberId)).map((p) => p.memberId),
