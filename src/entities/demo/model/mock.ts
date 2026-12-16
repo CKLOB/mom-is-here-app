@@ -626,40 +626,6 @@ export const questions: Question[] = [
   },
 ];
 
-export type ChatMsg = {
-  id: string;
-  from: 'me' | 'ai';
-  text: string;
-  sources?: Source[];
-  actions?: { label: string; to: string }[];
-  askParent?: boolean;
-  failed?: string;
-  safety?: boolean;
-};
-
-export const initialChat: ChatMsg[] = [
-  {
-    id: 'm1',
-    from: 'ai',
-    text: '한국아, 오늘 오후에 비 온대. 저녁 약속 갈 때 우산 꼭 챙겨. 분리수거도 오늘이야.',
-    sources: [{ type: 'common', label: '기상청 · 마포구' }],
-  },
-  { id: 'm2', from: 'me', text: '오늘 저녁에 김치찌개 해먹고 싶은데 뭐 사야 돼?' },
-  {
-    id: 'm3',
-    from: 'ai',
-    text: '엄마 레시피 기준으로 김치, 고춧가루, 설탕은 집에 있어. 돼지고기 앞다리살 300g, 두부 반 모, 대파만 사면 돼. 고기를 먼저 볶다가 김치를 넣는 게 엄마 방식이야.',
-    sources: [
-      { type: 'family', label: '엄마 김치찌개 (엄마 승인)' },
-      { type: 'common', label: '보유 물품: 사용자 확인' },
-    ],
-    actions: [
-      { label: '레시피 보기', to: '/knowhow/recipe/r1' },
-      { label: '장보기 목록 확인', to: '/shopping' },
-    ],
-  },
-];
-
 export const quickAsks = [
   '흰 옷이 누렇게 변했어',
   '오늘 뭐 해야 돼?',
