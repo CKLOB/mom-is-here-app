@@ -2,7 +2,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { MainHeader, StateGate, useStore, type Post, type Question } from '@/entities/demo';
+import { MainHeader, StateGate, useStore, type Question } from '@/entities/demo';
+import {
+  usePostImage,
+  useReceivedPosts,
+  useSentPosts,
+  useSharedPostActions,
+  type SharedPost,
+} from '@/entities/shared-post';
 import { InviteSheet } from '@/features/invite';
 import { usePeople, useSentLetters } from '@/features/family';
 import { cn } from '@/shared/lib/cn';
@@ -16,6 +23,7 @@ import {
   Hero,
   Icon,
   Illust,
+  Image,
   Screen,
   Sheet,
   Skeleton,
@@ -32,6 +40,28 @@ const DATE: Record<string, string> = {
   방금: '2026.12.04',
   오늘: '2026.12.04',
 };
+
+/** 서버 시각 → 방금 · N분 전 · N시간 전 · 어제 · M월 D일 */
+function ago(iso: string) {
+  const d = new Date(iso);
+  const min = Math.floor((Date.now() - d.getTime()) / 60_000);
+  if (min < 1) return '방금';
+  if (min < 60) return `${min}분 전`;
+  if (min < 60 * 24) return `${Math.floor(min / 60)}시간 전`;
+  if (min < 60 * 48) return '어제';
+  return `${d.getMonth() + 1}월 ${d.getDate()}일`;
+}
+
+/** 보여주는 사람 이름. 연결이 끊긴 사람은 빼고 센다 */
+function audienceOf(post: SharedPost, people: ConnectedPerson[]) {
+  const names = post.targetMemberIds
+    .map((id) => people.find((p) => p.memberId === id)?.name)
+    .filter((n): n is string => !!n);
+  return names.length ? names.join(', ') : `${post.targetMemberIds.length}명`;
+}
+
+type ConnectedPerson = ReturnType<typeof usePeople>['people'][number];
+type FeedPost = SharedPost & { mine: boolean };
 
 const TABS = [
   ['letters', '답장함'],
@@ -174,11 +204,74 @@ function AnswerSheet({
 }
 
 function Feed() {
-  const posts = useStore((s) => s.posts);
+  const sent = useSentPosts();
+  const received = useReceivedPosts();
   const { people } = usePeople();
   const [invite, setInvite] = useState(false);
-  const [menu, setMenu] = useState<{ post: Post; key: number } | null>(null);
+  const [menu, setMenu] = useState<{ post: SharedPost; key: number } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const posts: FeedPost[] = [
+    ...(sent.data ?? []).map((p) => ({ ...p, mine: true })),
+    ...(received.data ?? []).map((p) => ({ ...p, mine: false })),
+  ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // 작성자 이름은 서버에 없어서 연결 관계 이름으로 대신한다
+  const authorOf = (p: FeedPost) =>
+    p.mine ? '나' : (people.find((x) => x.memberId === p.authorMemberId)?.name ?? '가족');
+
+  let list;
+  if (sent.isPending || received.isPending) list = <Skeleton variant="list" />;
+  else if (sent.isError || received.isError)
+    list = (
+      <ErrorState
+        onRetry={() => {
+          sent.refetch();
+          received.refetch();
+        }}
+      />
+    );
+  else if (!posts.length)
+    list = (
+      <Text variant="sub" tone="text3" className="py-6 text-center">
+        아직 올라온 소식이 없어요
+      </Text>
+    );
+  else
+    list = posts.map((p) => (
+      <View key={`${p.mine ? 's' : 'r'}${p.id}`} className="overflow-hidden rounded-card bg-card">
+        <View className="flex-row items-center gap-3 px-5 pt-5">
+          <Avatar name={authorOf(p)} size={36} />
+          <View className="min-w-0 flex-1">
+            <Text weight="semibold">{authorOf(p)}</Text>
+            <View className="flex-row items-center gap-1">
+              <Text variant="meta" tone="text3">
+                {ago(p.createdAt)} ·
+              </Text>
+              <Icon name="lock" size={12} className="text-text-3" />
+              <Text variant="meta" tone="text3" numberOfLines={1} className="shrink">
+                {p.mine ? audienceOf(p, people) : '나에게 공유'}
+              </Text>
+            </View>
+          </View>
+          {p.mine && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="글 관리"
+              onPress={() => {
+                setMenu((m) => ({ post: p, key: (m?.key ?? 0) + 1 }));
+                setMenuOpen(true);
+              }}
+              hitSlop={6}
+              className="-mr-2 size-10 items-center justify-center active:opacity-70">
+              <Icon name="moreHorizontal" size={20} className="text-text-off" />
+            </Pressable>
+          )}
+        </View>
+        {!!p.caption && <Text className="px-5 pt-3">{p.caption}</Text>}
+        <PostPhoto post={p} />
+        <View className="h-5" />
+      </View>
+    ));
+
   return (
     <View className="gap-3 pt-4">
       <ScrollView
@@ -226,60 +319,7 @@ function Feed() {
         sub="고른 사람에게만 보여요"
         onPress={() => router.push('/family/post')}
       />
-      {posts.map((p) => (
-        <View key={p.id} className="overflow-hidden rounded-card bg-card">
-          <View className="flex-row items-center gap-3 px-5 pt-5">
-            <Avatar name={p.author} size={36} />
-            <View className="min-w-0 flex-1">
-              <Text weight="semibold">{p.mine ? '나' : p.author}</Text>
-              <View className="flex-row items-center gap-1">
-                <Text variant="meta" tone="text3">
-                  {p.time} ·
-                </Text>
-                <Icon name="lock" size={12} className="text-text-3" />
-                <Text variant="meta" tone="text3" numberOfLines={1} className="shrink">
-                  {p.audience}
-                </Text>
-              </View>
-            </View>
-            {p.mine && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="글 관리"
-                onPress={() => {
-                  setMenu((m) => ({ post: p, key: (m?.key ?? 0) + 1 }));
-                  setMenuOpen(true);
-                }}
-                hitSlop={6}
-                className="-mr-2 size-10 items-center justify-center active:opacity-70">
-                <Icon name="moreHorizontal" size={20} className="text-text-off" />
-              </Pressable>
-            )}
-          </View>
-          <Text className="px-5 pt-3">{p.text}</Text>
-          {p.photo && (
-            <View className="mx-5 mt-4 h-44 items-center justify-center rounded-inset bg-inset">
-              <Illust name={p.photo.label.includes('찌개') ? 'pot' : 'heart'} size={80} />
-            </View>
-          )}
-          {p.reactions.length > 0 ? (
-            <View className="mt-4 gap-1.5 px-5 pb-5 pt-1">
-              {p.reactions.map((r, i) => (
-                <Text key={i} variant="sub">
-                  <Text variant="sub" weight="semibold">
-                    {r.name}
-                  </Text>{' '}
-                  <Text variant="sub" tone="text2">
-                    {r.text}
-                  </Text>
-                </Text>
-              ))}
-            </View>
-          ) : (
-            <View className="h-5" />
-          )}
-        </View>
-      ))}
+      {list}
       <InviteSheet who={invite ? '가족' : null} onClose={() => setInvite(false)} />
       {menu && (
         <PostMenu
@@ -287,6 +327,24 @@ function Feed() {
           post={menu.post}
           visible={menuOpen}
           onClose={() => setMenuOpen(false)}
+        />
+      )}
+    </View>
+  );
+}
+
+/** 글 사진. 인증 헤더를 붙여 서버에서 불러온다 */
+function PostPhoto({ post }: { post: SharedPost }) {
+  const source = usePostImage(post);
+  if (!post.hasImage) return null;
+  return (
+    <View className="mx-5 mt-4 h-44 overflow-hidden rounded-inset bg-inset">
+      {source && (
+        <Image
+          source={source}
+          contentFit="cover"
+          accessibilityLabel="소식 사진"
+          className="size-full"
         />
       )}
     </View>
@@ -323,20 +381,18 @@ function PostMenu({
   visible,
   onClose,
 }: {
-  post: Post;
+  post: SharedPost;
   visible: boolean;
   onClose: () => void;
 }) {
   const { people } = usePeople();
-  const setPostAudience = useStore((s) => s.setPostAudience);
-  const removePost = useStore((s) => s.removePost);
+  const { remove, setTargets } = useSharedPostActions();
   const showToast = useStore((s) => s.showToast);
-  const connected = people.filter((p) => p.status === 'connected');
+  // 서버는 일상 공유를 켠 연결에게만 공개할 수 있다 (아니면 400)
+  const connected = people.filter((p) => p.status === 'connected' && p.perms.feed);
   const [mode, setMode] = useState<'menu' | 'audience' | 'delete'>('menu');
   const [to, setTo] = useState(
-    post.audience === '가족'
-      ? connected.map((p) => p.id)
-      : connected.filter((p) => post.audience.includes(p.name)).map((p) => p.id),
+    connected.filter((p) => post.targetMemberIds.includes(p.memberId)).map((p) => p.memberId),
   );
 
   let body;
@@ -345,7 +401,7 @@ function PostMenu({
       <>
         <Text variant="head">이 글을 지울까요?</Text>
         <Text variant="sub" tone="text2" className="mt-1.5">
-          사진과 댓글도 함께 지워지고, 보던 사람에게도 바로 안 보여요.
+          사진도 함께 지워지고, 보던 사람에게도 바로 안 보여요.
         </Text>
         <View className="mt-6 flex-row gap-2">
           <View className="flex-1">
@@ -357,7 +413,9 @@ function PostMenu({
             <Cta
               tone="danger"
               onPress={() => {
-                removePost(post.id);
+                remove.mutate(post.id, {
+                  onError: () => showToast('지우지 못했어요. 다시 시도해 주세요'),
+                });
                 showToast('글을 지웠어요');
                 onClose();
               }}>
@@ -376,13 +434,13 @@ function PostMenu({
         </Text>
         <View className="mt-5 flex-row flex-wrap gap-4">
           {connected.map((p) => {
-            const on = to.includes(p.id);
+            const on = to.includes(p.memberId);
             return (
               <Pressable
                 key={p.id}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
-                onPress={() => setTo(on ? to.filter((x) => x !== p.id) : [...to, p.id])}
+                onPress={() => setTo(on ? to.filter((x) => x !== p.memberId) : [...to, p.memberId])}
                 className={cn('items-center gap-1.5', !on && 'opacity-35')}>
                 <View>
                   <Avatar name={p.name} size={44} />
@@ -402,12 +460,9 @@ function PostMenu({
           className="mt-6"
           disabled={!to.length}
           onPress={() => {
-            setPostAudience(
-              post.id,
-              connected
-                .filter((p) => to.includes(p.id))
-                .map((p) => p.name)
-                .join(', '),
+            setTargets.mutate(
+              { id: post.id, targetMemberIds: to },
+              { onError: () => showToast('바꾸지 못했어요. 다시 시도해 주세요') },
             );
             showToast(`${to.length}명에게 보이게 바꿨어요`);
             onClose();
@@ -420,10 +475,10 @@ function PostMenu({
     body = (
       <>
         <Text variant="meta" tone="text3">
-          {post.time} · {post.audience}
+          {ago(post.createdAt)} · {audienceOf(post, people)}
         </Text>
         <Text variant="head" numberOfLines={2} className="mt-1">
-          {post.text}
+          {post.caption}
         </Text>
         <View className="mt-5 gap-2">
           <Cta tone="fill" icon="lock" onPress={() => setMode('audience')}>
