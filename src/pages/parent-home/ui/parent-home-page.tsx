@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { user, useStore } from '@/entities/demo';
+import { useReceivedLetters } from '@/features/family';
 import { cn } from '@/shared/lib/cn';
 import {
   Avatar,
@@ -12,9 +13,7 @@ import {
   Illust,
   ListCard,
   Logo,
-  MiniBtn,
   Pill,
-  Row,
   Screen,
   SectionTitle,
   Text,
@@ -51,15 +50,12 @@ function ParentTop() {
 
 /** 부모 홈: 답장할 질문 → AI 인터뷰 → 자녀 소식 → 보낸 답장 */
 export function ParentHomePage() {
-  const questions = useStore((s) => s.questions);
+  const { letters: questions } = useReceivedLetters();
   const posts = useStore((s) => s.posts);
   const interviewDone = useStore((s) => s.interviewDone);
   const showToast = useStore((s) => s.showToast);
-  const approveFamily = useStore((s) => s.approveFamily);
-  const waiting = questions.filter((q) => q.to === ME && q.status === 'waiting');
-  const answered = questions.filter((q) => q.to === ME && q.status === 'answered');
-  // 자녀가 내 답장을 가족 노하우로 저장해 달라고 요청한 것. 내가 동의해야 저장된다 (CON-03)
-  const requests = answered.filter((q) => q.familyRequested);
+  const waiting = questions.filter((q) => q.status === 'waiting');
+  const answered = questions.filter((q) => q.status === 'answered');
   const shared = posts.filter((p) => p.mine && /아빠|가족/.test(p.audience));
   const done = interviewDone >= TOTAL;
 
@@ -149,31 +145,6 @@ export function ParentHomePage() {
         ))
       ) : (
         <EmptyState art="heart" title="아직 공유한 소식이 없어요" />
-      )}
-
-      {requests.length > 0 && (
-        <>
-          <SectionTitle>가족 노하우 저장 요청</SectionTitle>
-          <ListCard>
-            {requests.map((q, i) => (
-              <Row
-                key={q.id}
-                divider={i > 0}
-                title={q.text}
-                sub={`${user.name}이가 내 답장을 가족 노하우로 남기고 싶어해요`}
-                right={
-                  <MiniBtn
-                    onPress={() => {
-                      approveFamily(q.id);
-                      showToast('동의했어요. 가족 노하우에 저장했어요');
-                    }}>
-                    동의
-                  </MiniBtn>
-                }
-              />
-            ))}
-          </ListCard>
-        </>
       )}
 
       <ParentManage me={ME} />

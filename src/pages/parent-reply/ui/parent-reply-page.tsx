@@ -3,10 +3,13 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { user, useStore } from '@/entities/demo';
+import { useAnswerQuestion } from '@/entities/parent-question';
+import { useReceivedLetters } from '@/features/family';
 import {
   AppBar,
   BottomCTA,
   Cta,
+  Skeleton,
   EmptyState,
   MiniBtn,
   Screen,
@@ -26,14 +29,21 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 /** 답장 쓰기: 글 또는 말로 · 가족 노하우 저장은 부모가 고름 */
 export function ParentReplyPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const questions = useStore((s) => s.questions);
-  const answerQuestion = useStore((s) => s.answerQuestion);
+  const showToast = useStore((s) => s.showToast);
+  const { letters: questions, isPending } = useReceivedLetters();
+  const answer = useAnswerQuestion();
   const q = questions.find((x) => x.id === id);
   const [text, setText] = useState('');
   const [toFamily, setToFamily] = useState(true);
   const [listening, setListening] = useState(false);
-  const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+
+  if (isPending)
+    return (
+      <Screen header={<AppBar onBack={goBack} />} contentClassName="pt-4">
+        <Skeleton variant="list" />
+      </Screen>
+    );
 
   if (!q)
     return (
@@ -73,15 +83,17 @@ export function ParentReplyPage() {
         footer={
           <BottomCTA>
             <Cta
-              disabled={!text.trim() || listening || sending}
-              onPress={() => {
-                setSending(true);
-                setTimeout(() => {
-                  answerQuestion(q.id, text.trim(), toFamily);
-                  setSent(true);
-                }, 700);
-              }}>
-              {sending ? '보내는 중…' : `${user.name}이에게 답장 보내기`}
+              disabled={!text.trim() || listening || answer.isPending}
+              onPress={() =>
+                answer.mutate(
+                  { id: Number(q.id), answer: text.trim(), addToFamilyKnowledge: toFamily },
+                  {
+                    onSuccess: () => setSent(true),
+                    onError: (e) => showToast(e.message || '답장을 보내지 못했어요'),
+                  },
+                )
+              }>
+              {answer.isPending ? '보내는 중…' : `${user.name}이에게 답장 보내기`}
             </Cta>
           </BottomCTA>
         }>
