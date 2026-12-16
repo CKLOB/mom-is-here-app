@@ -13,6 +13,7 @@ export class ApiError extends Error {
 
 export type RequestInit = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  /** JSON으로 보낸다. FormData면 multipart로 그대로 보낸다 */
   body?: unknown;
   /** false면 Authorization 헤더를 붙이지 않는다 (로그인 등) */
   auth?: boolean;
@@ -30,13 +31,20 @@ export function createApiClient({ baseUrl, onSessionExpired, fetchImpl = fetch }
   const url = (path: string) => baseUrl.replace(/\/+$/, '') + path;
 
   async function send(path: string, init: RequestInit, accessToken: string | null) {
+    const form = typeof FormData !== 'undefined' && init.body instanceof FormData;
     const headers: Record<string, string> = { Accept: 'application/json' };
-    if (init.body !== undefined) headers['Content-Type'] = 'application/json';
+    // multipart는 boundary를 fetch가 붙이므로 Content-Type을 직접 넣지 않는다
+    if (init.body !== undefined && !form) headers['Content-Type'] = 'application/json';
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
     return fetchImpl(url(path), {
       method: init.method ?? (init.body !== undefined ? 'POST' : 'GET'),
       headers,
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      body:
+        init.body === undefined
+          ? undefined
+          : form
+            ? (init.body as FormData)
+            : JSON.stringify(init.body),
       signal: init.signal,
     });
   }
@@ -94,7 +102,7 @@ export function createApiClient({ baseUrl, onSessionExpired, fetchImpl = fetch }
     return (text ? JSON.parse(text) : undefined) as T;
   }
 
-  return { request };
+  return { request, url };
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;
