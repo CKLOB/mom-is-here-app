@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
-import { usePeople } from '@/features/people';
+import { usePeople } from '@/features/family';
 import { cn } from '@/shared/lib/cn';
 import { AppBar, Avatar, BottomCTA, Cta, Icon, Image, Screen, Text, TextArea } from '@/shared/ui';
 

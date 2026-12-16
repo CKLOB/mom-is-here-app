@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 import { useConnectionActions } from '@/entities/connection';
 import { useStore } from '@/entities/demo';
 import { InviteSheet } from '@/features/invite';
-import { usePerson } from '@/features/people';
+import { usePerson } from '@/features/family';
 import { cn } from '@/shared/lib/cn';
 import {
   AppBar,
