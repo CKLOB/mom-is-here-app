@@ -1,9 +1,10 @@
-export type Persona = 'mom' | 'dad';
+/** server CallPersona enum 그대로 (대소문자 구분) */
+export type Persona = 'MOM' | 'DAD';
 
 export type StartAiCallBody = {
   persona: Persona;
-  cloneId?: string;
-  voiceOwnerId?: string;
+  cloneId?: number;
+  voiceOwnerId?: number;
 };
 
 export type StartAiCallResponse = {

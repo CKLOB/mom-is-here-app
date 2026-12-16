@@ -22,8 +22,8 @@ import {
 } from '@/shared/ui';
 
 const PERSONAS: readonly [Persona, string][] = [
-  ['mom', 'AI 엄마'],
-  ['dad', 'AI 아빠'],
+  ['MOM', 'AI 엄마'],
+  ['DAD', 'AI 아빠'],
 ];
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -32,7 +32,7 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 export function AiCallPage() {
   const call = useAiCall();
   const showToast = useStore((s) => s.showToast);
-  const [persona, setPersona] = useState<Persona>('mom');
+  const [persona, setPersona] = useState<Persona>('MOM');
   const label = PERSONAS.find(([k]) => k === persona)![1];
 
   const header = <AppBar title="AI 엄빠 통화" onBack={goBack} />;
