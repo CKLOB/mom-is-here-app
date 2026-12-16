@@ -3,6 +3,13 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
+import {
+  intensityToLevel,
+  levelToIntensity,
+  toHM,
+  useNotificationSetting,
+  useUpdateNotificationSetting,
+} from '@/entities/notification';
 import { usePermission } from '@/features/permission';
 import { cn } from '@/shared/lib/cn';
 import {
@@ -44,12 +51,29 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 export function NagSettingsPage() {
   const s = useStore();
   const push = usePermission('push');
+  const { data: server } = useNotificationSetting();
+  const update = useUpdateNotificationSetting();
+  // 서버 값이 오면 그 값을, 아직이면 기기에 저장된 값을 보여준다
+  const level = server ? intensityToLevel(server.intensity) : s.nagLevel;
+  const quietVal: Record<QuietKey, string> = {
+    quietFrom: toHM(server?.quietHoursStart) ?? s.quietFrom,
+    quietTo: toHM(server?.quietHoursEnd) ?? s.quietTo,
+  };
+  const save = (patch: { level?: 1 | 2 | 3; from?: string; to?: string }) => {
+    const next = {
+      enabled: server?.enabled ?? true,
+      intensity: levelToIntensity(patch.level ?? level),
+      quietHoursStart: patch.from ?? quietVal.quietFrom,
+      quietHoursEnd: patch.to ?? quietVal.quietTo,
+    };
+    update.mutate(next, { onError: () => s.showToast('저장하지 못했어요. 다시 시도해 주세요') });
+  };
   const [types, setTypes] = useState({ prep: true, chore: true, shop: false, family: true });
   // 닫히는 동안에도 시트 내용이 남도록 마지막으로 연 칸을 들고 있는다
   const [quiet, setQuiet] = useState<QuietKey | null>(null);
   const [quietLast, setQuietLast] = useState<QuietKey>('quietFrom');
   const [quietKey, setQuietKey] = useState(0);
-  const lv = LEVELS.find((l) => l.v === s.nagLevel) ?? LEVELS[1];
+  const lv = LEVELS.find((l) => l.v === level) ?? LEVELS[1];
   const openQuiet = (k: QuietKey) => {
     setQuietLast(k);
     setQuietKey((n) => n + 1);
@@ -62,7 +86,7 @@ export function NagSettingsPage() {
       accessibilityLabel={QUIET_TITLE[k]}
       onPress={() => openQuiet(k)}
       className="h-9 justify-center rounded-inset bg-fill px-2 active:opacity-70">
-      <Text variant="sub">{s[k]}</Text>
+      <Text variant="sub">{quietVal[k]}</Text>
     </Pressable>
   );
 
@@ -94,8 +118,12 @@ export function NagSettingsPage() {
         </Text>
         <Chips
           items={LEVELS.map((l) => [String(l.v), l.name] as const)}
-          value={String(s.nagLevel)}
-          onChange={(v) => s.set({ nagLevel: Number(v) as 1 | 2 | 3 })}
+          value={String(level)}
+          onChange={(v) => {
+            const n = Number(v) as 1 | 2 | 3;
+            s.set({ nagLevel: n });
+            save({ level: n });
+          }}
         />
         <View className="mx-5 flex-row items-start gap-3 rounded-inset bg-inset p-4">
           <Avatar name="엄빠" ai size={28} />
@@ -163,8 +191,11 @@ export function NagSettingsPage() {
         key={quietKey}
         visible={!!quiet}
         title={QUIET_TITLE[quietLast]}
-        value={s[quietLast]}
-        onSave={(v) => s.set({ [quietLast]: v })}
+        value={quietVal[quietLast]}
+        onSave={(v) => {
+          s.set({ [quietLast]: v });
+          save(quietLast === 'quietFrom' ? { from: v } : { to: v });
+        }}
         onClose={() => setQuiet(null)}
       />
     </Screen>
