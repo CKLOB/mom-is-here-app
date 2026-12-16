@@ -62,6 +62,7 @@ export function OnboardingPage() {
   const tall = useWindowDimensions().height >= 740;
   const finish = useStore((s) => s.finishOnboarding);
   const set = useStore((s) => s.set);
+  const pendingOnboarding = useStore((s) => s.pendingOnboarding);
   const showToast = useStore((s) => s.showToast);
   const [busy, setBusy] = useState(false);
   // 공급자 SDK 로그인 → server 로그인. 처음이면 약관 동의로, 이미 가입했으면 바로 홈으로 간다
@@ -69,9 +70,12 @@ export function OnboardingPage() {
     if (busy) return;
     setBusy(true);
     try {
-      const { newMember } = await signIn(p);
-      if (newMember) {
-        set({ loginProvider: p });
+      const { newMember, memberId } = await signIn(p);
+      // 가입은 했지만 약관·온보딩을 끝내지 않고 나갔던 계정이면 이어서 진행한다
+      const resume = !newMember && !!memberId && pendingOnboarding === memberId;
+      if (newMember || resume) {
+        set({ loginProvider: p, pendingOnboarding: memberId });
+        if (resume) showToast('가입을 이어서 진행해요');
         router.push('/auth');
       } else {
         set({ loginProvider: p, onboarded: true });
