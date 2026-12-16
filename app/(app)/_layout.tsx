@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 
+import { usePushRegistration } from '@/features/push-token';
 import { useSettingsSync } from '@/features/settings-sync';
 import { useThemeColors } from '@/shared/lib/theme';
 
@@ -7,6 +8,7 @@ import { useThemeColors } from '@/shared/lib/theme';
 export default function AppLayout() {
   const colors = useThemeColors();
   useSettingsSync();
+  usePushRegistration();
   return (
     <Stack
       screenOptions={{
