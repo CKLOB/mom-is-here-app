@@ -23,19 +23,30 @@ async function register() {
   const perm = cur.granted ? cur : await Notifications.requestPermissionsAsync();
   if (!perm.granted) return;
   const { data } = await Notifications.getDevicePushTokenAsync();
-  const token = String(data);
+  await send(String(data));
+}
+
+async function send(token: string) {
   if (token === lastSent) return;
   await registerDeviceToken(token, Platform.OS === 'android' ? 'ANDROID' : 'IOS');
   lastSent = token;
 }
 
+const warn = (e: unknown) => {
+  if (__DEV__) console.warn('[push-token]', e);
+};
+
 /** 앱 안에서 알림을 켠 상태(perms.push)일 때 토큰을 등록한다 */
 export function usePushRegistration() {
   const granted = useStore((s) => s.perms.push === 'granted');
   useEffect(() => {
-    if (!granted) return;
-    register().catch((e) => {
-      if (__DEV__) console.warn('[push-token]', e);
+    if (!granted || (Platform.OS !== 'android' && Platform.OS !== 'ios')) return;
+    register().catch(warn);
+    // 앱이 켜져 있는 동안 푸시 서비스가 토큰을 바꾸면 옛 토큰으로는 알림이 가지 않는다. 바뀐 토큰을 바로 다시 보낸다
+    // (리스너 안에서 getDevicePushTokenAsync를 부르면 리스너가 다시 불려 무한 반복된다)
+    const sub = Notifications.addPushTokenListener(({ data }) => {
+      send(String(data)).catch(warn);
     });
+    return () => sub.remove();
   }, [granted]);
 }
