@@ -64,8 +64,8 @@ export function AskParentPage() {
           <Text variant="meta" tone="text3" className="mt-2">
             To.
           </Text>
+          {isPending && <Skeleton variant="list" />}
           <View className="mt-2 flex-row gap-2">
-            {isPending && <Skeleton variant="list" />}
             {parents.map((pr) => {
               const on = target?.memberId === pr.memberId;
               return (
