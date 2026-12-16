@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { user } from '@/entities/demo';
+import { useInviteActions } from '@/entities/connection';
+import { user, useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
 import {
   BottomCTA,
@@ -22,7 +23,19 @@ import {
 
 /** 초대 링크를 연 부모님이 처음 보는 화면 */
 export function InviteLandingPage() {
-  const { who } = useLocalSearchParams<{ who: string }>();
+  const { who, code } = useLocalSearchParams<{ who: string; code?: string }>();
+  const showToast = useStore((s) => s.showToast);
+  const { accept, reject } = useInviteActions();
+  // 초대 코드가 있으면 서버에 수락·거절을 보낸다. 없으면 미리보기(데모)
+  const fail = (e: unknown) => showToast(e instanceof Error ? e.message : '처리하지 못했어요');
+  const onAccept = () => {
+    if (!code) return router.replace('/parent');
+    accept.mutate(code, { onSuccess: () => router.replace('/parent'), onError: fail });
+  };
+  const onDecline = () => {
+    if (!code) return setDeclined(true);
+    reject.mutate(code, { onSuccess: () => setDeclined(true), onError: fail });
+  };
   const name = who === 'mom' ? '엄마' : '아빠';
   const [ok, setOk] = useState(false);
   const [interview, setInterview] = useState(true);
@@ -35,10 +48,16 @@ export function InviteLandingPage() {
           <EmptyState
             art="envelope"
             title="초대를 거절했어요"
-            sub={`${user.name}님에게는 '아직 수락하지 않음'으로만 보여요. 링크는 7일 동안 다시 열 수 있어요.`}>
-            <Cta tone="fill" onPress={() => setDeclined(false)}>
-              다시 볼게요
-            </Cta>
+            sub={
+              code
+                ? '다시 연결하려면 초대한 사람에게 새 링크를 요청해 주세요.'
+                : `${user.name}님에게는 '아직 수락하지 않음'으로만 보여요. 링크는 7일 동안 다시 열 수 있어요.`
+            }>
+            {!code && (
+              <Cta tone="fill" onPress={() => setDeclined(false)}>
+                다시 볼게요
+              </Cta>
+            )}
           </EmptyState>
         </View>
       </Screen>
@@ -60,10 +79,10 @@ export function InviteLandingPage() {
       footer={
         <BottomCTA>
           <View className="gap-2">
-            <Cta disabled={!ok} onPress={() => router.replace('/parent')}>
+            <Cta disabled={!ok || accept.isPending} onPress={onAccept}>
               수락하고 시작하기
             </Cta>
-            <Cta tone="fill" onPress={() => setDeclined(true)}>
+            <Cta tone="fill" disabled={reject.isPending} onPress={onDecline}>
               거절할게요
             </Cta>
           </View>
