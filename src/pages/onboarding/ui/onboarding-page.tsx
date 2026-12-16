@@ -3,9 +3,11 @@ import { useEffect, useState } from 'react';
 import { BackHandler, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
+import { useUpdateAiStyle } from '@/entities/ai-style';
 import { styles, useStore, type StyleId } from '@/entities/demo';
 import { InviteSheet } from '@/features/invite';
 import { LoginCancelled, LoginUnavailable, signIn } from '@/features/auth';
+import { toAiStyleCode } from '@/features/settings-sync';
 import { usePermission } from '@/features/permission';
 import { motion } from '@/shared/config';
 import { cn } from '@/shared/lib/cn';
@@ -97,7 +99,10 @@ export function OnboardingPage() {
   const [laundry, setLaundry] = useState(7);
   const [trash, setTrash] = useState(['화', '금']);
   const push = usePermission('push');
-  const go = () => {
+  const putStyle = useUpdateAiStyle();
+  const go = async () => {
+    // 홈으로 가면 서버 값을 먼저 불러오므로, 고른 말투를 서버에 먼저 저장한다
+    await putStyle.mutateAsync(toAiStyleCode(style)).catch(() => {});
     finish(style, areas);
     router.replace('/');
   };
