@@ -39,6 +39,8 @@ export type Store = {
   helpAreas: string[];
   nagLevel: NagLevel;
   nagMax: number;
+  /** 알림 종류별 켜짐(기기에만 저장. 서버에는 종류별 설정이 없다) */
+  nagTypes: Record<'prep' | 'chore' | 'shop' | 'family', boolean>;
   quietFrom: string;
   quietTo: string;
   calendarLinked: boolean;
@@ -130,6 +132,7 @@ const seed = () => ({
   helpAreas: ['집안일', '요리', '일정'],
   nagLevel: 2 as NagLevel,
   nagMax: 4,
+  nagTypes: { prep: true, chore: true, shop: false, family: true },
   quietFrom: '23:00',
   quietTo: '08:00',
   calendarLinked: true,

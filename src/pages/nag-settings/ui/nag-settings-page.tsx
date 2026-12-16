@@ -68,7 +68,6 @@ export function NagSettingsPage() {
     };
     update.mutate(next, { onError: () => s.showToast('저장하지 못했어요. 다시 시도해 주세요') });
   };
-  const [types, setTypes] = useState({ prep: true, chore: true, shop: false, family: true });
   // 닫히는 동안에도 시트 내용이 남도록 마지막으로 연 칸을 들고 있는다
   const [quiet, setQuiet] = useState<QuietKey | null>(null);
   const [quietLast, setQuietLast] = useState<QuietKey>('quietFrom');
@@ -179,8 +178,8 @@ export function NagSettingsPage() {
             </Text>
             <Toggle
               label={l}
-              on={types[k]}
-              onChange={() => setTypes({ ...types, [k]: !types[k] })}
+              on={s.nagTypes[k]}
+              onChange={() => s.set({ nagTypes: { ...s.nagTypes, [k]: !s.nagTypes[k] } })}
             />
           </View>
         ))}
