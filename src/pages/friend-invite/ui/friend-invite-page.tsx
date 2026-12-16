@@ -1,7 +1,8 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { useInviteActions } from '@/entities/connection';
 import { user, useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
 import {
@@ -27,9 +28,19 @@ const PERKS: [IconName, string, string][] = [
 
 /* ── 형제자매 · 친구가 초대 링크를 열었을 때 (CON-01 수락 · 거절) ── */
 export function FriendInvitePage() {
+  const { code } = useLocalSearchParams<{ code?: string }>();
   const onboarded = useStore((s) => s.onboarded);
+  const showToast = useStore((s) => s.showToast);
+  const { accept, reject } = useInviteActions();
   const [ok, setOk] = useState(false);
   const [state, setState] = useState<'open' | 'done' | 'declined'>('open');
+  // 초대 코드가 있으면 서버에 수락·거절을 보낸다. 없으면 미리보기(데모)
+  const fail = (e: unknown) => showToast(e instanceof Error ? e.message : '처리하지 못했어요');
+  const decide = (kind: 'done' | 'declined') => {
+    if (!code) return setState(kind);
+    const m = kind === 'done' ? accept : reject;
+    m.mutate(code, { onSuccess: () => setState(kind), onError: fail });
+  };
 
   if (state === 'declined')
     return (
@@ -82,10 +93,10 @@ export function FriendInvitePage() {
       footer={
         <BottomCTA>
           <View className="gap-2">
-            <Cta disabled={!ok} onPress={() => setState('done')}>
+            <Cta disabled={!ok || accept.isPending} onPress={() => decide('done')}>
               수락하고 연결하기
             </Cta>
-            <Cta tone="fill" onPress={() => setState('declined')}>
+            <Cta tone="fill" disabled={reject.isPending} onPress={() => decide('declined')}>
               거절할게요
             </Cta>
           </View>
