@@ -1,5 +1,3 @@
-import * as Notifications from 'expo-notifications';
-import { AndroidImportance } from 'expo-notifications';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
@@ -12,6 +10,9 @@ let lastSent: string | null = null;
 /** 휴대폰 알림 권한을 받고 기기 토큰을 서버에 등록한다. 실패해도 앱 사용에는 영향이 없어서 조용히 넘긴다 */
 async function register() {
   if (Platform.OS !== 'android' && Platform.OS !== 'ios') return;
+  // 네이티브 모듈이 없는 예전 개발 빌드에서는 import 자체가 던지므로 호출 시점에 불러와 catch로 흡수한다
+  const Notifications = await import('expo-notifications');
+  const { AndroidImportance } = Notifications;
   if (Platform.OS === 'android') {
     // Android 13+는 채널이 있어야 권한 창이 뜬다
     await Notifications.setNotificationChannelAsync('default', {
