@@ -9,11 +9,13 @@ import {
   type Clone,
   type ParentLabel,
 } from '@/entities/clone';
+import { useUpdateConsent } from '@/entities/consent';
 import { cloneSteps, momProfile, useStore } from '@/entities/demo';
 import { useParents } from '@/features/family';
 import { cn } from '@/shared/lib/cn';
 import {
   AppBar,
+  Check,
   Chips,
   Cta,
   EmptyState,
@@ -47,6 +49,9 @@ function RequestSheet({ visible, onClose }: { visible: boolean; onClose: () => v
   const showToast = useStore((s) => s.showToast);
   const { parents } = useParents();
   const request = useRequestClone();
+  const consented = useStore((s) => s.consents.clone);
+  const setConsent = useUpdateConsent();
+  const [agree, setAgree] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const [label, setLabel] = useState<ParentLabel>('MOM');
   const target = parents.find((x) => x.connectionId === picked) ?? parents[0];
@@ -76,23 +81,49 @@ function RequestSheet({ visible, onClose }: { visible: boolean; onClose: () => v
             <Chips items={LABELS} value={label} onChange={setLabel} />
           </View>
           <Text variant="meta" tone="text3" className="mt-1">
-            호칭에 따라 AI가 `엄마가 알려준`, `아빠가 알려준`처럼 출처를 밝혀요.
+            호칭에 따라 AI가 “엄마가 알려준”, “아빠가 알려준”처럼 출처를 밝혀요.
           </Text>
+          {!consented && (
+            <View className="mt-4 flex-row items-center gap-3.5 rounded-inset bg-inset py-1 pl-4 pr-3">
+              <Check on={agree} onPress={() => setAgree(!agree)} label="부모 AI 클론 동의" />
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setAgree(!agree)}
+                className="flex-1 py-2.5 active:opacity-70">
+                <Text variant="sub">
+                  <Text variant="sub" weight="medium" tone="text3">
+                    필수{' '}
+                  </Text>
+                  부모님의 말투와 노하우로 AI 클론을 만드는 데 동의해요. 마이에서 언제든 철회할 수
+                  있어요.
+                </Text>
+              </Pressable>
+            </View>
+          )}
           <Cta
             className="mt-5"
-            disabled={!target || request.isPending}
-            onPress={() => {
+            disabled={
+              !target || request.isPending || setConsent.isPending || (!consented && !agree)
+            }
+            onPress={async () => {
               if (!target) return;
-              request.mutate(
-                { connectionId: target.connectionId, parentLabel: label },
-                {
-                  onSuccess: () => {
-                    showToast(`${parentName(label)}에게 클론을 요청했어요`);
-                    onClose();
-                  },
-                  onError: (e) => showToast(e.message || '요청하지 못했어요'),
-                },
-              );
+              try {
+                // 서버가 요청 때 CLONE 동의를 확인하므로, 먼저 동의를 기록한다
+                if (!consented) {
+                  await setConsent.mutateAsync({ type: 'CLONE', agreed: true });
+                  useStore.getState().set({
+                    consents: { ...useStore.getState().consents, clone: true },
+                  });
+                }
+                await request.mutateAsync({
+                  connectionId: target.connectionId,
+                  parentLabel: label,
+                });
+                showToast(`${parentName(label)}에게 클론을 요청했어요`);
+                onClose();
+              } catch (e) {
+                showToast(e instanceof Error && e.message ? e.message : '요청하지 못했어요');
+              }
             }}>
             요청 보내기
           </Cta>

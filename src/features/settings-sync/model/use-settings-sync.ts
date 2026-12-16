@@ -23,6 +23,7 @@ const CONSENT_MAP = {
   calendar: 'CALENDAR_INTEGRATION',
   voice: 'VOICE',
   voiceClone: 'VOICE_CLONE',
+  clone: 'CLONE',
 } as const satisfies Record<string, ConsentType>;
 
 /**

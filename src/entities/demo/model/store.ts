@@ -47,6 +47,8 @@ export type Store = {
     calendar: boolean;
     voice: boolean;
     voiceClone: boolean;
+    /** 부모 AI 클론 요청·이용 (서버 CLONE) */
+    clone: boolean;
     share: boolean;
   };
   doneBriefings: string[];
@@ -131,7 +133,14 @@ const seed = () => ({
   quietFrom: '23:00',
   quietTo: '08:00',
   calendarLinked: true,
-  consents: { family: true, calendar: true, voice: true, voiceClone: false, share: true },
+  consents: {
+    family: true,
+    calendar: true,
+    voice: true,
+    voiceClone: false,
+    clone: false,
+    share: true,
+  },
   doneBriefings: [] as string[],
   dismissedBriefings: [] as string[],
   doneChores: [] as string[],
@@ -287,12 +296,13 @@ export const useStore = create<Store>()(
     {
       name: 'ummawatda-demo',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 5,
+      version: 6,
       partialize: ({ toast: _t, demoState: _d, ...rest }) => rest,
       // v2: 목데이터 이름 변경 — 저장된 글·대화를 새 시드로 교체(온보딩 상태는 유지)
       // v3: 기획서 18개 기능에 맞춤 — 통화·카메라 권한 제거, 가족 노하우 저장 요청 상태 추가
       // v4: 휴대폰 번호 가입 → 소셜 로그인 (phone 제거)
       // v5: AI 채팅을 서버로 옮김 (chat 제거)
+      // v6: 동의에 부모 AI 클론(clone) 추가
       migrate: (old, version) => {
         const s = seed();
         const { phone: _p, chat: _chat, ...o } = old as Store & { phone?: unknown; chat?: unknown };
@@ -303,6 +313,7 @@ export const useStore = create<Store>()(
         return {
           ...next,
           perms,
+          consents: { ...s.consents, ...(o.consents ?? {}) },
           voiceLogs: s.voiceLogs,
           loginProvider: o.loginProvider ?? null,
           pendingOnboarding: (o as { pendingOnboarding?: string | null }).pendingOnboarding ?? null,
