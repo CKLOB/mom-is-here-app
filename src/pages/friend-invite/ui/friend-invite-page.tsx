@@ -49,10 +49,16 @@ export function FriendInvitePage() {
           <EmptyState
             art="envelope"
             title="초대를 거절했어요"
-            sub={`${user.name}님에게는 '아직 수락하지 않음'으로만 보여요. 링크는 7일 동안 다시 열 수 있어요.`}>
-            <Cta tone="fill" onPress={() => setState('open')}>
-              다시 볼게요
-            </Cta>
+            sub={
+              code
+                ? '다시 연결하려면 초대한 사람에게 새 링크를 요청해 주세요.'
+                : `${user.name}님에게는 '아직 수락하지 않음'으로만 보여요. 링크는 7일 동안 다시 열 수 있어요.`
+            }>
+            {!code && (
+              <Cta tone="fill" onPress={() => setState('open')}>
+                다시 볼게요
+              </Cta>
+            )}
           </EmptyState>
         </View>
       </Screen>
