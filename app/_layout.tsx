@@ -1,6 +1,7 @@
 import '../global.css';
 
 import { useFonts } from 'expo-font';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -14,6 +15,10 @@ import { ThemeProvider, useTheme } from '@/shared/lib/theme';
 import { Toast } from '@/shared/ui';
 
 SplashScreen.preventAutoHideAsync();
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
+});
 
 // 로그인 전에는 onboarding·auth·invite 중 파일 이름 순으로 첫 화면이 정해져 약관(auth)이 먼저 떴다.
 // 시작 화면을 onboarding으로 고정한다.
@@ -97,7 +102,9 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider preference={theme} fontScale={fontScale} fontsLoaded={loaded}>
-        <Navigation />
+        <QueryClientProvider client={queryClient}>
+          <Navigation />
+        </QueryClientProvider>
       </ThemeProvider>
     </GestureHandlerRootView>
   );
