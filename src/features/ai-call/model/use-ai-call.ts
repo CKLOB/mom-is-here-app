@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { useRefreshRoutines, type CreateRoutineBody } from '@/entities/routine';
 import { request } from '@/shared/api';
 
 import { endAiCall, registerAiCallTask, startAiCall, type Persona } from '../api/ai-calls';
@@ -8,6 +9,9 @@ import { AiCallSession, type CallStats } from './call-session';
 import { FAILURE_MESSAGE, type CallFailure, type TaskCandidate } from './protocol';
 
 export type CallPhase = 'idle' | 'connecting' | 'live' | 'ending' | 'summary' | 'failed';
+
+/** server CreateRoutineReqDto.name 최대 길이 */
+export const TASK_NAME_MAX = 50;
 
 /** end 뒤 요약이 이 시간 안에 안 오면 연결을 끊는다 */
 const SUMMARY_WAIT_MS = 15_000;
@@ -39,6 +43,7 @@ const INITIAL: CallState = {
 
 export function useAiCall() {
   const [state, setState] = useState<CallState>(INITIAL);
+  const refreshRoutines = useRefreshRoutines();
   const patch = (p: Partial<CallState>) => setState((s) => ({ ...s, ...p }));
 
   const session = useRef<AiCallSession | null>(null);
@@ -142,17 +147,21 @@ export function useAiCall() {
     summaryTimer.current = setTimeout(() => session.current?.abort(), SUMMARY_WAIT_MS);
   }, []);
 
-  /** 사용자가 확인한 후보만 server에 등록한다 */
-  const registerTask = useCallback(async (index: number, candidate: TaskCandidate) => {
-    const id = callId.current;
-    if (id === null) return;
-    await registerAiCallTask(request, id, {
-      name: candidate.title.slice(0, 50),
-      category: 'OTHER',
-      initialCycleDays: 7,
-    });
-    setState((s) => ({ ...s, registered: [...s.registered, index] }));
-  }, []);
+  /** 사용자가 이름·분야·주기를 확인한 후보만 server에 등록한다 */
+  const registerTask = useCallback(
+    async (index: number, body: CreateRoutineBody) => {
+      const id = callId.current;
+      if (id === null) throw new Error('통화 ID가 없어 작업을 등록할 수 없어요');
+      const routine = await registerAiCallTask(request, id, {
+        ...body,
+        name: body.name.trim().slice(0, TASK_NAME_MAX),
+      });
+      setState((s) => ({ ...s, registered: [...s.registered, index] }));
+      void refreshRoutines();
+      return routine;
+    },
+    [refreshRoutines],
+  );
 
   const reset = useCallback(() => setState(INITIAL), []);
 

@@ -4,26 +4,21 @@ import { View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { useStore } from '@/entities/demo';
-import { dueLabel, useRoutineActions, type RoutineCategory } from '@/entities/routine';
+import {
+  CYCLE_DAYS,
+  DEFAULT_CYCLE_DAYS,
+  ROUTINE_CATEGORIES,
+  cycleLabel,
+  dueLabel,
+  useRoutineActions,
+  type RoutineCategory,
+} from '@/entities/routine';
 import { motion } from '@/shared/config';
 import { AppBar, BottomCTA, Cta, Field, Note, Pill, Screen, Text, Toggle } from '@/shared/ui';
 
 /* ── 루틴 추가 (LIV-04) ─────────────────────────────
  * 서버에는 루틴 수정 API가 없고(주기는 완료 기록으로 다시 계산), 주기는 "N일마다"만 지원한다. */
 
-const AREAS: [RoutineCategory, string][] = [
-  ['LAUNDRY', '빨래'],
-  ['CLEANING', '청소'],
-  ['RECYCLING', '분리수거'],
-  ['OTHER', '기타'],
-];
-const CYCLES = [
-  ['1', '매일'],
-  ['3', '3일마다'],
-  ['7', '7일마다'],
-  ['14', '14일마다'],
-  ['30', '30일마다'],
-] as const;
 const LAST = [
   ['0', '오늘'],
   ['1', '어제'],
@@ -43,7 +38,7 @@ export function RoutineEditPage() {
   const { create } = useRoutineActions();
   const [name, setName] = useState(params.name ?? '');
   const [area, setArea] = useState<RoutineCategory>('OTHER');
-  const [cycle, setCycle] = useState<string>('7');
+  const [cycle, setCycle] = useState<number>(DEFAULT_CYCLE_DAYS);
   const [last, setLast] = useState<string>('0');
   const [remind, setRemind] = useState(true);
 
@@ -51,7 +46,7 @@ export function RoutineEditPage() {
     const lastDoneAt =
       last === '?' ? undefined : new Date(Date.now() - Number(last) * 86_400_000).toISOString();
     create.mutate(
-      { name: name.trim(), category: area, initialCycleDays: Number(cycle), lastDoneAt },
+      { name: name.trim(), category: area, initialCycleDays: cycle, lastDoneAt },
       {
         onSuccess: (r) => {
           showToast(`'${name.trim()}' 루틴을 만들었어요 · 다음 차례 ${dueLabel(r.nextDueAt)}`);
@@ -93,7 +88,7 @@ export function RoutineEditPage() {
               분야
             </Text>
             <View className="mt-2 flex-row flex-wrap gap-2">
-              {AREAS.map(([k, l]) => (
+              {ROUTINE_CATEGORIES.map(([k, l]) => (
                 <Pill key={k} size="md" on={area === k} onPress={() => setArea(k)}>
                   {l}
                 </Pill>
@@ -105,9 +100,9 @@ export function RoutineEditPage() {
               얼마나 자주?
             </Text>
             <View className="mt-2 flex-row flex-wrap gap-2">
-              {CYCLES.map(([k, l]) => (
-                <Pill key={k} size="md" on={cycle === k} onPress={() => setCycle(k)}>
-                  {l}
+              {CYCLE_DAYS.map((d) => (
+                <Pill key={d} size="md" on={cycle === d} onPress={() => setCycle(d)}>
+                  {cycleLabel(d)}
                 </Pill>
               ))}
             </View>

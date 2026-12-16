@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import {
   completeRoutine,
@@ -14,6 +15,12 @@ const KEY = ['routines'] as const;
 const DAY = 86_400_000;
 
 export const useRoutines = () => useQuery({ queryKey: KEY, queryFn: fetchRoutines });
+
+/** 이 엔티티 밖(예: AI 통화 작업 등록)에서 루틴이 생겼을 때 목록을 다시 받게 한다 */
+export function useRefreshRoutines() {
+  const qc = useQueryClient();
+  return useCallback(() => qc.invalidateQueries({ queryKey: KEY }), [qc]);
+}
 
 export function useRoutineActions() {
   const qc = useQueryClient();
