@@ -1,10 +1,12 @@
 import { Stack } from 'expo-router';
 
+import { useSettingsSync } from '@/features/settings-sync';
 import { useThemeColors } from '@/shared/lib/theme';
 
 /** 온보딩을 마친 뒤의 앱: 하단 탭 + 탭 위로 올라오는 상세 화면 */
 export default function AppLayout() {
   const colors = useThemeColors();
+  useSettingsSync();
   return (
     <Stack
       screenOptions={{
