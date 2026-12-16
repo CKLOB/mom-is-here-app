@@ -4,7 +4,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { MainHeader, StateGate, useStore, type Post, type Question } from '@/entities/demo';
 import { InviteSheet } from '@/features/invite';
-import { usePeople } from '@/features/people';
+import { usePeople, useSentLetters } from '@/features/family';
 import { cn } from '@/shared/lib/cn';
 import {
   Avatar,
@@ -12,11 +12,13 @@ import {
   Chips,
   Cta,
   EmptyState,
+  ErrorState,
   Hero,
   Icon,
   Illust,
   Screen,
   Sheet,
+  Skeleton,
   Text,
   Tile,
   TileGrid,
@@ -65,7 +67,7 @@ function Ring() {
 }
 
 function Letters() {
-  const questions = useStore((s) => s.questions);
+  const { letters: questions, isPending, isError, refetch } = useSentLetters();
   const interviewDone = useStore((s) => s.interviewDone);
   const [box, setBox] = useState<'got' | 'sent'>('got');
   const [open, setOpen] = useState<Question | null>(null);
@@ -101,22 +103,28 @@ function Letters() {
           onChange={setBox}
         />
       </View>
-      <TileGrid>
-        {list.map((q) => (
-          <Tile
-            key={q.id}
-            art={<Illust name={q.status === 'answered' ? 'letter' : 'envelope'} size={80} />}
-            label={q.status === 'answered' ? 'From.' : 'To.'}
-            title={`${q.to} · ${q.text}`}
-            date={q.status === 'answered' ? (DATE[q.asked] ?? q.asked) : '답장 기다리는 중'}
-            onPress={() => {
-              if (q.status !== 'answered') return;
-              setOpen(q);
-              setVisible(true);
-            }}
-          />
-        ))}
-      </TileGrid>
+      {isPending ? (
+        <Skeleton variant="list" />
+      ) : isError ? (
+        <ErrorState onRetry={() => refetch()} />
+      ) : (
+        <TileGrid>
+          {list.map((q) => (
+            <Tile
+              key={q.id}
+              art={<Illust name={q.status === 'answered' ? 'letter' : 'envelope'} size={80} />}
+              label={q.status === 'answered' ? 'From.' : 'To.'}
+              title={`${q.to} · ${q.text}`}
+              date={q.status === 'answered' ? (DATE[q.asked] ?? q.asked) : '답장 기다리는 중'}
+              onPress={() => {
+                if (q.status !== 'answered') return;
+                setOpen(q);
+                setVisible(true);
+              }}
+            />
+          ))}
+        </TileGrid>
+      )}
       <AnswerSheet q={open} visible={visible} onClose={() => setVisible(false)} />
     </View>
   );
@@ -131,10 +139,7 @@ function AnswerSheet({
   visible: boolean;
   onClose: () => void;
 }) {
-  const questions = useStore((s) => s.questions);
-  const requestFamily = useStore((s) => s.requestFamily);
-  const showToast = useStore((s) => s.showToast);
-  const cur = q ? (questions.find((x) => x.id === q.id) ?? q) : null;
+  const cur = q;
   return (
     <Sheet visible={visible && !!cur} onClose={onClose}>
       {cur && (
@@ -156,18 +161,9 @@ function AnswerSheet({
               <Cta tone="fill" onPress={onClose}>
                 가족 노하우에 저장돼 있어요
               </Cta>
-            ) : cur.familyRequested ? (
-              <Cta tone="fill" onPress={onClose}>
-                {`${cur.to}의 저장 동의를 기다리고 있어요`}
-              </Cta>
             ) : (
-              <Cta
-                onPress={() => {
-                  requestFamily(cur.id);
-                  showToast(`${cur.to}에게 저장 동의를 요청했어요`);
-                  onClose();
-                }}>
-                가족 노하우로 저장 요청
+              <Cta tone="fill" onPress={onClose}>
+                닫기
               </Cta>
             )}
           </View>

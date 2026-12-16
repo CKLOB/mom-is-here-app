@@ -18,7 +18,7 @@ const RELATION: Record<RelationType, string> = {
 };
 
 /** 연결 목록을 화면에서 쓰는 Person으로 바꾼다. 같은 관계가 여럿이면 번호를 붙인다 */
-function toPeople(list: Connection[]): Person[] {
+function toPeople(list: Connection[]): (Person & { memberId: number })[] {
   const seen: Partial<Record<RelationType, number>> = {};
   const total: Partial<Record<RelationType, number>> = {};
   for (const c of list) total[c.relationType] = (total[c.relationType] ?? 0) + 1;
@@ -28,6 +28,7 @@ function toPeople(list: Connection[]): Person[] {
       (total[c.relationType] ?? 0) > 1 ? `${NAME[c.relationType]} ${n}` : NAME[c.relationType];
     return {
       id: String(c.id),
+      memberId: c.counterpartMemberId,
       name,
       relation: RELATION[c.relationType],
       status: 'connected',
@@ -48,4 +49,20 @@ export function usePeople() {
 export function usePerson(id: string | undefined) {
   const { people, isPending } = usePeople();
   return { person: people.find((p) => p.id === id), isPending };
+}
+
+/** 부모 방향이 부모 쪽인 연결 (질문을 보낼 수 있는 상대) */
+export function useParents() {
+  const q = useConnections();
+  const { people } = usePeople();
+  const parents = useMemo(() => {
+    const byId = new Map(people.map((p) => [p.id, p]));
+    return (q.data ?? [])
+      .filter((c) => c.relationType === 'PARENT' && c.parentMemberId === c.counterpartMemberId)
+      .map((c) => ({
+        memberId: c.counterpartMemberId,
+        name: byId.get(String(c.id))?.name ?? '부모님',
+      }));
+  }, [q.data, people]);
+  return { parents, isPending: q.isPending };
 }

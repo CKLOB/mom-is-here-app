@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
+import { useAskParent } from '@/entities/parent-question';
+import { useParents } from '@/features/family';
 import { cn } from '@/shared/lib/cn';
 import {
   AppBar,
@@ -10,20 +12,21 @@ import {
   BottomCTA,
   Cta,
   Illust,
+  Note,
   Screen,
+  Skeleton,
   Text,
   TextArea,
-  Toggle,
 } from '@/shared/ui';
 
-const PARENTS = ['엄마', '아빠'] as const;
-
 export function AskParentPage() {
-  const askParent = useStore((s) => s.askParent);
   const showToast = useStore((s) => s.showToast);
-  const [to, setTo] = useState<(typeof PARENTS)[number]>('엄마');
-  const [text, setText] = useState('무생채 할 때 무에서 물 너무 많이 나오는데 어떻게 해?');
-  const [save, setSave] = useState(true);
+  const ask = useAskParent();
+  const { parents, isPending } = useParents();
+  const [picked, setPicked] = useState<number | null>(null);
+  const [text, setText] = useState('');
+  const target = parents.find((x) => x.memberId === picked) ?? parents[0];
+  const to = target?.name ?? '부모님';
   return (
     <>
       <Screen
@@ -36,11 +39,19 @@ export function AskParentPage() {
         footer={
           <BottomCTA>
             <Cta
-              disabled={!text.trim()}
+              disabled={!text.trim() || !target || ask.isPending}
               onPress={() => {
-                askParent(to, text);
-                showToast(`${to}에게 질문을 보냈어요`);
-                router.dismissTo('/family');
+                if (!target) return;
+                ask.mutate(
+                  { parentMemberId: target.memberId, question: text.trim() },
+                  {
+                    onSuccess: () => {
+                      showToast(`${to}에게 질문을 보냈어요`);
+                      router.dismissTo('/family');
+                    },
+                    onError: (e) => showToast(e.message || '질문을 보내지 못했어요'),
+                  },
+                );
               }}>
               {`${to}에게 보내기`}
             </Cta>
@@ -53,43 +64,39 @@ export function AskParentPage() {
           <Text variant="meta" tone="text3" className="mt-2">
             To.
           </Text>
+          {isPending && <Skeleton variant="list" />}
           <View className="mt-2 flex-row gap-2">
-            {PARENTS.map((p) => {
-              const on = to === p;
+            {parents.map((pr) => {
+              const on = target?.memberId === pr.memberId;
               return (
                 <Pressable
-                  key={p}
+                  key={pr.memberId}
                   accessibilityRole="button"
                   accessibilityState={{ selected: on }}
-                  onPress={() => setTo(p)}
+                  onPress={() => setPicked(pr.memberId)}
                   className={cn(
                     'h-12 flex-1 flex-row items-center justify-center gap-2 rounded-inset active:opacity-70',
                     on ? 'bg-toast' : 'bg-fill',
                   )}>
-                  <Avatar name={p} size={24} />
+                  <Avatar name={pr.name} size={24} />
                   <Text weight="medium" tone={on ? 'onAccent' : 'text2'}>
-                    {p}
+                    {pr.name}
                   </Text>
                 </Pressable>
               );
             })}
           </View>
+          {!isPending && parents.length === 0 && (
+            <Note className="mt-3">연결된 부모님이 없어요. 먼저 부모님을 초대해 주세요.</Note>
+          )}
           <TextArea
             value={text}
             onChangeText={setText}
             numberOfLines={4}
             accessibilityLabel="질문"
+            placeholder="예: 무생채 할 때 무에서 물이 너무 많이 나오는데 어떻게 해?"
             className="mt-3"
           />
-        </View>
-        <View className="mt-3 flex-row items-center gap-3 rounded-card bg-card px-5 py-4">
-          <View className="flex-1">
-            <Text weight="medium">답장을 가족 노하우로 저장 요청</Text>
-            <Text variant="sub" tone="text2" className="mt-0.5">
-              {to}가 동의하면 엄빠 AI가 다음부터 참고해요
-            </Text>
-          </View>
-          <Toggle label="저장 요청" on={save} onChange={() => setSave(!save)} />
         </View>
       </Screen>
     </>
