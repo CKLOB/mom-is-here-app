@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
@@ -60,7 +60,13 @@ export function KnowhowPage() {
   const [savedG, setSavedG] = useState<string[]>([]);
   const [q, setQ] = useState('');
   const showToast = useStore((s) => s.showToast);
-  const feed = useTipFeed(q, tcat === 'saved');
+  // 글자를 칠 때마다 서버에 묻지 않도록 멈춘 뒤에 검색한다
+  const [keyword, setKeyword] = useState('');
+  useEffect(() => {
+    const id = setTimeout(() => setKeyword(q), 300);
+    return () => clearTimeout(id);
+  }, [q]);
+  const feed = useTipFeed(keyword, tcat === 'saved');
   const familyList = useFamilyRecipeList();
   const tipSave = useTipSave();
   const report = useReportTip();
