@@ -62,7 +62,8 @@ export function useRoutineActions() {
         name,
         category,
         cycleDays: initialCycleDays,
-        source: 'ESTIMATED',
+        // 사용자가 주기를 골라 만들면 서버는 짐작이 아닌 OBSERVED로 둔다
+        source: 'OBSERVED',
         lastCompletedAt: last,
         nextDueAt: nextDueAt(last, initialCycleDays),
         createdAt: now,
