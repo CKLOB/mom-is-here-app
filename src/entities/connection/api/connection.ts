@@ -1,0 +1,31 @@
+import { request } from '@/shared/api';
+
+export type RelationType = 'PARENT' | 'SIBLING' | 'FRIEND' | 'OTHER';
+
+export type Connection = {
+  id: number;
+  counterpartMemberId: number;
+  relationType: RelationType;
+  canShareDaily: boolean;
+  parentMemberId?: number | null;
+};
+
+export type Invite = {
+  code: string;
+  relationType: RelationType;
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
+  expiresAt: string;
+};
+
+export const fetchConnections = () => request<Connection[]>('/v1/connections');
+
+export const createInvite = (relationType: RelationType) =>
+  request<Invite>('/v1/connections/invites', { method: 'POST', body: { relationType } });
+
+export const acceptInvite = (code: string) =>
+  request<Connection>(`/v1/connections/invites/${encodeURIComponent(code)}/accept`, {
+    method: 'POST',
+  });
+
+export const rejectInvite = (code: string) =>
+  request<void>(`/v1/connections/invites/${encodeURIComponent(code)}/reject`, { method: 'POST' });
