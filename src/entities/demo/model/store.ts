@@ -60,6 +60,8 @@ export type Store = {
   toast: string | null;
   /** 로그인한 소셜 계정 (데모: 고른 버튼) */
   loginProvider: SocialProvider | null;
+  /** 새로 가입했지만 약관·온보딩을 아직 끝내지 않은 회원 ID. 다시 로그인하면 이어서 하게 한다 */
+  pendingOnboarding: string | null;
   readNotis: string[];
   demoState: DemoState;
   interviewDone: number;
@@ -140,6 +142,7 @@ const seed = () => ({
   questions: seedQuestions,
   toast: null as string | null,
   loginProvider: null as SocialProvider | null,
+  pendingOnboarding: null as string | null,
   readNotis: [] as string[],
   demoState: 'normal' as DemoState,
   interviewDone: 12,
@@ -167,7 +170,8 @@ export const useStore = create<Store>()(
   persist(
     (set, get) => ({
       ...seed(),
-      finishOnboarding: (style, helpAreas) => set({ onboarded: true, style, helpAreas }),
+      finishOnboarding: (style, helpAreas) =>
+        set({ onboarded: true, style, helpAreas, pendingOnboarding: null }),
       setStyle: (style) => set({ style }),
       set: (p) => set(p),
       toggleConsent: (k) => set((s) => ({ consents: { ...s.consents, [k]: !s.consents[k] } })),
@@ -301,6 +305,7 @@ export const useStore = create<Store>()(
           perms,
           voiceLogs: s.voiceLogs,
           loginProvider: o.loginProvider ?? null,
+          pendingOnboarding: (o as { pendingOnboarding?: string | null }).pendingOnboarding ?? null,
         } as Store;
       },
     },
