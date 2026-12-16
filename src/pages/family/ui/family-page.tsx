@@ -4,6 +4,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { MainHeader, StateGate, useStore, type Post, type Question } from '@/entities/demo';
 import { InviteSheet } from '@/features/invite';
+import { usePeople } from '@/features/people';
 import { cn } from '@/shared/lib/cn';
 import {
   Avatar,
@@ -178,7 +179,7 @@ function AnswerSheet({
 
 function Feed() {
   const posts = useStore((s) => s.posts);
-  const people = useStore((s) => s.people);
+  const { people } = usePeople();
   const [invite, setInvite] = useState(false);
   const [menu, setMenu] = useState<{ post: Post; key: number } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -330,7 +331,7 @@ function PostMenu({
   visible: boolean;
   onClose: () => void;
 }) {
-  const people = useStore((s) => s.people);
+  const { people } = usePeople();
   const setPostAudience = useStore((s) => s.setPostAudience);
   const removePost = useStore((s) => s.removePost);
   const showToast = useStore((s) => s.showToast);
