@@ -5,7 +5,6 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { SocialProvider } from '@/shared/ui';
 import {
   chores as seedChores,
-  initialChat,
   myTips as seedMyTips,
   people as seedPeople,
   posts as seedPosts,
@@ -15,7 +14,6 @@ import {
   user,
   voiceLogs as seedVoiceLogs,
   type CalEvent,
-  type ChatMsg,
   type Chore,
   type MyTip,
   type Perm,
@@ -56,7 +54,6 @@ export type Store = {
   doneChores: string[];
   snoozedChores: string[];
   shopping: ShopItem[];
-  chat: ChatMsg[];
   tips: Tip[];
   posts: Post[];
   questions: Question[];
@@ -95,8 +92,6 @@ export type Store = {
   toggleShop: (id: string) => void;
   addShop: (name: string, group?: ShopItem['group']) => void;
   removeShop: (id: string) => void;
-  pushChat: (m: ChatMsg) => void;
-  removeChat: (id: string) => void;
   toggleTipSave: (id: string) => void;
   addPost: (text: string, audience: string) => void;
   askParent: (to: string, text: string) => void;
@@ -110,7 +105,6 @@ export type Store = {
   readAllNotis: (ids: string[]) => void;
   setDemoState: (d: DemoState) => void;
   setFeedback: (id: string, v: 'up' | 'down' | null) => void;
-  newChat: () => void;
   reset: () => void;
   updatePerson: (id: string, p: Partial<Person>) => void;
   removePerson: (id: string) => void;
@@ -141,7 +135,6 @@ const seed = () => ({
   doneChores: [] as string[],
   snoozedChores: [] as string[],
   shopping: seedShopping,
-  chat: initialChat,
   tips: seedTips,
   posts: seedPosts,
   questions: seedQuestions,
@@ -199,8 +192,6 @@ export const useStore = create<Store>()(
       addShop: (name, group = '식재료') =>
         set((s) => ({ shopping: [...s.shopping, { id: 's' + Date.now(), name, qty: '', group }] })),
       removeShop: (id) => set((s) => ({ shopping: s.shopping.filter((i) => i.id !== id) })),
-      pushChat: (m) => set((s) => ({ chat: [...s.chat, m] })),
-      removeChat: (id) => set((s) => ({ chat: s.chat.filter((c) => c.id !== id) })),
       toggleTipSave: (id) =>
         set((s) => ({
           tips: s.tips.map((t) =>
@@ -263,10 +254,6 @@ export const useStore = create<Store>()(
           else delete f[id];
           return { feedback: f };
         }),
-      newChat: () =>
-        set({
-          chat: [{ id: 'g' + Date.now(), from: 'ai', text: '새 대화를 시작했어. 뭐든 물어봐.' }],
-        }),
       reset: () => set(seed()),
       updatePerson: (id, p) =>
         set((s) => ({ people: s.people.map((x) => (x.id === id ? { ...x, ...p } : x)) })),
@@ -296,15 +283,16 @@ export const useStore = create<Store>()(
     {
       name: 'ummawatda-demo',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 4,
+      version: 5,
       partialize: ({ toast: _t, demoState: _d, ...rest }) => rest,
       // v2: 목데이터 이름 변경 — 저장된 글·대화를 새 시드로 교체(온보딩 상태는 유지)
       // v3: 기획서 18개 기능에 맞춤 — 통화·카메라 권한 제거, 가족 노하우 저장 요청 상태 추가
       // v4: 휴대폰 번호 가입 → 소셜 로그인 (phone 제거)
+      // v5: AI 채팅을 서버로 옮김 (chat 제거)
       migrate: (old, version) => {
         const s = seed();
-        const { phone: _p, ...o } = old as Store & { phone?: unknown };
-        const next = version < 2 ? { ...o, posts: s.posts, chat: s.chat } : o;
+        const { phone: _p, chat: _chat, ...o } = old as Store & { phone?: unknown; chat?: unknown };
+        const next = version < 2 ? { ...o, posts: s.posts } : o;
         const { camera: _c, ...perms } = (o.perms ?? s.perms) as Store['perms'] & {
           camera?: unknown;
         };

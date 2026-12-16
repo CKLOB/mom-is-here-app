@@ -1,10 +1,12 @@
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { SourceTag, useStore, type ChatMsg } from '@/entities/demo';
+import { SourceTag, useStore } from '@/entities/demo';
 import { Avatar, Icon, MiniBtn, Text } from '@/shared/ui';
+
+import type { ChatView } from '../model/chat-view';
 
 /** 웹 rise: 새 말풍선이 살짝 나타난다. Animated.View는 className을 받지 않아 안쪽 View에 준다 */
 export function Rise({ className, children }: { className?: string; children: ReactNode }) {
@@ -16,21 +18,22 @@ export function Rise({ className, children }: { className?: string; children: Re
 }
 
 type Props = {
-  m: ChatMsg;
+  m: ChatView;
   speaking: boolean;
   onStopSpeaking: () => void;
   /** 👎를 처음 누르면 신고 시트를 연다 */
   onReport: () => void;
   onRetry: () => void;
+  onDiscard: () => void;
 };
 
-/** 채팅 말풍선 하나: 실패 · 내 질문 · AI 답(출처 · 읽기 · 안전 안내 · 피드백 · 바로가기) */
-export function ChatMessage({ m, speaking, onStopSpeaking, onReport, onRetry }: Props) {
-  const feedback = useStore((s) => s.feedback[m.id]);
+/** 채팅 말풍선 하나: 실패 · 내 질문 · AI 답(출처 · 읽기 · 안전 안내 · 피드백 · 할 일 · 부모에게 묻기) */
+export function ChatMessage({ m, speaking, onStopSpeaking, onReport, onRetry, onDiscard }: Props) {
+  const feedback = useStore((s) => s.feedback[m.key]);
   const setFeedback = useStore((s) => s.setFeedback);
   const showToast = useStore((s) => s.showToast);
 
-  if (m.failed)
+  if (m.kind === 'failed')
     return (
       <Rise className="flex-row items-start gap-2.5">
         <Avatar name="엄빠" ai size={32} />
@@ -40,21 +43,31 @@ export function ChatMessage({ m, speaking, onStopSpeaking, onReport, onRetry }: 
             <Text weight="medium">답을 가져오지 못했어요</Text>
           </View>
           <Text variant="sub" tone="text2" className="mt-1">
-            연결이 잠깐 끊겼어요. 질문은 그대로 있어요.
+            {m.reason}
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={onRetry}
-            className="mt-3 h-9 justify-center self-start rounded-inset bg-fill px-3 active:opacity-60">
-            <Text variant="sub" weight="medium" tone="text2">
-              다시 시도
-            </Text>
-          </Pressable>
+          <View className="mt-3 flex-row gap-2">
+            <Pressable
+              accessibilityRole="button"
+              onPress={onRetry}
+              className="h-9 justify-center rounded-inset bg-fill px-3 active:opacity-60">
+              <Text variant="sub" weight="medium" tone="text2">
+                다시 시도
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={onDiscard}
+              className="h-9 justify-center rounded-inset px-3 active:opacity-60">
+              <Text variant="sub" weight="medium" tone="text3">
+                질문 지우기
+              </Text>
+            </Pressable>
+          </View>
         </View>
       </Rise>
     );
 
-  if (m.from === 'me')
+  if (m.kind === 'me')
     return (
       <Rise className="flex-row justify-end">
         <View className="max-w-[78%] rounded-card rounded-br-tag bg-toast px-4 py-3">
@@ -69,11 +82,25 @@ export function ChatMessage({ m, speaking, onStopSpeaking, onReport, onRetry }: 
       <View className="min-w-0 max-w-[82%] shrink">
         <View className="rounded-card rounded-tl-tag bg-card px-4 py-3.5">
           <Text>{m.text}</Text>
-          {m.sources && (
+          {m.sources.length > 0 && (
             <View className="mt-3 flex-row flex-wrap gap-1.5">
-              {m.sources.map((s) => (
-                <SourceTag key={s.label} source={s} />
-              ))}
+              {m.sources.map((s) => {
+                const url = s.url;
+                return url ? (
+                  <Pressable
+                    key={s.key}
+                    accessibilityRole="link"
+                    accessibilityLabel={`출처 ${s.source.label} 열기`}
+                    onPress={() =>
+                      Linking.openURL(url).catch(() => showToast('출처를 열지 못했어요'))
+                    }
+                    className="max-w-full active:opacity-60">
+                    <SourceTag source={s.source} />
+                  </Pressable>
+                ) : (
+                  <SourceTag key={s.key} source={s.source} />
+                );
+              })}
             </View>
           )}
           {speaking && (
@@ -122,53 +149,68 @@ export function ChatMessage({ m, speaking, onStopSpeaking, onReport, onRetry }: 
             </View>
           </View>
         )}
-        {!m.id.startsWith('g') && (
-          <View className="mt-1.5 flex-row items-center gap-0.5 pl-1">
-            {(['up', 'down'] as const).map((v) => {
-              const on = feedback === v;
-              const icon = v === 'up' ? (on ? 'likeFill' : 'like') : on ? 'dislikeFill' : 'dislike';
-              return (
-                <Pressable
-                  key={v}
-                  accessibilityRole="button"
-                  accessibilityLabel={v === 'up' ? '도움이 됐어요' : '틀렸거나 불편해요'}
-                  accessibilityState={{ selected: on }}
-                  onPress={() => {
-                    if (v === 'down' && !on) onReport();
-                    else {
-                      setFeedback(m.id, on ? null : v);
-                      if (!on) showToast('알려줘서 고마워요');
-                    }
-                  }}
-                  hitSlop={6}
-                  className="size-8 items-center justify-center rounded-chip active:opacity-60">
-                  <Icon name={icon} size={16} className={on ? 'text-text-1' : 'text-text-off'} />
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
-        {(m.actions || m.askParent) && (
-          <View className="mt-2 flex-row flex-wrap gap-1.5">
-            {m.actions?.map((a) => (
+        <View className="mt-1.5 flex-row items-center gap-0.5 pl-1">
+          {(['up', 'down'] as const).map((v) => {
+            const on = feedback === v;
+            const icon = v === 'up' ? (on ? 'likeFill' : 'like') : on ? 'dislikeFill' : 'dislike';
+            return (
               <Pressable
-                key={a.label}
+                key={v}
                 accessibilityRole="button"
-                onPress={() => router.push(a.to as Href)}
+                accessibilityLabel={v === 'up' ? '도움이 됐어요' : '틀렸거나 불편해요'}
+                accessibilityState={{ selected: on }}
+                onPress={() => {
+                  if (v === 'down' && !on) onReport();
+                  else {
+                    setFeedback(m.key, on ? null : v);
+                    if (!on) showToast('알려줘서 고마워요');
+                  }
+                }}
+                hitSlop={6}
+                className="size-8 items-center justify-center rounded-chip active:opacity-60">
+                <Icon name={icon} size={16} className={on ? 'text-text-1' : 'text-text-off'} />
+              </Pressable>
+            );
+          })}
+        </View>
+        {(m.tasks.length > 0 || m.askParent) && (
+          <View className="mt-2 flex-row flex-wrap gap-1.5">
+            {/* 할 일 후보는 바로 등록하지 않고, 루틴 추가 화면에서 확인한 뒤 만든다 */}
+            {m.tasks.map((t) => (
+              <Pressable
+                key={t.title}
+                accessibilityRole="button"
+                accessibilityLabel={`${t.title} 루틴으로 추가`}
+                onPress={() =>
+                  router.push({
+                    pathname: '/routine/new',
+                    params: { name: t.title, hint: t.dueHint ?? '', from: 'chat' },
+                  })
+                }
                 // ds-ok: 외곽선 칩 (웹 inset 1px hairline)
-                className="h-8 justify-center rounded-chip border border-hairline px-3.5 active:opacity-60">
-                <Text variant="sub" weight="medium">
-                  {a.label}
+                className="h-8 max-w-full flex-row items-center gap-1 rounded-chip border border-hairline px-3.5 active:opacity-60">
+                <Icon name="plus" size={14} className="text-text-2" />
+                <Text variant="sub" weight="medium" numberOfLines={1} className="shrink">
+                  {t.dueHint ? `${t.title} · ${t.dueHint}` : t.title}
                 </Text>
               </Pressable>
             ))}
             {m.askParent && (
               <Pressable
                 accessibilityRole="button"
-                onPress={() => router.push('/family/ask')}
+                onPress={() =>
+                  router.push({
+                    pathname: '/family/ask',
+                    params: {
+                      question: m.askParent!.question,
+                      reason: m.askParent!.reason,
+                      aiMessageId: String(m.messageId),
+                    },
+                  })
+                }
                 className="h-8 justify-center rounded-chip bg-accent-soft px-3.5 active:opacity-60">
                 <Text variant="sub" weight="medium" tone="accentInk">
-                  엄마에게 직접 물어보기
+                  부모님께 직접 물어보기
                 </Text>
               </Pressable>
             )}

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -36,9 +36,12 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 const rise = FadeIn.duration(motion.rise);
 
 export function RoutineEditPage() {
+  // AI 채팅이 제안한 할 일에서 오면 이름과 때 힌트를 받는다. 사용자가 확인하고 만들어야 등록된다
+  const params = useLocalSearchParams<{ name?: string; hint?: string; from?: string }>();
+  const fromChat = params.from === 'chat';
   const showToast = useStore((s) => s.showToast);
   const { create } = useRoutineActions();
-  const [name, setName] = useState('');
+  const [name, setName] = useState(params.name ?? '');
   const [area, setArea] = useState<RoutineCategory>('OTHER');
   const [cycle, setCycle] = useState<string>('7');
   const [last, setLast] = useState<string>('0');
@@ -52,7 +55,8 @@ export function RoutineEditPage() {
       {
         onSuccess: (r) => {
           showToast(`'${name.trim()}' 루틴을 만들었어요 · 다음 차례 ${dueLabel(r.nextDueAt)}`);
-          router.replace({ pathname: '/', params: { tab: 'routine' } });
+          if (fromChat && router.canGoBack()) router.back();
+          else router.replace({ pathname: '/', params: { tab: 'routine' } });
         },
         onError: () => showToast('루틴을 만들지 못했어요. 다시 시도해 주세요'),
       },
@@ -71,6 +75,13 @@ export function RoutineEditPage() {
           </BottomCTA>
         }>
         <View className="gap-3">
+          {fromChat && (
+            <Note>
+              {params.hint
+                ? `AI가 제안한 할 일이에요 · ${params.hint}. 분야와 주기를 확인하고 만들어 주세요.`
+                : 'AI가 제안한 할 일이에요. 분야와 주기를 확인하고 만들어 주세요.'}
+            </Note>
+          )}
           <View className="rounded-card bg-card p-5">
             <Field
               label="무엇을 할까요?"

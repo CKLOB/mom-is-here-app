@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAiChat } from '@/entities/ai-chat';
 import { MainHeader, pastChats, quickAsks, useStore } from '@/entities/demo';
 import { usePermission } from '@/features/permission';
 import { cn } from '@/shared/lib/cn';
@@ -14,13 +15,15 @@ import {
   IconDot,
   Illust,
   KeyboardAvoid,
+  Note,
   PressableScale,
   Sheet,
+  Skeleton,
   Text,
   TopTabs,
 } from '@/shared/ui';
 
-import { reply, type Persona } from '../model/reply';
+import { toChatViews } from '../model/chat-view';
 import { ChatMessage, Rise } from './chat-message';
 import { ReportSheet } from './report-sheet';
 import { WaveBar } from './wave-bar';
@@ -29,37 +32,31 @@ const PERSONAS = [
   ['basic', '기본 엄빠 AI'],
   ['mom', '엄마 클론'],
 ] as const;
-
-/** 메시지 id (렌더 밖에서 시각을 읽는다) */
-const newId = (prefix: string) => prefix + Date.now();
+type Persona = (typeof PERSONAS)[number][0];
 
 export function ParentsPage() {
   const insets = useSafeAreaInsets();
   const { colors, type, font } = useTheme();
-  const allChat = useStore((s) => s.chat);
-  const pushChat = useStore((s) => s.pushChat);
-  const removeChat = useStore((s) => s.removeChat);
   const consents = useStore((s) => s.consents);
   const toggleConsent = useStore((s) => s.toggleConsent);
   const showToast = useStore((s) => s.showToast);
-  const demoState = useStore((s) => s.demoState);
-  const setDemoState = useStore((s) => s.setDemoState);
   const setFeedback = useStore((s) => s.setFeedback);
-  const newChat = useStore((s) => s.newChat);
   const cloneOff = useStore((s) => s.cloneOff);
 
   const [history, setHistory] = useState(false);
   const [report, setReport] = useState<string | null>(null);
-  const chat = demoState === 'empty' ? allChat.filter((m) => !m.id.startsWith('m')) : allChat;
   const [perm, setPerm] = useState(false);
   const mic = usePermission('mic');
   const openVoice = () => mic.request(() => setVoice(true));
   const [persona, setPersona] = useState<Persona>('basic');
+  // 클론 목록 API를 아직 붙이지 않아 cloneId 없이 보낸다 (서버는 기본 AI로 답한다)
+  const ai = useAiChat();
+  const chat = toChatViews(ai.messages, ai.pending);
+  const typing = ai.sending;
   const [text, setText] = useState('');
   const [voice, setVoice] = useState(false);
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState<string | null>(null);
-  const [typing, setTyping] = useState(false);
 
   const scroll = useRef<ScrollViewInstance>(null);
   // 메시지 수나 입력 중 표시가 바뀌면 다음 레이아웃 뒤에 맨 아래로 (웹 scrollIntoView)
@@ -76,27 +73,16 @@ export function ParentsPage() {
     return () => list.forEach(clearTimeout);
   }, []);
 
+  /** 음성으로 물었으면 받은 답을 읽어 준다 */
+  const speak = (answer: { id: number } | undefined) => {
+    if (answer && voice) setSpeaking(`m${answer.id}`);
+  };
   const send = (q: string) => {
-    if (!q.trim()) return;
-    pushChat({ id: newId('u'), from: 'me', text: q });
+    if (!q.trim() || typing) return;
     setText('');
-    answer(q);
+    ai.ask(q).then(speak);
   };
-  const answer = (q: string) => {
-    setTyping(true);
-    const t = setTimeout(() => {
-      const id = newId('a');
-      if (useStore.getState().demoState === 'error') {
-        pushChat({ id, from: 'ai', text: '', failed: q });
-        setTyping(false);
-        return;
-      }
-      pushChat({ id, from: 'ai', ...reply(q, persona) });
-      setTyping(false);
-      if (voice) setSpeaking(id);
-    }, 900);
-    timers.current.push(t);
-  };
+  const canSend = !!text.trim() && !typing;
 
   const momOff = cloneOff.includes('mom');
 
@@ -173,7 +159,22 @@ export function ParentsPage() {
               </Text>
             </Rise>
           )}
-          {chat.length === 0 && (
+          {ai.isLoading && <Skeleton variant="list" />}
+          {ai.loadError && (
+            <Note>
+              <Text variant="sub" tone="text2">
+                지난 대화를 불러오지 못했어요.{' '}
+                <Text
+                  variant="sub"
+                  weight="semibold"
+                  accessibilityRole="button"
+                  onPress={() => ai.refetch()}>
+                  다시 불러오기
+                </Text>
+              </Text>
+            </Note>
+          )}
+          {chat.length === 0 && !ai.isLoading && !ai.loadError && (
             <Rise className="items-center rounded-card bg-card p-6">
               <Illust name="bubble" size={96} glow />
               <Text variant="head" className="mt-3 text-center">
@@ -188,15 +189,16 @@ export function ParentsPage() {
           )}
           {chat.map((m) => (
             <ChatMessage
-              key={m.id}
+              key={m.key}
               m={m}
-              speaking={speaking === m.id}
+              speaking={speaking === m.key}
               onStopSpeaking={() => setSpeaking(null)}
-              onReport={() => setReport(m.id)}
+              onReport={() => setReport(m.key)}
               onRetry={() => {
-                removeChat(m.id);
-                setDemoState('normal');
-                answer(m.failed!);
+                if (m.kind === 'failed') ai.retry(m.pendingKey)?.then(speak);
+              }}
+              onDiscard={() => {
+                if (m.kind === 'failed') ai.discard(m.pendingKey);
               }}
             />
           ))}
@@ -225,6 +227,8 @@ export function ParentsPage() {
                   key={q}
                   accessibilityRole="button"
                   onPress={() => send(q)}
+                  disabled={typing}
+                  accessibilityState={{ disabled: typing }}
                   scaleTo={0.93}
                   // ds-ok: 외곽선 칩 (웹 inset 1px hairline)
                   className="h-8 shrink-0 justify-center rounded-chip border border-hairline px-3.5">
@@ -316,6 +320,7 @@ export function ParentsPage() {
                 returnKeyType="send"
                 submitBehavior="submit"
                 onSubmitEditing={() => send(text)}
+                maxLength={1000}
                 accessibilityLabel="생활 질문"
                 onFocus={() => {
                   typingFocus.current = true;
@@ -334,17 +339,17 @@ export function ParentsPage() {
                 accessibilityRole="button"
                 accessibilityLabel="보내기"
                 scaleTo={0.88}
-                accessibilityState={{ disabled: !text.trim() }}
-                disabled={!text.trim()}
+                accessibilityState={{ disabled: !canSend }}
+                disabled={!canSend}
                 onPress={() => send(text)}
                 className={cn(
                   'size-11 shrink-0 items-center justify-center rounded-cta',
-                  text.trim() ? 'bg-accent active:bg-accent-press' : 'bg-muted',
+                  canSend ? 'bg-accent active:bg-accent-press' : 'bg-muted',
                 )}>
                 <Icon
                   name="arrowUp"
                   size={20}
-                  className={text.trim() ? 'text-on-accent' : 'text-text-off'}
+                  className={canSend ? 'text-on-accent' : 'text-text-off'}
                 />
               </PressableScale>
             </View>
@@ -358,7 +363,8 @@ export function ParentsPage() {
           <Pressable
             accessibilityRole="button"
             onPress={() => {
-              newChat();
+              ai.reset();
+              setSpeaking(null);
               setHistory(false);
               showToast('새 대화를 시작했어요');
             }}
@@ -399,16 +405,6 @@ export function ParentsPage() {
         <Text variant="meta" tone="text3" className="mt-3">
           대화는 90일 동안 보관돼요. 음성은 글로 바꾼 뒤 바로 지워요.
         </Text>
-        <Cta
-          tone="danger"
-          className="mt-4"
-          onPress={() => {
-            newChat();
-            setHistory(false);
-            showToast('대화 기록을 모두 지웠어요');
-          }}>
-          대화 기록 모두 지우기
-        </Cta>
       </Sheet>
 
       <ReportSheet
