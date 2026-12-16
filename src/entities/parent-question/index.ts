@@ -1,4 +1,4 @@
-export { type ParentQuestion } from './api/parent-question';
+export { type AskParentBody, type ParentQuestion } from './api/parent-question';
 export {
   useAnswerQuestion,
   useAskParent,
