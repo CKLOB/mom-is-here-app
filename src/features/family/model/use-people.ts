@@ -60,6 +60,7 @@ export function useParents() {
     return (q.data ?? [])
       .filter((c) => c.relationType === 'PARENT' && c.parentMemberId === c.counterpartMemberId)
       .map((c) => ({
+        connectionId: c.id,
         memberId: c.counterpartMemberId,
         name: byId.get(String(c.id))?.name ?? '부모님',
       }));
