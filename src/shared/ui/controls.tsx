@@ -44,6 +44,9 @@ type CtaProps = {
 
 /** 전체 폭 버튼 */
 export function Cta({ children, icon, onPress, disabled, tone = 'accent', className }: CtaProps) {
+  // flex-1은 바깥 틀(wrapStyle)이 맡는다. 안쪽 Pressable에 넘기면 flex-basis 0이 h-[52px]를 눌러 높이가 0이 된다
+  const grow = /(^|\s)flex-1(?=\s|$)/.test(className ?? '');
+  const face = className?.replace(/(^|\s)flex-1(?=\s|$)/g, '').trim();
   return (
     <PressableScale
       accessibilityRole="button"
@@ -52,12 +55,14 @@ export function Cta({ children, icon, onPress, disabled, tone = 'accent', classN
       disabled={disabled}
       scaleTo={0.97}
       // 전체 폭 버튼: 가운데 정렬 부모 안에서도 폭을 다 쓰고, flex-1이면 행 안에서 늘어난다
-      wrapStyle={/flex-1/.test(className ?? '') ? { flex: 1 } : { alignSelf: 'stretch' }}
+      wrapStyle={grow ? { flex: 1, minWidth: 0 } : { alignSelf: 'stretch' }}
       className={cn(
-        'h-[52px] w-full flex-row items-center justify-center gap-1.5 rounded-cta',
+        'h-[52px] flex-row items-center justify-center gap-1.5 rounded-cta',
+        // grow면 w-full(퍼센트 폭)을 빼고 세로 틀의 기본 stretch로 바깥 틀 폭을 채운다
+        !grow && 'w-full',
         CTA_BG[tone],
         disabled && 'opacity-35',
-        className,
+        face,
       )}>
       {icon && <Icon name={icon} size={20} className={CTA_ICON[tone]} />}
       <Text weight="semibold" tone={CTA_LABEL[tone]} numberOfLines={1}>
