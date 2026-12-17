@@ -197,6 +197,16 @@ export function KnowhowPage() {
             </TileGrid>
           ))}
 
+        {tab === 'recipe' && (
+          <View className="mb-3">
+            <Banner
+              icon="sparkleFill"
+              title="가진 재료로 요리 추천받기"
+              sub="가족 레시피를 먼저, 없으면 AI가 제안해요"
+              onPress={() => router.push('/knowhow/recommend')}
+            />
+          </View>
+        )}
         {tab === 'recipe' &&
           (rl.length === 0 ? (
             <Empty />
