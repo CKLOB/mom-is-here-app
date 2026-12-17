@@ -29,3 +29,7 @@ export const confirmOwnedItem = (name: string) =>
 /** 레시피에서 부족한 재료를 한 번에 담는다 */
 export const addFromRecipe = (body: { recipeName: string; ingredients: string[] }) =>
   request<ShoppingItem[]>('/v1/shopping/items/from-recipe', { method: 'POST', body });
+
+export type OwnedItem = { id: number; name: string; confirmedAt: string };
+
+export const fetchOwnedItems = () => request<OwnedItem[]>('/v1/shopping/owned-items');
