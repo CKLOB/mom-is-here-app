@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { guides, MainHeader, recipes, StateGate, useStore, type Guide } from '@/entities/demo';
+import { MainHeader, StateGate, useStore } from '@/entities/demo';
+import { KNOWLEDGE_LABEL, useKnowledgeDocs, type KnowledgeCategory } from '@/entities/knowledge';
 import { useReportTip, useTipSave } from '@/entities/tip';
 import { useFamilyRecipeList, useTipFeed } from '@/features/knowledge';
 import { cn } from '@/shared/lib/cn';
@@ -11,6 +12,7 @@ import { useTheme } from '@/shared/lib/theme';
 import {
   Banner,
   Chips,
+  ErrorState,
   Icon,
   Illust,
   MiniBtn,
@@ -23,25 +25,20 @@ import {
   type IllustName,
 } from '@/shared/ui';
 
-const CAT_ART: Record<Guide['category'], IllustName> = {
-  요리: 'pot',
-  세탁: 'shirt',
-  청소: 'spray',
-  주거: 'house',
-  장보기: 'basket',
+const CAT_ART: Record<KnowledgeCategory, IllustName> = {
+  COOKING: 'pot',
+  LAUNDRY: 'shirt',
+  CLEANING: 'spray',
+  HOUSING: 'house',
+  GROCERY: 'basket',
 };
 const CATS = [
   ['all', '전체'],
-  ['요리', '요리'],
-  ['세탁', '세탁'],
-  ['청소', '청소'],
-  ['주거', '주거'],
-  ['장보기', '장보기'],
-] as const;
-const RCATS = [
-  ['all', '전체'],
-  ['family', '가족 레시피'],
-  ['common', '공통 레시피'],
+  ['COOKING', '요리'],
+  ['LAUNDRY', '세탁'],
+  ['CLEANING', '청소'],
+  ['HOUSING', '주거'],
+  ['GROCERY', '장보기'],
 ] as const;
 const TABS = [
   ['guide', '생활 가이드'],
@@ -54,10 +51,8 @@ export function KnowhowPage() {
   const params = useLocalSearchParams<{ tab?: string; mine?: string }>();
   const tab: Tab = params.tab === 'recipe' || params.tab === 'tips' ? params.tab : 'guide';
   const [cat, setCat] = useState<(typeof CATS)[number][0]>('all');
-  const [rcat, setRcat] = useState<(typeof RCATS)[number][0]>('all');
   const [tcat, setTcat] = useState<'all' | 'saved' | 'mine'>(() => (params.mine ? 'mine' : 'all'));
   const [searching, setSearching] = useState(false);
-  const [savedG, setSavedG] = useState<string[]>([]);
   const [q, setQ] = useState('');
   const showToast = useStore((s) => s.showToast);
   // 글자를 칠 때마다 서버에 묻지 않도록 멈춘 뒤에 검색한다
@@ -74,10 +69,9 @@ export function KnowhowPage() {
   const myTips = useStore((s) => s.myTips);
   const { type, font, colors } = useTheme();
 
-  const gl = guides.filter((g) => (cat === 'all' || g.category === cat) && g.title.includes(q));
-  const rl = [...familyRecipes, ...recipes].filter(
-    (r) => (rcat === 'all' || r.source.type === rcat) && r.title.includes(q),
-  );
+  const guideDocs = useKnowledgeDocs(cat === 'all' ? undefined : cat, keyword);
+  const gl = guideDocs.data ?? [];
+  const rl = familyRecipes.filter((r) => r.title.includes(q));
   const tl = feed.tips;
   const ml = myTips.filter((t) => (t.title + t.body).includes(q));
 
@@ -123,7 +117,6 @@ export function KnowhowPage() {
         onChange={(k) => router.setParams({ tab: k === 'guide' ? undefined : k })}
       />
       {tab === 'guide' && <Chips items={CATS} value={cat} onChange={setCat} />}
-      {tab === 'recipe' && <Chips items={RCATS} value={rcat} onChange={setRcat} />}
       {tab === 'tips' && (
         <Chips
           items={[
@@ -142,29 +135,24 @@ export function KnowhowPage() {
     <Screen header={header}>
       <StateGate skeleton="tiles" className="">
         {tab === 'guide' &&
-          (gl.length === 0 ? (
+          (guideDocs.isPending ? (
+            <Skeleton variant="tiles" />
+          ) : guideDocs.isError ? (
+            <ErrorState onRetry={() => guideDocs.refetch()} />
+          ) : gl.length === 0 ? (
             <Empty />
           ) : (
             <TileGrid>
-              {gl.map((g) => {
-                const on = savedG.includes(g.id);
-                return (
-                  <Tile
-                    key={g.id}
-                    art={<Illust name={CAT_ART[g.category]} size={80} />}
-                    label={`${g.category} · ${g.minutes}분`}
-                    title={g.title}
-                    date={g.source.label}
-                    onPress={() => router.push(`/knowhow/guide/${g.id}`)}
-                    moreIcon={on ? 'bookmarkFill' : 'bookmark'}
-                    moreLabel={on ? '저장 취소' : '저장'}
-                    onMore={() => {
-                      setSavedG(on ? savedG.filter((x) => x !== g.id) : [...savedG, g.id]);
-                      showToast(on ? '저장을 취소했어요' : '저장했어요');
-                    }}
-                  />
-                );
-              })}
+              {gl.map((g) => (
+                <Tile
+                  key={g.id}
+                  art={<Illust name={CAT_ART[g.category]} size={80} />}
+                  label={KNOWLEDGE_LABEL[g.category]}
+                  title={g.title}
+                  date={g.sourceName}
+                  onPress={() => router.push(`/knowhow/guide/${g.id}`)}
+                />
+              ))}
             </TileGrid>
           ))}
 
@@ -179,7 +167,7 @@ export function KnowhowPage() {
                   <Tile
                     key={r.id}
                     art={<Illust name="pot" size={80} />}
-                    label={r.source.type === 'family' ? `From. ${r.by}` : '공통 레시피'}
+                    label={`From. ${r.by}`}
                     title={r.title}
                     date={`${r.minutes ? `${r.minutes}분 · ` : ''}살 것 ${need}개`}
                     onPress={() => router.push(`/knowhow/recipe/${r.id}`)}
