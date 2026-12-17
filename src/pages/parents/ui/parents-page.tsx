@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { parentName, useClones } from '@/entities/clone';
 import { useAiChat } from '@/entities/ai-chat';
 import { MainHeader, pastChats, quickAsks, useStore } from '@/entities/demo';
 import { usePermission } from '@/features/permission';
@@ -30,7 +31,7 @@ import { WaveBar } from './wave-bar';
 
 const PERSONAS = [
   ['basic', '기본 엄빠 AI'],
-  ['mom', '엄마 클론'],
+  ['mom', '부모 클론'],
 ] as const;
 type Persona = (typeof PERSONAS)[number][0];
 
@@ -41,7 +42,9 @@ export function ParentsPage() {
   const toggleConsent = useStore((s) => s.toggleConsent);
   const showToast = useStore((s) => s.showToast);
   const setFeedback = useStore((s) => s.setFeedback);
-  const cloneOff = useStore((s) => s.cloneOff);
+  const clones = useClones();
+  // 승인까지 끝나 켜진 클론. 없으면 기본 엄빠 AI로 답한다
+  const activeClone = clones.data?.find((c) => c.status === 'ACTIVE');
 
   const [history, setHistory] = useState(false);
   const [report, setReport] = useState<string | null>(null);
@@ -49,8 +52,7 @@ export function ParentsPage() {
   const mic = usePermission('mic');
   const openVoice = () => mic.request(() => setVoice(true));
   const [persona, setPersona] = useState<Persona>('basic');
-  // 클론 목록 API를 아직 붙이지 않아 cloneId 없이 보낸다 (서버는 기본 AI로 답한다)
-  const ai = useAiChat();
+  const ai = useAiChat({ cloneId: persona === 'mom' ? activeClone?.id : undefined });
   const chat = toChatViews(ai.messages, ai.pending);
   const typing = ai.sending;
   const [text, setText] = useState('');
@@ -84,7 +86,12 @@ export function ParentsPage() {
   };
   const canSend = !!text.trim() && !typing;
 
-  const momOff = cloneOff.includes('mom');
+  const momOff = !activeClone;
+  const personas = PERSONAS.map(([k, l]) =>
+    k === 'mom' && activeClone
+      ? ([k, `${parentName(activeClone.parentLabel)} 클론`] as const)
+      : ([k, l] as const),
+  );
 
   return (
     <View className="flex-1 bg-page" style={{ paddingTop: insets.top }}>
@@ -110,7 +117,7 @@ export function ParentsPage() {
           </>
         }
       />
-      <TopTabs items={PERSONAS} value={persona} onChange={setPersona} />
+      <TopTabs items={personas} value={persona} onChange={setPersona} />
 
       {/* 키보드가 올라오는 만큼 대화와 입력칸을 같은 프레임에 올린다 (하단 탭 높이는 KeyboardAvoid가 뺀다) */}
       <KeyboardAvoid>
@@ -132,7 +139,7 @@ export function ParentsPage() {
           {persona === 'mom' && momOff && (
             <Rise className="flex-row items-center gap-3 rounded-card bg-card px-5 py-4">
               <Text variant="sub" tone="text2" className="flex-1">
-                엄마 클론이 꺼져 있어서{' '}
+                켜진 부모 클론이 아직 없어서{' '}
                 <Text variant="sub" weight="semibold">
                   기본 엄빠 AI
                 </Text>
@@ -151,11 +158,13 @@ export function ParentsPage() {
           {persona === 'mom' && !momOff && (
             <Rise className="rounded-card bg-card px-5 py-4">
               <Text variant="sub" tone="text2">
-                엄마가 직접 검토하고 승인한 말투와 노하우로 답하는{' '}
+                {activeClone ? parentName(activeClone.parentLabel) : '부모님'}가 직접 검토하고
+                승인한 말투와 노하우로 답하는{' '}
                 <Text variant="sub" weight="semibold">
                   AI
                 </Text>
-                예요. 엄마가 실제로 한 말은 아니에요.
+                예요. {activeClone ? parentName(activeClone.parentLabel) : '부모님'}가 실제로 한
+                말은 아니에요.
               </Text>
             </Rise>
           )}
