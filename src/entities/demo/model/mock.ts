@@ -2,12 +2,6 @@
 
 export const TODAY_LABEL = '12월 4일 금요일';
 
-export const user = {
-  name: '한국',
-  since: '독립 8개월차',
-  region: '서울 마포구',
-};
-
 export type StyleId = 'gentle' | 'careful' | 'cheerful' | 'practical';
 
 export const styles: { id: StyleId; name: string; desc: string; sample: string }[] = [
@@ -72,12 +66,6 @@ export const events: CalEvent[] = [
 
 export type Basis = 'observed' | 'estimated';
 
-export const pantryCheck = [
-  { id: 'k1', name: '김치', note: '김치찌개에 필요해요' },
-  { id: 'k2', name: '고춧가루', note: '김치찌개에 필요해요' },
-  { id: 'k3', name: '참기름', note: '지난달 구매 · 남았을까요?' },
-];
-
 /** checked: 출처 내용을 마지막으로 확인한 날짜 (서버 KnowledgeResDto.lastVerifiedAt) */
 export type Source = { type: 'common' | 'family' | 'community'; label: string; checked?: string };
 
@@ -135,33 +123,6 @@ export const quickAsks = [
   '이불 빨래 주기',
   '무생채 물 안 생기게',
   '열 나고 어지러워',
-];
-
-export const pastChats = [
-  {
-    id: 'h1',
-    title: '김치찌개 재료 · 장보기',
-    last: '돼지고기 앞다리살 300g, 두부 반 모…',
-    when: '오늘',
-  },
-  {
-    id: 'h2',
-    title: '패딩 세탁기에 돌려도 돼?',
-    last: '울 코스에 중성세제, 지퍼는 다 잠가',
-    when: '11월 28일',
-  },
-  {
-    id: 'h3',
-    title: '이사 첫 주 체크리스트',
-    last: '전입신고는 14일 안에 해야 해',
-    when: '11월 20일',
-  },
-  {
-    id: 'h4',
-    title: '곰팡이 제거 방법',
-    last: '락스는 꼭 환기하면서 물에 희석해서',
-    when: '11월 12일',
-  },
 ];
 
 export const cloneSteps = [
