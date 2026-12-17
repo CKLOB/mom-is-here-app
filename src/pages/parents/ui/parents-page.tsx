@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { parentName, useClones } from '@/entities/clone';
 import { useAiChat } from '@/entities/ai-chat';
-import { MainHeader, pastChats, quickAsks, useStore } from '@/entities/demo';
+import { MainHeader, quickAsks, useStore } from '@/entities/demo';
 import { usePermission } from '@/features/permission';
 import { cn } from '@/shared/lib/cn';
 import { useTheme } from '@/shared/lib/theme';
@@ -384,35 +384,9 @@ export function ParentsPage() {
             </Text>
           </Pressable>
         </View>
-        <View className="-mx-1 mt-4">
-          {pastChats.map((c) => (
-            <Pressable
-              key={c.id}
-              accessibilityRole="button"
-              onPress={() => {
-                setHistory(false);
-                showToast(`'${c.title}' 대화를 열어요`);
-              }}
-              className="flex-row items-start gap-3 rounded-inset px-1 py-3 active:bg-inset">
-              <IconDot name="bubble" size={36} />
-              <View className="min-w-0 flex-1">
-                <View className="flex-row justify-between gap-2">
-                  <Text weight="medium" numberOfLines={1} className="shrink">
-                    {c.title}
-                  </Text>
-                  <Text variant="meta" tone="text3" className="shrink-0">
-                    {c.when}
-                  </Text>
-                </View>
-                <Text variant="sub" tone="text3" numberOfLines={1}>
-                  {c.last}
-                </Text>
-              </View>
-            </Pressable>
-          ))}
-        </View>
         <Text variant="meta" tone="text3" className="mt-3">
-          대화는 90일 동안 보관돼요. 음성은 글로 바꾼 뒤 바로 지워요.
+          이전 대화 목록은 아직 준비 중이에요. 대화는 90일 동안 보관돼요. 음성은 글로 바꾼 뒤 바로
+          지워요.
         </Text>
       </Sheet>
 
