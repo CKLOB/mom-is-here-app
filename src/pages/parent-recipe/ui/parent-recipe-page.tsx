@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { user, useStore } from '@/entities/demo';
+import { useStore } from '@/entities/demo';
 import { useFamilyRecipeActions } from '@/entities/family-recipe';
 import { AppBar, BottomCTA, Cta, Field, MiniBtn, Screen, Text, TextArea } from '@/shared/ui';
 
@@ -38,7 +38,7 @@ export function ParentRecipePage() {
       },
       {
         onSuccess: () => {
-          showToast(`${user.name}이 레시피에 올렸어요`);
+          showToast(`자녀의 레시피에 올렸어요`);
           router.replace('/parent');
         },
         onError: () => showToast('레시피를 보내지 못했어요. 다시 시도해 주세요'),
@@ -52,7 +52,7 @@ export function ParentRecipePage() {
         footer={
           <BottomCTA>
             <Cta disabled={!valid || create.isPending} onPress={save}>
-              {`${user.name}이에게 레시피 보내기`}
+              {`자녀에게 레시피 보내기`}
             </Cta>
           </BottomCTA>
         }
@@ -123,12 +123,12 @@ export function ParentRecipePage() {
             placeholder={'멸치 육수를 먼저 내\n된장 풀고 감자 넣어 10분'}
           />
           <Text variant="meta" tone="text3" className="mb-2 mt-4">
-            {user.name}이에게 한마디 (선택)
+            자녀에게 한마디 (선택)
           </Text>
           <TextArea value={memo} onChangeText={setMemo} placeholder="불은 약하게. 급하면 다 탄다" />
         </View>
         <Text variant="meta" tone="text3" className="px-1">
-          {user.name}이에게만 보여요. 다른 사람에게 공개되지 않아요.
+          자녀에게만 보여요. 다른 사람에게 공개되지 않아요.
         </Text>
       </Screen>
     </>

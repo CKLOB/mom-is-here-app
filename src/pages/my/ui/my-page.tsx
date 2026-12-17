@@ -3,7 +3,7 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
-import { permInfo, styles, terms, useStore, user, type PermKey } from '@/entities/demo';
+import { permInfo, styles, terms, useStore, type PermKey } from '@/entities/demo';
 import { dailyLimit, useNotificationSetting } from '@/entities/notification';
 import { deleteAccount, signOut } from '@/features/auth';
 import { usePermission } from '@/features/permission';
@@ -112,11 +112,11 @@ export function MyPage() {
         </View>
       }>
       <View className="flex-row items-center gap-4 rounded-card bg-card p-5">
-        <Avatar name={user.name} size={52} />
+        <Avatar name="나" size={52} />
         <View>
-          <Text variant="head">{user.name}</Text>
+          <Text variant="head">내 계정</Text>
           <Text variant="sub" tone="text3">
-            {user.since} · {s.region}
+            {s.region}
           </Text>
         </View>
       </View>

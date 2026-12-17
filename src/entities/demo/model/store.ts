@@ -5,7 +5,6 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { SocialProvider } from '@/shared/ui';
 import {
   myTips as seedMyTips,
-  user,
   voiceLogs as seedVoiceLogs,
   type MyTip,
   type Perm,
@@ -99,7 +98,7 @@ const seed = () => ({
   theme: 'system' as Theme,
   fontScale: 'md' as FontScale,
   feedback: {} as Record<string, 'up' | 'down'>,
-  region: user.region,
+  region: '서울 마포구',
   myTips: seedMyTips,
   myGuideIds: [] as number[],
   voiceLogs: seedVoiceLogs,

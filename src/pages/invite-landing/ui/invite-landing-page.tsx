@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useInviteActions } from '@/entities/connection';
-import { user, useStore } from '@/entities/demo';
+import { useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
 import {
   BottomCTA,
@@ -51,7 +51,7 @@ export function InviteLandingPage() {
             sub={
               code
                 ? '다시 연결하려면 초대한 사람에게 새 링크를 요청해 주세요.'
-                : `${user.name}님에게는 '아직 수락하지 않음'으로만 보여요. 링크는 7일 동안 다시 열 수 있어요.`
+                : "자녀에게는 '아직 수락하지 않음'으로만 보여요. 링크는 7일 동안 다시 열 수 있어요."
             }>
             {!code && (
               <Cta tone="fill" onPress={() => setDeclined(false)}>
@@ -64,8 +64,8 @@ export function InviteLandingPage() {
     );
 
   const perks: [IconName, string, string][] = [
-    ['send', '질문에 답장하기', `${user.name}이가 보낸 생활 질문에 글이나 말로 답해요`],
-    ['image', '소식 보기', `${user.name}이가 ${name}에게 공유한 글만 보여요`],
+    ['send', '질문에 답장하기', '자녀가 보낸 생활 질문에 글이나 말로 답해요'],
+    ['image', '소식 보기', `자녀가 ${name}에게 공유한 글만 보여요`],
     ['sparkle', 'AI 인터뷰 (선택)', `${name}의 노하우와 말투를 남겨요. 승인한 것만 쓰여요`],
   ];
 
@@ -93,13 +93,13 @@ export function InviteLandingPage() {
           <Illust name="heart" size={104} glow />
         </View>
         <Text variant="meta" tone="text3" className="mt-2">
-          {user.name}님이 보낸 초대 · 7일 뒤 만료
+          자녀가 보낸 초대 · 7일 뒤 만료
         </Text>
         <Text variant="title" accessibilityRole="header" className="mt-2">
-          {`${user.name}이가 ${name}를\n초대했어요`}
+          {`자녀가 ${name}를\n초대했어요`}
         </Text>
         <Text tone="text2" className="mt-2">
-          혼자 사는 {user.name}이가 모르는 걸 {name}에게 직접 물어보고, 답장은 가족 노하우로 남겨요.
+          혼자 사는 자녀가 모르는 걸 {name}에게 직접 물어보고, 답장은 가족 노하우로 남겨요.
         </Text>
       </View>
 
@@ -126,7 +126,7 @@ export function InviteLandingPage() {
         ))}
       </ListCard>
       <Text variant="meta" tone="text3" className="mt-2 px-1">
-        보이지 않는 것 · {user.name}이의 할 일, 일정, 위치, AI와 나눈 대화
+        보이지 않는 것 · 자녀의 할 일, 일정, 위치, AI와 나눈 대화
       </Text>
 
       <View className="mt-6 rounded-card bg-card py-1">

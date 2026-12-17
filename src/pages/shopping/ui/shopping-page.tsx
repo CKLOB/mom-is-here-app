@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Linking, Pressable, TextInput, View } from 'react-native';
 
-import { pantryCheck, useStore } from '@/entities/demo';
+import { useStore } from '@/entities/demo';
 import { useShoppingActions, useShoppingItems } from '@/entities/shopping';
 import { cn } from '@/shared/lib/cn';
 import { isTempId } from '@/shared/lib/temp-id';
@@ -57,11 +57,10 @@ function DetailHead({
 export function ShoppingPage() {
   const showToast = useStore((s) => s.showToast);
   const list = useShoppingItems();
-  const { add, remove, check, owned } = useShoppingActions();
+  const { add, remove, check } = useShoppingActions();
   const shopping = list.data ?? [];
   const { type, font, colors } = useTheme();
   const [name, setName] = useState('');
-  const [pantry, setPantry] = useState<Record<string, 'have' | 'need'>>({});
   const left = shopping.filter((i) => !i.checked).length;
   const onError = () => showToast('잠깐 문제가 생겼어요. 다시 시도해 주세요');
   const addShop = (n: string) => add.mutate({ name: n }, { onError });
@@ -124,44 +123,6 @@ export function ShoppingPage() {
                 <Icon name="plus" size={20} className="text-text-1" />
               </Pressable>
             </View>
-
-            <SectionTitle>집에 있는지 알려줘</SectionTitle>
-            <ListCard>
-              {pantryCheck.map((p, i) => (
-                <View
-                  key={p.id}
-                  className={cn('flex-row items-center gap-2 px-5 py-3.5', i > 0 && DIVIDER)}>
-                  <View className="min-w-0 flex-1">
-                    <Text weight="medium">{p.name}</Text>
-                    <Text variant="meta" tone="text3">
-                      {p.note}
-                    </Text>
-                  </View>
-                  {(['have', 'need'] as const).map((v) => {
-                    const on = pantry[p.id] === v;
-                    return (
-                      <Pressable
-                        key={v}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: on }}
-                        onPress={() => {
-                          setPantry({ ...pantry, [p.id]: v });
-                          if (v === 'need') addShop(p.name);
-                          else owned.mutate(p.name, { onError });
-                        }}
-                        className={cn(
-                          'h-8 items-center justify-center rounded-chip px-3',
-                          on ? 'bg-chip-on' : 'border border-hairline', // ds-ok: 선택 칩 외곽선
-                        )}>
-                        <Text variant="sub" weight="medium" tone={on ? 'onAccent' : 'text2'}>
-                          {v === 'have' ? '있어' : '사야 해'}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              ))}
-            </ListCard>
 
             {(
               [
