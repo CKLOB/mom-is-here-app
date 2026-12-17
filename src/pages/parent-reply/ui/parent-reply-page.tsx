@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { useStore } from '@/entities/demo';
 import { useAnswerQuestion } from '@/entities/parent-question';
 import { useReceivedLetters } from '@/features/family';
+import { withGa } from '@/shared/lib/josa';
 import {
   AppBar,
   BottomCTA,
@@ -71,7 +72,7 @@ export function ParentReplyPage() {
         <StepCard
           art="letter"
           title="답장을 보냈어요"
-          sub={`자녀가 읽으면 알려드릴게요${toFamily ? '\n가족 노하우에도 저장했어요' : ''}`}
+          sub={`${withGa(q.from ?? '자녀')} 읽으면 알려드릴게요${toFamily ? '\n가족 노하우에도 저장했어요' : ''}`}
         />
       </Screen>
     );
@@ -93,13 +94,13 @@ export function ParentReplyPage() {
                   },
                 )
               }>
-              {answer.isPending ? '보내는 중…' : `자녀에게 답장 보내기`}
+              {answer.isPending ? '보내는 중…' : `${q.from ?? '자녀'}에게 답장 보내기`}
             </Cta>
           </BottomCTA>
         }>
         <View className="rounded-card bg-card p-5">
           <Text variant="meta" tone="text3">
-            {q.asked} · 자녀가 물어봤어요
+            {q.asked} · {withGa(q.from ?? '자녀')} 물어봤어요
           </Text>
           <Text variant="title" className="mt-2">
             {q.text}

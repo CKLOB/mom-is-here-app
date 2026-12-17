@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useConnections, type Connection, type RelationType } from '@/entities/connection';
 import type { Person } from '@/entities/demo';
 
-// 서버에 멤버 이름이 없어서 관계 이름으로 부른다 (멤버 프로필 API가 생기면 바꾼다)
+// 표시 이름이 없을 때(연결이 끊겼거나 값이 비면) 관계 이름으로 부른다
 const NAME: Record<RelationType, string> = {
   PARENT: '부모님',
   SIBLING: '형제자매',
@@ -24,8 +24,9 @@ function toPeople(list: Connection[]): (Person & { memberId: number })[] {
   for (const c of list) total[c.relationType] = (total[c.relationType] ?? 0) + 1;
   return list.map((c) => {
     const n = (seen[c.relationType] = (seen[c.relationType] ?? 0) + 1);
-    const name =
+    const fallback =
       (total[c.relationType] ?? 0) > 1 ? `${NAME[c.relationType]} ${n}` : NAME[c.relationType];
+    const name = c.displayName?.trim() || fallback;
     return {
       id: String(c.id),
       memberId: c.counterpartMemberId,

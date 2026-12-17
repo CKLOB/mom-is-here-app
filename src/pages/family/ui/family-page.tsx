@@ -208,9 +208,11 @@ function Feed() {
     ...(sent.data ?? []).map((p) => ({ ...p, mine: true })),
     ...(received.data ?? []).map((p) => ({ ...p, mine: false })),
   ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  // 작성자 이름은 서버에 없어서 연결 관계 이름으로 대신한다
   const authorOf = (p: FeedPost) =>
-    p.mine ? '나' : (people.find((x) => x.memberId === p.authorMemberId)?.name ?? '가족');
+    p.mine
+      ? '나'
+      : p.displayName?.trim() ||
+        (people.find((x) => x.memberId === p.authorMemberId)?.name ?? '가족');
 
   let list;
   if (sent.isPending || received.isPending) list = <Skeleton variant="list" />;

@@ -4,6 +4,8 @@ export type ParentQuestion = {
   id: number;
   askerMemberId: number;
   parentMemberId: number;
+  /** 질문 상대(보낸 질문은 부모, 받은 질문은 질문한 사람)의 표시 이름. 연결이 끊기면 없다 */
+  displayName?: string | null;
   question: string;
   aiAnswer?: string | null;
   parentAnswer?: string | null;

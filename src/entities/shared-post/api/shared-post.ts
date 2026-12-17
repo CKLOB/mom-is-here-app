@@ -5,6 +5,8 @@ import { apiUrl, request } from '@/shared/api';
 export type SharedPost = {
   id: number;
   authorMemberId: number;
+  /** 작성자 표시 이름. 연결이 끊기면 없다 */
+  displayName?: string | null;
   caption: string;
   hasImage: boolean;
   targetMemberIds: number[];
