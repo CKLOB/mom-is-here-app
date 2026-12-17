@@ -3,13 +3,15 @@ import { Pressable, View } from 'react-native';
 
 import { user, useStore } from '@/entities/demo';
 import { useFamilyRecipeActions } from '@/entities/family-recipe';
-import { useReceivedLetters } from '@/features/family';
+import { useReceivedPosts } from '@/entities/shared-post';
+import { PostPhoto, ago, useReceivedLetters, usePeople } from '@/features/family';
 import { useFamilyRecipeList } from '@/features/knowledge';
 import { cn } from '@/shared/lib/cn';
 import {
   Avatar,
   Banner,
   EmptyState,
+  ErrorState,
   Hero,
   Icon,
   Illust,
@@ -17,8 +19,8 @@ import {
   MiniBtn,
   Row,
   Logo,
-  Pill,
   Screen,
+  Skeleton,
   SectionTitle,
   Text,
   Tile,
@@ -55,14 +57,15 @@ function ParentTop() {
 /** 부모 홈: 답장할 질문 → AI 인터뷰 → 자녀 소식 → 보낸 답장 */
 export function ParentHomePage() {
   const { letters: questions } = useReceivedLetters();
-  const posts = useStore((s) => s.posts);
+  const received = useReceivedPosts();
+  const { people } = usePeople();
+  const news = [...(received.data ?? [])].sort((x, y) => y.createdAt.localeCompare(x.createdAt));
   const showToast = useStore((s) => s.showToast);
   const { pending } = useFamilyRecipeList();
   const { approve, reject } = useFamilyRecipeActions();
   const fail = (e: Error) => showToast(e.message || '처리하지 못했어요');
   const waiting = questions.filter((q) => q.status === 'waiting');
   const answered = questions.filter((q) => q.status === 'answered');
-  const shared = posts.filter((p) => p.mine && /아빠|가족/.test(p.audience));
 
   return (
     <Screen header={<ParentTop />} contentClassName="gap-3 pt-1">
@@ -115,36 +118,32 @@ export function ParentHomePage() {
         onPress={() => router.push('/parent/recipe')}
       />
 
-      <SectionTitle>{user.name}이 소식</SectionTitle>
-      {shared.length ? (
-        shared.slice(0, 2).map((p) => (
-          <View key={p.id} className="rounded-card bg-card p-5">
-            <View className="flex-row items-center gap-3">
-              <Avatar name={user.name} size={36} />
-              <View>
-                <Text weight="medium">{user.name}</Text>
-                <Text variant="meta" tone="text3">
-                  {p.time}
-                </Text>
+      <SectionTitle>자녀 소식</SectionTitle>
+      {received.isPending ? (
+        <Skeleton variant="list" />
+      ) : received.isError ? (
+        <ErrorState onRetry={() => received.refetch()} />
+      ) : news.length ? (
+        news.slice(0, 2).map((p) => {
+          const author = people.find((x) => x.memberId === p.authorMemberId)?.name ?? '자녀';
+          return (
+            <View key={p.id} className="overflow-hidden rounded-card bg-card pb-5">
+              <View className="flex-row items-center gap-3 px-5 pt-5">
+                <Avatar name={author} size={36} />
+                <View>
+                  <Text weight="medium">{author}</Text>
+                  <Text variant="meta" tone="text3">
+                    {ago(p.createdAt)}
+                  </Text>
+                </View>
               </View>
+              {!!p.caption && <Text className="px-5 pt-3">{p.caption}</Text>}
+              <PostPhoto post={p} />
             </View>
-            <Text className="mt-3">{p.text}</Text>
-            {p.photo && (
-              <View className="mt-4 h-40 items-center justify-center rounded-inset bg-inset">
-                <Illust name={p.photo.label.includes('찌개') ? 'pot' : 'heart'} size={76} />
-              </View>
-            )}
-            <View className="mt-4 flex-row gap-2">
-              {['잘했네', '맛있겠다', '사진 더 보내'].map((r) => (
-                <Pill key={r} on={false} onPress={() => showToast(`'${r}' 남겼어요`)}>
-                  {r}
-                </Pill>
-              ))}
-            </View>
-          </View>
-        ))
+          );
+        })
       ) : (
-        <EmptyState art="heart" title="아직 공유한 소식이 없어요" />
+        <EmptyState art="heart" title="아직 공유된 소식이 없어요" />
       )}
 
       {pending.length > 0 && (

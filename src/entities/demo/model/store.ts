@@ -5,13 +5,11 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { SocialProvider } from '@/shared/ui';
 import {
   myTips as seedMyTips,
-  posts as seedPosts,
   user,
   voiceLogs as seedVoiceLogs,
   type MyTip,
   type Perm,
   type PermKey,
-  type Post,
   type StyleId,
   type VoiceLog,
 } from './mock';
@@ -38,7 +36,6 @@ export type Store = {
     clone: boolean;
     share: boolean;
   };
-  posts: Post[];
   toast: string | null;
   /** 로그인한 소셜 계정 (데모: 고른 버튼) */
   loginProvider: SocialProvider | null;
@@ -94,7 +91,6 @@ const seed = () => ({
     clone: false,
     share: true,
   },
-  posts: seedPosts,
   toast: null as string | null,
   loginProvider: null as SocialProvider | null,
   pendingOnboarding: null as string | null,
@@ -131,6 +127,7 @@ const REMOVED = [
   'people',
   'chores',
   'myEvents',
+  'posts',
   'familyRecipes',
 ];
 
@@ -175,7 +172,7 @@ export const useStore = create<Store>()(
     {
       name: 'ummawatda-demo',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 9,
+      version: 10,
       partialize: ({ toast: _t, demoState: _d, ...rest }) => rest,
       // v2: 목데이터 이름 변경 — 저장된 글·대화를 새 시드로 교체(온보딩 상태는 유지)
       // v3: 기획서 18개 기능에 맞춤 — 통화·카메라 권한 제거, 가족 노하우 저장 요청 상태 추가
@@ -185,17 +182,17 @@ export const useStore = create<Store>()(
       // v7: 하루 최대 잔소리 횟수(nagMax) 제거 — 서버가 강도로 정한다
       // v8: 클론 인터뷰 진행도(interviewDone)·끄기(cloneOff) 제거 — 서버 클론 상태를 쓴다
       // v9: 서버로 옮긴 목데이터(장보기·팁·질문·가족·루틴·브리핑 상태) 제거
+      // v10: 공유 글(posts) 제거 — 서버 공유 글을 쓴다
       migrate: (old, version) => {
         const s = seed();
         const o = Object.fromEntries(
           Object.entries(old as Record<string, unknown>).filter(([k]) => !REMOVED.includes(k)),
         ) as Store;
-        const next = version < 2 ? { ...o, posts: s.posts } : o;
         const { camera: _c, ...perms } = (o.perms ?? s.perms) as Store['perms'] & {
           camera?: unknown;
         };
         return {
-          ...next,
+          ...o,
           perms,
           consents: { ...s.consents, ...(o.consents ?? {}) },
           voiceLogs: s.voiceLogs,
