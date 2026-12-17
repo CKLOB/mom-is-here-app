@@ -51,12 +51,24 @@ export function usePushRegistration() {
   const granted = useStore((s) => s.perms.push === 'granted');
   useEffect(() => {
     if (!granted || (Platform.OS !== 'android' && Platform.OS !== 'ios')) return;
+    // 푸시 네이티브 모듈이 없는 빌드에서는 expo-notifications를 불러오지 않는다
+    if (!requireOptionalNativeModule('ExpoPushTokenManager')) return;
     register().catch(warn);
     // 앱이 켜져 있는 동안 푸시 서비스가 토큰을 바꾸면 옛 토큰으로는 알림이 가지 않는다. 바뀐 토큰을 바로 다시 보낸다
     // (리스너 안에서 getDevicePushTokenAsync를 부르면 리스너가 다시 불려 무한 반복된다)
-    const sub = Notifications.addPushTokenListener(({ data }) => {
-      send(String(data)).catch(warn);
-    });
-    return () => sub.remove();
+    let sub: { remove: () => void } | undefined;
+    let cancelled = false;
+    import('expo-notifications')
+      .then((Notifications) => {
+        if (cancelled) return;
+        sub = Notifications.addPushTokenListener(({ data }) => {
+          send(String(data)).catch(warn);
+        });
+      })
+      .catch(warn);
+    return () => {
+      cancelled = true;
+      sub?.remove();
+    };
   }, [granted]);
 }
