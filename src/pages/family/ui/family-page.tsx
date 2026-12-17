@@ -5,14 +5,13 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { MainHeader, StateGate, useStore, type Question } from '@/entities/demo';
 import {
-  usePostImage,
   useReceivedPosts,
   useSentPosts,
   useSharedPostActions,
   type SharedPost,
 } from '@/entities/shared-post';
 import { InviteSheet } from '@/features/invite';
-import { usePeople, useSentLetters } from '@/features/family';
+import { PostPhoto, ago, usePeople, useSentLetters } from '@/features/family';
 import { cn } from '@/shared/lib/cn';
 import {
   Avatar,
@@ -24,7 +23,6 @@ import {
   Hero,
   Icon,
   Illust,
-  Image,
   Screen,
   Sheet,
   Skeleton,
@@ -41,17 +39,6 @@ const DATE: Record<string, string> = {
   방금: '2026.12.04',
   오늘: '2026.12.04',
 };
-
-/** 서버 시각 → 방금 · N분 전 · N시간 전 · 어제 · M월 D일 */
-function ago(iso: string) {
-  const d = new Date(iso);
-  const min = Math.floor((Date.now() - d.getTime()) / 60_000);
-  if (min < 1) return '방금';
-  if (min < 60) return `${min}분 전`;
-  if (min < 60 * 24) return `${Math.floor(min / 60)}시간 전`;
-  if (min < 60 * 48) return '어제';
-  return `${d.getMonth() + 1}월 ${d.getDate()}일`;
-}
 
 /** 보여주는 사람 이름. 연결이 끊긴 사람은 빼고 센다 */
 function audienceOf(post: SharedPost, people: ConnectedPerson[]) {
@@ -334,24 +321,6 @@ function Feed() {
           post={menu.post}
           visible={menuOpen}
           onClose={() => setMenuOpen(false)}
-        />
-      )}
-    </View>
-  );
-}
-
-/** 글 사진. 인증 헤더를 붙여 서버에서 불러온다 */
-function PostPhoto({ post }: { post: SharedPost }) {
-  const source = usePostImage(post);
-  if (!post.hasImage) return null;
-  return (
-    <View className="mx-5 mt-4 h-44 overflow-hidden rounded-inset bg-inset">
-      {source && (
-        <Image
-          source={source}
-          contentFit="cover"
-          accessibilityLabel="소식 사진"
-          className="size-full"
         />
       )}
     </View>
