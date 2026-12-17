@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { BasisTag, events, useStore } from '@/entities/demo';
+import { useCreateGuide } from '@/entities/guide';
 import {
   cycleLabel,
   dueLabel,
@@ -13,6 +14,7 @@ import {
   type Routine as RoutineItem,
   type RoutineCategory,
 } from '@/entities/routine';
+import { ApiError } from '@/shared/api';
 import { cn } from '@/shared/lib/cn';
 import { isTempId } from '@/shared/lib/temp-id';
 import {
@@ -49,6 +51,25 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
   // 지우기 확인은 같은 시트 안에서 내용만 바꾼다. 모달 두 개를 연달아 열면 iOS에서 두 번째가 뜨지 않는다
   const [confirming, setConfirming] = useState(false);
   const onError = () => s.showToast('잠깐 문제가 생겼어요. 다시 시도해 주세요');
+  const createGuide = useCreateGuide();
+  // 이 루틴에 맞는 가이드를 서버가 생활 지식에서 만든다. 관련 지식이 없으면 404
+  const askGuide = (routineId: number) =>
+    createGuide.mutate(
+      { routineId },
+      {
+        onSuccess: (g) => {
+          s.addMyGuide(g.id);
+          setAct(null);
+          router.push({ pathname: '/knowhow/my-guide/[id]', params: { id: String(g.id) } });
+        },
+        onError: (e) =>
+          s.showToast(
+            e instanceof ApiError && e.status === 404
+              ? '이 일에 맞는 생활 지식이 아직 없어요'
+              : '가이드를 만들지 못했어요. 다시 시도해 주세요',
+          ),
+      },
+    );
   const list = routines.data ?? [];
   const guessed = list.filter((c) => c.source === 'ESTIMATED').length;
   const actShown = useLast(act);
@@ -169,6 +190,13 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
                   setAct(null);
                 }}>
                 내일로 미루기
+              </Cta>
+              <Cta
+                tone="fill"
+                icon="book"
+                disabled={createGuide.isPending || isTempId(actShown.id)}
+                onPress={() => askGuide(actShown.id)}>
+                {createGuide.isPending ? '가이드 만드는 중…' : '이 일 가이드 받기'}
               </Cta>
               <Cta tone="danger" icon="trash" onPress={() => setConfirming(true)}>
                 루틴 지우기
