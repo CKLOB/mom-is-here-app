@@ -65,11 +65,9 @@ export type Store = {
   pendingOnboarding: string | null;
   readNotis: string[];
   demoState: DemoState;
-  interviewDone: number;
   theme: Theme;
   fontScale: FontScale;
   feedback: Record<string, 'up' | 'down'>;
-  cloneOff: string[];
   people: Person[];
   chores: Chore[];
   briefEdits: Record<string, { title: string; when: string }>;
@@ -152,11 +150,9 @@ const seed = () => ({
   pendingOnboarding: null as string | null,
   readNotis: [] as string[],
   demoState: 'normal' as DemoState,
-  interviewDone: 12,
   theme: 'system' as Theme,
   fontScale: 'md' as FontScale,
   feedback: {} as Record<string, 'up' | 'down'>,
-  cloneOff: [] as string[],
   people: seedPeople,
   chores: seedChores,
   briefEdits: {} as Record<string, { title: string; when: string }>,
@@ -294,7 +290,7 @@ export const useStore = create<Store>()(
     {
       name: 'ummawatda-demo',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 7,
+      version: 8,
       partialize: ({ toast: _t, demoState: _d, ...rest }) => rest,
       // v2: 목데이터 이름 변경 — 저장된 글·대화를 새 시드로 교체(온보딩 상태는 유지)
       // v3: 기획서 18개 기능에 맞춤 — 통화·카메라 권한 제거, 가족 노하우 저장 요청 상태 추가
@@ -302,14 +298,23 @@ export const useStore = create<Store>()(
       // v5: AI 채팅을 서버로 옮김 (chat 제거)
       // v6: 동의에 부모 AI 클론(clone) 추가
       // v7: 하루 최대 잔소리 횟수(nagMax) 제거 — 서버가 강도로 정한다
+      // v8: 클론 인터뷰 진행도(interviewDone)·끄기(cloneOff) 제거 — 서버 클론 상태를 쓴다
       migrate: (old, version) => {
         const s = seed();
         const {
           phone: _p,
           chat: _chat,
           nagMax: _n,
+          interviewDone: _i,
+          cloneOff: _co,
           ...o
-        } = old as Store & { phone?: unknown; chat?: unknown; nagMax?: unknown };
+        } = old as Store & {
+          phone?: unknown;
+          chat?: unknown;
+          nagMax?: unknown;
+          interviewDone?: unknown;
+          cloneOff?: unknown;
+        };
         const next = version < 2 ? { ...o, posts: s.posts } : o;
         const { camera: _c, ...perms } = (o.perms ?? s.perms) as Store['perms'] & {
           camera?: unknown;

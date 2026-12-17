@@ -672,19 +672,6 @@ export const cloneSteps = [
   { key: 'active', title: '활성화', desc: '승인된 내용만 답변에 쓰여요' },
 ];
 
-export const momProfile = {
-  advice: [
-    '밥은 거르지 마라',
-    '빨래는 모아서 하지 말고 자주',
-    '추우면 내복 입어, 멋 부리다 감기 걸린다',
-  ],
-  tone: '다정하지만 짧게 말함 · "~해" 반말 · 걱정을 질문으로 표현',
-  knowledge: ['김치찌개', '무생채', '패딩 세탁', '겨울 이불 관리'],
-  interview: { done: 20, total: 20 },
-};
-
-export const dadInterview = { done: 12, total: 20 };
-
 export type Noti = {
   id: string;
   group: '오늘' | '어제' | '이번 주';
@@ -883,14 +870,3 @@ export const permInfo: Record<
     without: '앱을 열면 알림 목록에서 볼 수 있어요',
   },
 };
-
-export const interviewQs = [
-  '자전거 체인에서 소리가 나면 어떻게 하라고 알려주고 싶으세요?',
-  '자녀가 혼자 살면서 꼭 챙겼으면 하는 게 있나요?',
-  '감기 기운이 있을 때 집에서 하는 방법이 있나요?',
-  '겨울철 집 관리에서 제일 중요한 건 뭔가요?',
-  '돈 관리는 어떻게 하라고 말해주고 싶으세요?',
-  '자주 하시는 잔소리 한 가지를 알려주세요.',
-  '고장 난 걸 고칠 때 먼저 확인하는 게 있나요?',
-  '이사 간 집에서 제일 먼저 해야 할 일은 뭘까요?',
-];

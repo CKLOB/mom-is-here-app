@@ -5,7 +5,8 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { useBriefingActions, useTodayBriefing, type BriefingItem } from '@/entities/briefing';
 import { useToday } from '@/entities/calendar';
-import { BasisTag, dadInterview, styles, useStore, type CalEvent } from '@/entities/demo';
+import { parentName, useClones } from '@/entities/clone';
+import { BasisTag, styles, useStore, type CalEvent } from '@/entities/demo';
 import { minutesUntilMidnight, useSnoozeNotifications } from '@/entities/notification';
 import { useShoppingItems } from '@/entities/shopping';
 import { usePermission } from '@/features/permission';
@@ -79,6 +80,10 @@ export function Today({ onListLayout, onScrollToList }: Props) {
     .map((e) => ({ id: String(e.id), day: 0, time: hm(e.startAt), title: e.title }))
     .sort((a, b) => a.time.localeCompare(b.time));
   const shopLeft = (shopping.data ?? []).filter((i) => !i.checked).length;
+  // 자녀가 요청한 클론 중 부모의 동의·인터뷰를 기다리는 것. 인터뷰 진행도는 부모만 볼 수 있다
+  const waitingClone = (useClones().data ?? []).find(
+    (c) => c.status === 'INVITED' || c.status === 'CONSENTED' || c.status === 'INTERVIEWING',
+  );
   const snooze = useSnoozeNotifications();
   // 서버는 알림 하나가 아니라 잔소리 전체를 정한 시각까지 멈춘다
   const pause = (minutes: number, done: string) =>
@@ -90,12 +95,18 @@ export function Today({ onListLayout, onScrollToList }: Props) {
   return (
     <>
       <View className="gap-3">
-        <Banner
-          icon="sendFill"
-          title="아빠 AI 인터뷰가 멈춰 있어요"
-          sub={`${s.interviewDone}/${dadInterview.total} 답함 · 이어하기 알림을 보내보세요`}
-          onPress={() => router.push('/family/clone')}
-        />
+        {waitingClone && (
+          <Banner
+            icon="sendFill"
+            title={
+              waitingClone.status === 'INVITED'
+                ? `${parentName(waitingClone.parentLabel)}가 아직 동의하지 않았어요`
+                : `${parentName(waitingClone.parentLabel)} AI 인터뷰가 진행 중이에요`
+            }
+            sub="클론 진행 상황 보기"
+            onPress={() => router.push('/family/clone')}
+          />
+        )}
         <Hero
           date={todayLabel()}
           title={

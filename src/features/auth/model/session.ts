@@ -1,18 +1,8 @@
 import { clearTokens, setTokens } from '@/shared/api';
+import { memberIdOf } from '@/shared/lib/member-id';
 
 import { deleteMember, loginWithOAuth, logoutFromServer } from '../api/auth';
 import { getCredential, signOutProvider, type SocialProvider } from '../lib/credentials';
-
-/** access token(JWT)의 sub = 회원 ID. 읽지 못하면 null */
-function memberIdOf(accessToken: string): string | null {
-  try {
-    const payload = accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    const sub = JSON.parse(atob(payload)).sub;
-    return sub ? String(sub) : null;
-  } catch {
-    return null;
-  }
-}
 
 /** 공급자 SDK 로그인 → server 로그인 → 토큰 저장. newMember면 약관 동의와 온보딩으로 보낸다. memberId는 가입을 중간에 나갔는지 알아보는 데 쓴다 */
 export async function signIn(

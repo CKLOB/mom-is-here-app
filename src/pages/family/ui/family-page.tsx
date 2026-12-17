@@ -1,3 +1,4 @@
+import { useClones } from '@/entities/clone';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -98,7 +99,9 @@ function Ring() {
 
 function Letters() {
   const { letters: questions, isPending, isError, refetch } = useSentLetters();
-  const interviewDone = useStore((s) => s.interviewDone);
+  const clones = useClones().data ?? [];
+  const activeN = clones.filter((c) => c.status === 'ACTIVE').length;
+  const progressN = clones.filter((c) => c.status !== 'ACTIVE' && c.status !== 'RELEASED').length;
   const [box, setBox] = useState<'got' | 'sent'>('got');
   const [open, setOpen] = useState<Question | null>(null);
   const [visible, setVisible] = useState(false);
@@ -112,7 +115,11 @@ function Letters() {
         <Banner
           icon="sparkleFill"
           title="부모 AI 클론 관리"
-          sub={`엄마 활성 · 아빠 인터뷰 ${interviewDone}/20`}
+          sub={
+            activeN + progressN === 0
+              ? '부모님께 AI 클론을 요청해 보세요'
+              : `${activeN}명 활성 · ${progressN}명 진행 중`
+          }
           onPress={() => router.push('/family/clone')}
         />
         <Hero
