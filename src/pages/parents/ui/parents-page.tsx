@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { parentName, useClones } from '@/entities/clone';
 import { useAiChat } from '@/entities/ai-chat';
-import { MainHeader, quickAsks, useStore } from '@/entities/demo';
+import { quickAsks, useStore } from '@/entities/demo';
+import { MainHeader } from '@/features/main-header';
 import { usePermission } from '@/features/permission';
 import { cn } from '@/shared/lib/cn';
 import { useTheme } from '@/shared/lib/theme';

@@ -3,7 +3,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { MainHeader, StateGate, useStore, type Question } from '@/entities/demo';
+import { StateGate, useStore, type Question } from '@/entities/demo';
+import { MainHeader } from '@/features/main-header';
 import {
   useReceivedPosts,
   useSentPosts,

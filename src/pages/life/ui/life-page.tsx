@@ -3,7 +3,8 @@ import { useRef, type ComponentRef } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MainHeader, StateGate, TODAY_LABEL, useStore } from '@/entities/demo';
+import { StateGate, TODAY_LABEL, useStore } from '@/entities/demo';
+import { MainHeader } from '@/features/main-header';
 import { cn } from '@/shared/lib/cn';
 import {
   Chips,
