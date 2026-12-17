@@ -219,7 +219,7 @@ const CELLS = [null, null, ...Array.from({ length: 31 }, (_, i) => i + 1)];
 function CalendarView() {
   const s = useStore();
   const [sel, setSel] = useState(4);
-  const all = [...(s.calendarLinked ? events : []), ...s.myEvents];
+  const all = s.calendarLinked ? events : [];
   const dayEvents = all.filter((e) => e.day === sel).sort((a, b) => a.time.localeCompare(b.time));
   const dayChores = choreDays[sel] ?? [];
   return (

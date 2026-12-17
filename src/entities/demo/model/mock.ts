@@ -37,21 +37,6 @@ export const styles: { id: StyleId; name: string; desc: string; sample: string }
   },
 ];
 
-export const weather = {
-  temp: 3,
-  low: -2,
-  high: 6,
-  summary: '흐리고 오후 비',
-  rain: 60,
-  hourly: [
-    { t: '9시', temp: 1, rain: 10 },
-    { t: '12시', temp: 5, rain: 20 },
-    { t: '15시', temp: 6, rain: 60 },
-    { t: '18시', temp: 4, rain: 70 },
-    { t: '21시', temp: 2, rain: 30 },
-  ],
-};
-
 export type CalEvent = {
   id: string;
   day: number;
@@ -87,134 +72,6 @@ export const events: CalEvent[] = [
 
 export type Basis = 'observed' | 'estimated';
 
-export type Briefing = {
-  id: string;
-  kind: 'prep' | 'chore' | 'schedule';
-  title: string;
-  reason: string;
-  basis: Basis;
-  priority: 1 | 2 | 3;
-};
-
-export const briefings: Briefing[] = [
-  {
-    id: 'b1',
-    kind: 'prep',
-    title: '우산 챙기기',
-    reason: '15시부터 강수확률 60% · 19시 홍대 약속',
-    basis: 'observed',
-    priority: 1,
-  },
-  {
-    id: 'b2',
-    kind: 'chore',
-    title: '분리수거 내놓기',
-    reason: '금요일 배출일 · 지난주 건너뜀',
-    basis: 'observed',
-    priority: 1,
-  },
-  {
-    id: 'b3',
-    kind: 'chore',
-    title: '빨래 돌리기',
-    reason: '마지막 세탁 7일 전 · 평소 주기 6~7일',
-    basis: 'estimated',
-    priority: 2,
-  },
-  {
-    id: 'b4',
-    kind: 'schedule',
-    title: '일요일 21시부터 금식',
-    reason: '12월 7일 월요일 건강검진',
-    basis: 'observed',
-    priority: 3,
-  },
-];
-
-export type Chore = {
-  id: string;
-  name: string;
-  cycle: string;
-  last: string;
-  next: string;
-  dday: number;
-  basis: Basis;
-  area: '세탁' | '청소' | '주방' | '생활';
-};
-
-export const chores: Chore[] = [
-  {
-    id: 'c1',
-    name: '분리수거',
-    cycle: '매주 화·금',
-    last: '12월 1일',
-    next: '오늘',
-    dday: 0,
-    basis: 'observed',
-    area: '생활',
-  },
-  {
-    id: 'c2',
-    name: '빨래',
-    cycle: '7일마다',
-    last: '11월 27일',
-    next: '오늘',
-    dday: 0,
-    basis: 'estimated',
-    area: '세탁',
-  },
-  {
-    id: 'c3',
-    name: '화장실 청소',
-    cycle: '14일마다',
-    last: '11월 21일',
-    next: '내일',
-    dday: 1,
-    basis: 'observed',
-    area: '청소',
-  },
-  {
-    id: 'c4',
-    name: '냉장고 정리',
-    cycle: '14일마다',
-    last: '11월 23일',
-    next: '12월 7일',
-    dday: 3,
-    basis: 'observed',
-    area: '주방',
-  },
-  {
-    id: 'c5',
-    name: '수건 교체',
-    cycle: '3일마다',
-    last: '12월 2일',
-    next: '12월 5일',
-    dday: 1,
-    basis: 'estimated',
-    area: '세탁',
-  },
-  {
-    id: 'c6',
-    name: '이불 빨래',
-    cycle: '30일마다',
-    last: '11월 10일?',
-    next: '12월 10일',
-    dday: 6,
-    basis: 'estimated',
-    area: '세탁',
-  },
-  {
-    id: 'c7',
-    name: '화분 물 주기',
-    cycle: '5일마다',
-    last: '12월 1일',
-    next: '12월 6일',
-    dday: 2,
-    basis: 'observed',
-    area: '생활',
-  },
-];
-
 export type Pattern = { id: string; label: string; value: string; basis: Basis };
 
 export const patterns: Pattern[] = [
@@ -223,26 +80,6 @@ export const patterns: Pattern[] = [
   { id: 'p3', label: '장보기', value: '수요일 퇴근길', basis: 'estimated' },
   { id: 'p4', label: '분리수거', value: '화·금 아침 (지난주 금요일 건너뜀)', basis: 'observed' },
   { id: 'p5', label: '집밥', value: '주 3회, 저녁 위주', basis: 'estimated' },
-];
-
-export type ShopItem = {
-  id: string;
-  name: string;
-  qty: string;
-  group: '식재료' | '생필품';
-  from?: string;
-  done?: boolean;
-};
-
-export const shopping: ShopItem[] = [
-  { id: 's1', name: '돼지고기 앞다리살', qty: '300g', group: '식재료', from: '엄마 김치찌개' },
-  { id: 's2', name: '두부', qty: '1모', group: '식재료', from: '엄마 김치찌개' },
-  { id: 's3', name: '대파', qty: '1단', group: '식재료', from: '엄마 김치찌개' },
-  { id: 's4', name: '계란', qty: '10구', group: '식재료' },
-  { id: 's5', name: '우유', qty: '900ml', group: '식재료', done: true },
-  { id: 's6', name: '종량제 봉투 20L', qty: '10매', group: '생필품', from: '분리수거' },
-  { id: 's7', name: '세탁 세제', qty: '리필 1개', group: '생필품', from: '빨래' },
-  { id: 's8', name: '휴지', qty: '30롤', group: '생필품', done: true },
 ];
 
 export const pantryCheck = [
@@ -447,45 +284,6 @@ export type Tip = {
   saved?: boolean;
 };
 
-export const tips: Tip[] = [
-  {
-    id: 't1',
-    author: '자취 3년차',
-    title: '양파 썰 때 눈 안 매운 법',
-    body: '썰기 전에 10분 냉장고에 넣어 두면 훨씬 덜 매워요. 칼이 잘 들면 더 좋아요.',
-    category: '요리',
-    saves: 1284,
-    verified: true,
-  },
-  {
-    id: 't2',
-    author: '원룸살이',
-    title: '빨래 냄새는 세탁조 청소부터',
-    body: '한 달에 한 번 세탁조 클리너 돌리니까 쉰내가 사라졌어요.',
-    category: '세탁',
-    saves: 932,
-    verified: true,
-  },
-  {
-    id: 't3',
-    author: '모락모락',
-    title: '밥은 한 번에 지어서 냉동',
-    body: '1공기씩 랩으로 싸서 얼려두고 전자레인지 2분. 평일 저녁이 편해져요.',
-    category: '요리',
-    saves: 2051,
-    verified: false,
-  },
-  {
-    id: 't4',
-    author: '깔끔쟁이',
-    title: '배수구 냄새엔 베이킹소다+식초',
-    body: '베이킹소다 반 컵 넣고 식초 한 컵, 30분 뒤 뜨거운 물. 일주일에 한 번.',
-    category: '청소',
-    saves: 677,
-    verified: false,
-  },
-];
-
 export type Person = {
   id: string;
   name: string;
@@ -498,48 +296,6 @@ export type Person = {
   perms: { feed: boolean; ask: boolean; knowhow: boolean };
   since: string;
 };
-
-export const people: Person[] = [
-  {
-    id: 'u1',
-    name: '엄마',
-    relation: '부모',
-    status: 'connected',
-    clone: 'active',
-    voice: false,
-    share: '일상 공유, 질문',
-    perms: { feed: true, ask: true, knowhow: true },
-    since: '2026.04.12',
-  },
-  {
-    id: 'u2',
-    name: '아빠',
-    relation: '부모',
-    status: 'connected',
-    clone: 'interview',
-    share: '일상 공유, 질문',
-    perms: { feed: true, ask: true, knowhow: true },
-    since: '2026.04.12',
-  },
-  {
-    id: 'u3',
-    name: '문강현',
-    relation: '동생',
-    status: 'connected',
-    share: '일상 공유',
-    perms: { feed: true, ask: false, knowhow: false },
-    since: '2026.06.03',
-  },
-  {
-    id: 'u4',
-    name: '문강현',
-    relation: '친구',
-    status: 'invited',
-    share: '수락 대기 중',
-    perms: { feed: true, ask: false, knowhow: false },
-    since: '2026.12.03',
-  },
-];
 
 export type Post = {
   id: string;
@@ -597,34 +353,6 @@ export type Question = {
   /** 자녀가 가족 노하우 저장을 요청했고 답한 부모의 동의를 기다리는 중 (CON-03) */
   familyRequested?: boolean;
 };
-
-export const questions: Question[] = [
-  {
-    id: 'q1',
-    to: '엄마',
-    text: '무생채 할 때 무에서 물 너무 많이 나오는데 어떻게 해?',
-    status: 'answered',
-    asked: '12월 2일',
-    answer: '소금에 10분 절였다가 물기 꽉 짜고 양념해. 식초는 마지막에.',
-    addedToFamily: false,
-  },
-  {
-    id: 'q2',
-    to: '아빠',
-    text: '자전거 체인에서 소리 나는데 기름 아무거나 발라도 돼?',
-    status: 'waiting',
-    asked: '오늘 오전',
-  },
-  {
-    id: 'q3',
-    to: '엄마',
-    text: '패딩 세탁기에 돌려도 돼?',
-    status: 'answered',
-    asked: '11월 28일',
-    answer: '울 코스, 중성세제, 지퍼 다 잠그고. 말릴 때 테니스공 넣고 두드려.',
-    addedToFamily: true,
-  },
-];
 
 export const quickAsks = [
   '흰 옷이 누렇게 변했어',
