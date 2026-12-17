@@ -23,3 +23,10 @@ export const fetchNotificationSetting = () =>
 
 export const updateNotificationSetting = (body: UpdateNotificationBody) =>
   request<NotificationSetting>('/v1/notifications/settings', { method: 'PUT', body });
+
+/** 지금부터 minutes분 동안 잔소리를 멈춘다. 끝나는 시각은 응답의 snoozeUntil. 서버에 미루기를 취소하는 API는 없다 */
+export const snoozeNotifications = (minutes: number) =>
+  request<NotificationSetting>('/v1/notifications/settings/snooze', {
+    method: 'POST',
+    body: { minutes },
+  });

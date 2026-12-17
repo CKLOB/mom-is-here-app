@@ -5,6 +5,7 @@ import { Linking, Pressable, TextInput, View } from 'react-native';
 import { pantryCheck, useStore } from '@/entities/demo';
 import { useShoppingActions, useShoppingItems } from '@/entities/shopping';
 import { cn } from '@/shared/lib/cn';
+import { isTempId } from '@/shared/lib/temp-id';
 import { useTheme } from '@/shared/lib/theme';
 import {
   AppBar,
@@ -181,53 +182,70 @@ export function ShoppingPage() {
                     {title}
                   </SectionTitle>
                   <ListCard>
-                    {items.map((i, idx) => (
-                      <View
-                        key={i.id}
-                        className={cn(
-                          'flex-row items-center gap-3.5 py-3 pl-5 pr-3',
-                          idx > 0 && DIVIDER,
-                        )}>
-                        <Check
-                          on={i.checked}
-                          onPress={() =>
-                            check.mutate({ id: i.id, checked: !i.checked }, { onError })
-                          }
-                          label={i.name}
-                        />
-                        <View className={cn('min-w-0 flex-1', i.checked && 'opacity-40')}>
-                          <Text weight="medium" className={cn(i.checked && 'line-through')}>
-                            {i.name}{' '}
-                            <Text weight="normal" tone="text3">
-                              {i.quantity}
+                    {items.map((i, idx) => {
+                      // 서버 응답 전인 항목은 서버에 없는 id라 체크·삭제를 막는다
+                      const saving = isTempId(i.id);
+                      return (
+                        <View
+                          key={i.id}
+                          className={cn(
+                            'flex-row items-center gap-3.5 py-3 pl-5 pr-3',
+                            idx > 0 && DIVIDER,
+                          )}>
+                          <Check
+                            on={i.checked}
+                            disabled={saving}
+                            onPress={() =>
+                              check.mutate({ id: i.id, checked: !i.checked }, { onError })
+                            }
+                            label={i.name}
+                          />
+                          <View
+                            className={cn('min-w-0 flex-1', (i.checked || saving) && 'opacity-40')}>
+                            <Text weight="medium" className={cn(i.checked && 'line-through')}>
+                              {i.name}{' '}
+                              <Text weight="normal" tone="text3">
+                                {i.quantity}
+                              </Text>
                             </Text>
-                          </Text>
-                          {!!i.sourceName && (
-                            <Text variant="meta" tone="text3">
-                              {i.sourceName}에서 담김
-                            </Text>
+                            {saving ? (
+                              <Text variant="meta" tone="text3">
+                                담는 중
+                              </Text>
+                            ) : (
+                              !!i.sourceName && (
+                                <Text variant="meta" tone="text3">
+                                  {i.sourceName}에서 담김
+                                </Text>
+                              )
+                            )}
+                          </View>
+                          {!i.checked && !saving && (
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel="상품 검색"
+                              onPress={() => Linking.openURL(i.searchUrl).catch(onError)}
+                              hitSlop={6}
+                              className="size-10 items-center justify-center active:opacity-70">
+                              <Icon name="externalLink" size={18} className="text-text-3" />
+                            </Pressable>
                           )}
-                        </View>
-                        {!i.checked && (
                           <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel="상품 검색"
-                            onPress={() => Linking.openURL(i.searchUrl).catch(onError)}
+                            accessibilityLabel="삭제"
+                            accessibilityState={{ disabled: saving }}
+                            disabled={saving}
+                            onPress={() => remove.mutate(i.id, { onError })}
                             hitSlop={6}
-                            className="size-10 items-center justify-center active:opacity-70">
-                            <Icon name="externalLink" size={18} className="text-text-3" />
+                            className={cn(
+                              'size-10 items-center justify-center active:opacity-70',
+                              saving && 'opacity-35',
+                            )}>
+                            <Icon name="trash" size={18} className="text-text-3" />
                           </Pressable>
-                        )}
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel="삭제"
-                          onPress={() => remove.mutate(i.id, { onError })}
-                          hitSlop={6}
-                          className="size-10 items-center justify-center active:opacity-70">
-                          <Icon name="trash" size={18} className="text-text-3" />
-                        </Pressable>
-                      </View>
-                    ))}
+                        </View>
+                      );
+                    })}
                   </ListCard>
                 </View>
               );

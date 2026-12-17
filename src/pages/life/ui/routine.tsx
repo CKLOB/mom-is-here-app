@@ -14,6 +14,7 @@ import {
   type RoutineCategory,
 } from '@/entities/routine';
 import { cn } from '@/shared/lib/cn';
+import { isTempId } from '@/shared/lib/temp-id';
 import {
   Banner,
   Cta,
@@ -72,6 +73,8 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
               <TileGrid>
                 {list.map((c) => {
                   const done = isCompletedToday(c);
+                  // 서버 응답 전인 루틴은 서버에 없는 id라 완료·미루기·지우기를 막는다
+                  const saving = isTempId(c.id);
                   return (
                     <Tile
                       key={c.id}
@@ -79,11 +82,13 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
                       label={cycleLabel(c.cycleDays)}
                       title={c.name}
                       date={
-                        done
-                          ? '완료했어요'
-                          : isToday(c.nextDueAt)
-                            ? '오늘 할 차례'
-                            : `다음 · ${dueLabel(c.nextDueAt)}`
+                        saving
+                          ? '만드는 중'
+                          : done
+                            ? '완료했어요'
+                            : isToday(c.nextDueAt)
+                              ? '오늘 할 차례'
+                              : `다음 · ${dueLabel(c.nextDueAt)}`
                       }
                       badge={
                         done ? (
@@ -96,17 +101,21 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
                           <BasisTag basis="estimated" />
                         ) : undefined
                       }
-                      dim={done}
+                      dim={done || saving}
                       onPress={() => {
-                        if (done) return;
+                        if (done || saving) return;
                         s.showToast(`${c.name} 완료 · 다음 차례를 다시 계산했어요`);
                         complete.mutate(c.id, { onError });
                       }}
                       moreLabel={`${c.name} 더보기`}
-                      onMore={() => {
-                        setConfirming(false);
-                        setAct(c);
-                      }}
+                      onMore={
+                        saving
+                          ? undefined
+                          : () => {
+                              setConfirming(false);
+                              setAct(c);
+                            }
+                      }
                     />
                   );
                 })}

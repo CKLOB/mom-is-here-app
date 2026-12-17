@@ -38,9 +38,6 @@ export type Store = {
   style: StyleId;
   helpAreas: string[];
   nagLevel: NagLevel;
-  nagMax: number;
-  /** 알림 종류별 켜짐(기기에만 저장. 서버에는 종류별 설정이 없다) */
-  nagTypes: Record<'prep' | 'chore' | 'shop' | 'family', boolean>;
   quietFrom: string;
   quietTo: string;
   calendarLinked: boolean;
@@ -131,8 +128,6 @@ const seed = () => ({
   style: 'gentle' as StyleId,
   helpAreas: ['집안일', '요리', '일정'],
   nagLevel: 2 as NagLevel,
-  nagMax: 4,
-  nagTypes: { prep: true, chore: true, shop: false, family: true },
   quietFrom: '23:00',
   quietTo: '08:00',
   calendarLinked: true,
@@ -299,16 +294,22 @@ export const useStore = create<Store>()(
     {
       name: 'ummawatda-demo',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 6,
+      version: 7,
       partialize: ({ toast: _t, demoState: _d, ...rest }) => rest,
       // v2: 목데이터 이름 변경 — 저장된 글·대화를 새 시드로 교체(온보딩 상태는 유지)
       // v3: 기획서 18개 기능에 맞춤 — 통화·카메라 권한 제거, 가족 노하우 저장 요청 상태 추가
       // v4: 휴대폰 번호 가입 → 소셜 로그인 (phone 제거)
       // v5: AI 채팅을 서버로 옮김 (chat 제거)
       // v6: 동의에 부모 AI 클론(clone) 추가
+      // v7: 하루 최대 잔소리 횟수(nagMax) 제거 — 서버가 강도로 정한다
       migrate: (old, version) => {
         const s = seed();
-        const { phone: _p, chat: _chat, ...o } = old as Store & { phone?: unknown; chat?: unknown };
+        const {
+          phone: _p,
+          chat: _chat,
+          nagMax: _n,
+          ...o
+        } = old as Store & { phone?: unknown; chat?: unknown; nagMax?: unknown };
         const next = version < 2 ? { ...o, posts: s.posts } : o;
         const { camera: _c, ...perms } = (o.perms ?? s.perms) as Store['perms'] & {
           camera?: unknown;

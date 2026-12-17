@@ -22,6 +22,10 @@ export function dueLabel(iso: string | undefined, now = new Date()): string {
   return `${d.getMonth() + 1}월 ${d.getDate()}일`;
 }
 
+/** 마지막으로 한 때에서 주기만큼 뒤 (서버가 다음 차례를 정하는 식과 같다) */
+export const nextDueAt = (lastIso: string, cycleDays: number) =>
+  new Date(new Date(lastIso).getTime() + cycleDays * DAY).toISOString();
+
 export const cycleLabel = (days?: number) =>
   days == null ? '주기 알아가는 중' : days === 1 ? '매일' : `${days}일마다`;
 

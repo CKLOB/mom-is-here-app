@@ -4,21 +4,21 @@ import { Pressable, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import {
+  dailyLimit,
   intensityToLevel,
   levelToIntensity,
+  snoozedUntil,
   toHM,
   useNotificationSetting,
   useUpdateNotificationSetting,
 } from '@/entities/notification';
 import { usePermission } from '@/features/permission';
-import { cn } from '@/shared/lib/cn';
 import {
   AppBar,
   Avatar,
   Banner,
   Chips,
   ListCard,
-  MiniBtn,
   Screen,
   SectionTitle,
   Text,
@@ -33,17 +33,16 @@ const LEVELS = [
   { v: 3, name: '확실히', sample: '분리수거 오늘이 배출일이야! 지난주도 못 냈으니 오늘은 꼭.' },
 ] as const;
 
-const TYPES = [
-  ['prep', '외출 준비물 (날씨 · 일정)'],
-  ['chore', '집안일 차례'],
-  ['shop', '장보기 리마인드'],
-  ['family', '가족 답장 도착'],
-] as const;
-
 type QuietKey = 'quietFrom' | 'quietTo';
 const QUIET_TITLE: Record<QuietKey, string> = {
   quietFrom: '조용한 시간 시작',
   quietTo: '조용한 시간 끝',
+};
+
+/** 미루기 끝나는 시각: '15:30' · '내일 00:00' */
+const untilLabel = (d: Date, now = new Date()) => {
+  const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return d.toDateString() === now.toDateString() ? hm : `내일 ${hm}`;
 };
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -59,9 +58,12 @@ export function NagSettingsPage() {
     quietFrom: toHM(server?.quietHoursStart) ?? s.quietFrom,
     quietTo: toHM(server?.quietHoursEnd) ?? s.quietTo,
   };
-  const save = (patch: { level?: 1 | 2 | 3; from?: string; to?: string }) => {
+  const enabled = server?.enabled ?? true;
+  const snoozed = snoozedUntil(server);
+  // 서버는 PUT이라 바꾸지 않는 값도 현재 값으로 채워 보낸다 (빠뜨리면 조용한 시간이 지워진다)
+  const save = (patch: { enabled?: boolean; level?: 1 | 2 | 3; from?: string; to?: string }) => {
     const next = {
-      enabled: server?.enabled ?? true,
+      enabled: patch.enabled ?? enabled,
       intensity: levelToIntensity(patch.level ?? level),
       quietHoursStart: patch.from ?? quietVal.quietFrom,
       quietHoursEnd: patch.to ?? quietVal.quietTo,
@@ -111,6 +113,21 @@ export function NagSettingsPage() {
           </Pressable>
         </View>
       )}
+      <ListCard className="mb-3">
+        <View className="flex-row items-center gap-3 px-5 py-4">
+          <View className="min-w-0 flex-1">
+            <Text weight="medium">알림 받기</Text>
+            <Text variant="sub" tone="text2">
+              {!enabled
+                ? '잔소리와 가족 답장 알림을 모두 보내지 않아요'
+                : snoozed
+                  ? `${untilLabel(snoozed)}까지 잔소리를 쉬고 있어요`
+                  : '잔소리와 가족 답장을 알려줘요'}
+            </Text>
+          </View>
+          <Toggle label="알림 받기" on={enabled} onChange={() => save({ enabled: !enabled })} />
+        </View>
+      </ListCard>
       <View className="rounded-card bg-card pb-5">
         <Text variant="meta" tone="text3" className="px-5 pt-5">
           잔소리 강도
@@ -143,15 +160,15 @@ export function NagSettingsPage() {
 
       <SectionTitle>횟수와 시간</SectionTitle>
       <ListCard>
+        {/* 횟수는 서버가 강도로 정한다. 따로 고를 수 없어 안내만 한다 */}
         <View className="flex-row items-center gap-3 px-5 py-4">
-          <Text weight="medium" className="flex-1">
-            하루 최대
-          </Text>
-          <MiniBtn onPress={() => s.set({ nagMax: Math.max(1, s.nagMax - 1) })}>−</MiniBtn>
-          <Text weight="semibold" className="w-10 text-center">
-            {s.nagMax}회
-          </Text>
-          <MiniBtn onPress={() => s.set({ nagMax: Math.min(10, s.nagMax + 1) })}>+</MiniBtn>
+          <View className="min-w-0 flex-1">
+            <Text weight="medium">하루 최대</Text>
+            <Text variant="sub" tone="text2">
+              잔소리 강도에 따라 정해져요
+            </Text>
+          </View>
+          <Text weight="semibold">{dailyLimit(levelToIntensity(level))}회</Text>
         </View>
         {/* ds-ok: 리스트 행 구분선 */}
         <View className="flex-row items-center gap-2 border-t border-divider px-5 py-4">
@@ -162,27 +179,6 @@ export function NagSettingsPage() {
           <Text tone="text3">~</Text>
           {timeBtn('quietTo')}
         </View>
-      </ListCard>
-
-      <SectionTitle>알림 종류</SectionTitle>
-      <ListCard>
-        {TYPES.map(([k, l], i) => (
-          <View
-            key={k}
-            className={cn(
-              'flex-row items-center px-5 py-4',
-              i > 0 && 'border-t border-divider', // ds-ok: 리스트 행 구분선
-            )}>
-            <Text weight="medium" className="flex-1">
-              {l}
-            </Text>
-            <Toggle
-              label={l}
-              on={s.nagTypes[k]}
-              onChange={() => s.set({ nagTypes: { ...s.nagTypes, [k]: !s.nagTypes[k] } })}
-            />
-          </View>
-        ))}
       </ListCard>
 
       {push.sheet}
