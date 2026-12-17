@@ -51,6 +51,8 @@ export type Store = {
   feedback: Record<string, 'up' | 'down'>;
   region: string;
   myTips: MyTip[];
+  /** 내가 받은 맞춤 가이드 ID. 서버에 목록이 없어 기기에 기록한다(최신순) */
+  myGuideIds: number[];
   voiceLogs: VoiceLog[];
   voiceKeep: 'none' | '7d';
   ttsVoice: 'calm' | 'bright';
@@ -71,6 +73,7 @@ export type Store = {
   setFeedback: (id: string, v: 'up' | 'down' | null) => void;
   reset: () => void;
   addMyTip: (t: Pick<MyTip, 'title' | 'body' | 'category'>) => void;
+  addMyGuide: (id: number) => void;
   removeVoiceLog: (id: string | 'all') => void;
   setPerm: (k: PermKey, v: Perm) => void;
 };
@@ -102,6 +105,7 @@ const seed = () => ({
   feedback: {} as Record<string, 'up' | 'down'>,
   region: user.region,
   myTips: seedMyTips,
+  myGuideIds: [] as number[],
   voiceLogs: seedVoiceLogs,
   voiceKeep: 'none' as 'none' | '7d',
   ttsVoice: 'calm' as 'calm' | 'bright',
@@ -162,6 +166,8 @@ export const useStore = create<Store>()(
         set((s) => ({
           myTips: [{ ...t, id: 'mt' + Date.now(), status: 'review', when: '방금' }, ...s.myTips],
         })),
+      addMyGuide: (id) =>
+        set((s) => ({ myGuideIds: [id, ...s.myGuideIds.filter((x) => x !== id)].slice(0, 20) })),
       removeVoiceLog: (id) =>
         set((s) => ({ voiceLogs: id === 'all' ? [] : s.voiceLogs.filter((v) => v.id !== id) })),
       setPerm: (k, v) => set((s) => ({ perms: { ...s.perms, [k]: v } })),

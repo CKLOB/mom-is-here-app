@@ -4,6 +4,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { MainHeader, StateGate, useStore } from '@/entities/demo';
+import { useGuide } from '@/entities/guide';
 import { KNOWLEDGE_LABEL, useKnowledgeDocs, type KnowledgeCategory } from '@/entities/knowledge';
 import { useReportTip, useTipSave } from '@/entities/tip';
 import { useFamilyRecipeList, useTipFeed } from '@/features/knowledge';
@@ -47,6 +48,32 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
+/** 내가 받은 맞춤 가이드 한 줄. 서버에서 제목과 진행(체크한 수)을 가져온다 */
+function MyGuideRow({ id }: { id: number }) {
+  const g = useGuide(id);
+  if (!g.data) return null;
+  const all = [...g.data.supplies, ...g.data.steps, ...g.data.checklist];
+  const done = all.filter((i) => i.checked).length;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() =>
+        router.push({ pathname: '/knowhow/my-guide/[id]', params: { id: String(id) } })
+      }
+      className="flex-row items-center gap-3 rounded-card bg-card px-5 py-4 active:opacity-70">
+      <View className="min-w-0 flex-1">
+        <Text weight="medium" numberOfLines={1}>
+          {g.data.title}
+        </Text>
+        <Text variant="sub" tone="text3">
+          {done}/{all.length} 완료
+        </Text>
+      </View>
+      <Icon name="chevronRight" size={20} className="text-text-off" />
+    </Pressable>
+  );
+}
+
 export function KnowhowPage() {
   const params = useLocalSearchParams<{ tab?: string; mine?: string }>();
   const tab: Tab = params.tab === 'recipe' || params.tab === 'tips' ? params.tab : 'guide';
@@ -69,6 +96,7 @@ export function KnowhowPage() {
   const myTips = useStore((s) => s.myTips);
   const { type, font, colors } = useTheme();
 
+  const myGuideIds = useStore((s) => s.myGuideIds);
   const guideDocs = useKnowledgeDocs(cat === 'all' ? undefined : cat, keyword);
   const gl = guideDocs.data ?? [];
   const rl = familyRecipes.filter((r) => r.title.includes(q));
@@ -134,6 +162,19 @@ export function KnowhowPage() {
   return (
     <Screen header={header}>
       <StateGate skeleton="tiles" className="">
+        {tab === 'guide' && (
+          <View className="mb-3 gap-2.5">
+            <Banner
+              icon="write"
+              title="내 상황에 맞는 가이드 받기"
+              sub="궁금한 걸 적으면 준비물과 단계를 만들어요"
+              onPress={() => router.push('/knowhow/ask')}
+            />
+            {myGuideIds.slice(0, 5).map((id) => (
+              <MyGuideRow key={id} id={id} />
+            ))}
+          </View>
+        )}
         {tab === 'guide' &&
           (guideDocs.isPending ? (
             <Skeleton variant="tiles" />
