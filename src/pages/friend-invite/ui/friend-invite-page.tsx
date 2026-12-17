@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useInviteActions } from '@/entities/connection';
-import { user, useStore } from '@/entities/demo';
+import { useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
 import {
   BottomCTA,
@@ -22,7 +22,7 @@ import {
 } from '@/shared/ui';
 
 const PERKS: [IconName, string, string][] = [
-  ['image', '소식 보기', `${user.name}님이 나를 골라 공유한 글만 보여요`],
+  ['image', '소식 보기', '친구가 나를 골라 공유한 글만 보여요'],
   ['send', '내 소식 공유 (선택)', '내가 고른 사람에게만, 원할 때만 올려요'],
 ];
 
@@ -52,7 +52,7 @@ export function FriendInvitePage() {
             sub={
               code
                 ? '다시 연결하려면 초대한 사람에게 새 링크를 요청해 주세요.'
-                : `${user.name}님에게는 '아직 수락하지 않음'으로만 보여요. 링크는 7일 동안 다시 열 수 있어요.`
+                : "친구에게는 '아직 수락하지 않음'으로만 보여요. 링크는 7일 동안 다시 열 수 있어요."
             }>
             {!code && (
               <Cta tone="fill" onPress={() => setState('open')}>
@@ -83,8 +83,8 @@ export function FriendInvitePage() {
         }>
         <StepCard
           art="heart"
-          title={`${user.name}님과 연결됐어요`}
-          sub={`${user.name}님이 나에게 공유한 소식이 오면 알려드려요. 내 소식은 내가 고른 사람에게만 보여요.`}
+          title="친구와 연결됐어요"
+          sub="친구가 나에게 공유한 소식이 오면 알려드려요. 내 소식은 내가 고른 사람에게만 보여요."
         />
       </Screen>
     );
@@ -113,13 +113,13 @@ export function FriendInvitePage() {
           <Illust name="heart" size={104} glow />
         </View>
         <Text variant="meta" tone="text3" className="mt-2">
-          {user.name}님이 보낸 초대 · 7일 뒤 만료
+          친구가 보낸 초대 · 7일 뒤 만료
         </Text>
         <Text variant="title" accessibilityRole="header" className="mt-2">
-          {`${user.name}님이 친구로\n초대했어요`}
+          {'친구가 나를\n초대했어요'}
         </Text>
         <Text tone="text2" className="mt-2">
-          혼자 사는 {user.name}님의 일상 소식을 받아보고, 나도 원하면 소식을 나눠요.
+          혼자 사는 친구의 일상 소식을 받아보고, 나도 원하면 소식을 나눠요.
         </Text>
       </View>
 
@@ -146,7 +146,7 @@ export function FriendInvitePage() {
         ))}
       </ListCard>
       <Text variant="meta" tone="text3" className="mt-2 px-1">
-        보이지 않는 것 · {user.name}님의 할 일, 일정, 위치, AI와 나눈 대화, 가족 노하우
+        보이지 않는 것 · 친구의 할 일, 일정, 위치, AI와 나눈 대화, 가족 노하우
       </Text>
 
       <View className="mt-6 rounded-card bg-card py-1">

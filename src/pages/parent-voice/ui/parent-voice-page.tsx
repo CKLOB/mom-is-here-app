@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { user, useStore } from '@/entities/demo';
+import { useStore } from '@/entities/demo';
 import { usePermission } from '@/features/permission';
 import { cn } from '@/shared/lib/cn';
 import {
@@ -40,7 +40,7 @@ const READ_LINES = [
 ];
 const VOICE_TERMS = [
   `만 19세 이상이고, 내 목소리를 직접 녹음해요`,
-  `${user.name}이 앱의 생활 안내에만 써요`,
+  `자녀 앱의 생활 안내에만 써요`,
   `들릴 때마다 '합성 음성'이라고 표시돼요`,
   `다른 사람 앱, 전화, 광고에는 쓰지 않아요`,
   `언제든 철회할 수 있고, 철회하면 바로 지워요`,
@@ -92,7 +92,7 @@ export function ParentVoicePage() {
             sub={
               step === 'making'
                 ? '보통 1~2분 걸려요. 화면을 닫아도 계속 만들어요.'
-                : `이제 ${user.name}이의 생활 안내를 ${ME} 목소리로 읽어줘요. 원본 녹음은 지웠어요.`
+                : `이제 자녀의 생활 안내를 ${ME} 목소리로 읽어줘요. 원본 녹음은 지웠어요.`
             }>
             {step === 'making' ? (
               <Progress value={0.6} />
@@ -223,7 +223,7 @@ export function ParentVoicePage() {
           <>
             <StepCard
               art="bubble"
-              title={`${ME} 목소리로\n${user.name}이에게 안내해요`}
+              title={`${ME} 목소리로\n자녀에게 안내해요`}
               sub={`우산 챙기기, 분리수거 같은 생활 안내를 ${ME} 목소리로 들려줘요. 선택이에요.`}
             />
             <SectionTitle>이렇게 해요</SectionTitle>
@@ -239,7 +239,7 @@ export function ParentVoicePage() {
               ))}
             </ListCard>
             <Note className="mt-3">
-              {`${user.name}이는 ${ME}가 직접 녹음하고 동의해야만 이 목소리를 쓸 수 있어요. 다른 사람이 대신 등록할 수 없어요.`}
+              {`자녀는 ${ME}가 직접 녹음하고 동의해야만 이 목소리를 쓸 수 있어요. 다른 사람이 대신 등록할 수 없어요.`}
             </Note>
           </>
         )}

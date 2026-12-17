@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { user, useStore } from '@/entities/demo';
+import { useStore } from '@/entities/demo';
 import { useFamilyRecipeActions } from '@/entities/family-recipe';
 import { useReceivedPosts } from '@/entities/shared-post';
 import { PostPhoto, ago, useReceivedLetters, usePeople } from '@/features/family';
@@ -72,7 +72,7 @@ export function ParentHomePage() {
       <CloneBanner />
       {waiting[0] ? (
         <Hero
-          date={`${waiting[0].asked} · ${user.name}이가 물어봤어요`}
+          date={`${waiting[0].asked} · 자녀가 물어봤어요`}
           title={waiting[0].text}
           art={<Illust name="envelope" size={120} glow />}
           cta="답장하기"
@@ -82,7 +82,7 @@ export function ParentHomePage() {
         <EmptyState
           art="letter"
           title="답장할 질문이 없어요"
-          sub={`${user.name}이가 새로 물어보면 알림으로 알려드릴게요`}
+          sub={`자녀가 새로 물어보면 알림으로 알려드릴게요`}
         />
       )}
       {waiting.length > 1 && (
@@ -114,7 +114,7 @@ export function ParentHomePage() {
       <Banner
         icon="bookFill"
         title="우리 집 레시피 남기기"
-        sub={`${user.name}이가 장보기 · 요리 가이드에 바로 써요`}
+        sub={`자녀가 장보기 · 요리 가이드에 바로 써요`}
         onPress={() => router.push('/parent/recipe')}
       />
 
@@ -186,7 +186,7 @@ export function ParentHomePage() {
               <Tile
                 key={q.id}
                 art={<Illust name="letter" size={80} />}
-                label={`To. ${user.name}`}
+                label={`To. 자녀`}
                 title={q.text}
                 date={q.answer ? '답장 보냄' : undefined}
                 onPress={() => showToast(q.answer ?? '')}

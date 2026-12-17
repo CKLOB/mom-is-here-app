@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { user, useStore } from '@/entities/demo';
+import { useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
 import { Cta, Icon, ListCard, SectionTitle, Sheet, Text, Toggle } from '@/shared/ui';
 
@@ -77,7 +77,7 @@ export function ParentManage({ me }: { me: string }) {
           title="내 목소리로 읽어주기"
           sub={
             parentVoice === 'active'
-              ? `사용 중 · ${user.name}이 생활 안내에만 · 합성 음성 표시`
+              ? `사용 중 · 자녀의 생활 안내에만 · 합성 음성 표시`
               : '선택 · 본인 확인과 녹음 3분이 필요해요'
           }
           right={
@@ -106,8 +106,8 @@ export function ParentManage({ me }: { me: string }) {
         <Bullets
           items={[
             '녹음 파일과 만들어진 목소리를 바로 지워요',
-            `${user.name}이의 엄빠 AI는 기본 합성 음성으로 돌아가요`,
-            `${user.name}이에게 철회했다고 알려요. 다시 하려면 녹음부터 새로 해요`,
+            `자녀의 엄빠 AI는 기본 합성 음성으로 돌아가요`,
+            `자녀에게 철회했다고 알려요. 다시 하려면 녹음부터 새로 해요`,
           ]}
         />
         <View className="mt-6 flex-row gap-2">
@@ -131,11 +131,11 @@ export function ParentManage({ me }: { me: string }) {
       </Sheet>
 
       <Sheet visible={leave} onClose={() => setLeave(false)}>
-        <Text variant="head">{user.name}이와 연결을 끊을까요?</Text>
+        <Text variant="head">자녀와 연결을 끊을까요?</Text>
         <Bullets
           items={[
             'AI 인터뷰 내용과 목소리 데이터는 바로 지워요',
-            `${user.name}이의 엄빠 AI는 ${me} 말투를 더 쓰지 않아요`,
+            `자녀의 엄빠 AI는 ${me} 말투를 더 쓰지 않아요`,
             '언제든 새 초대를 받아 다시 연결할 수 있어요',
           ]}
         />
@@ -153,7 +153,7 @@ export function ParentManage({ me }: { me: string }) {
             {keep && <Icon name="checkThick" size={14} className="text-on-accent" />}
           </View>
           <Text variant="sub" className="flex-1">
-            이미 보낸 답장은 {user.name}이에게 남겨두기
+            이미 보낸 답장은 자녀에게 남겨두기
           </Text>
         </Pressable>
         <View className="mt-6 flex-row gap-2">
