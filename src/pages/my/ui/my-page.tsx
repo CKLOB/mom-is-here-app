@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { permInfo, styles, terms, useStore, type PermKey } from '@/entities/demo';
+import { useMyProfile } from '@/entities/member';
 import { dailyLimit, useNotificationSetting } from '@/entities/notification';
 import { deleteAccount, signOut } from '@/features/auth';
 import { usePermission } from '@/features/permission';
@@ -23,9 +24,10 @@ import {
   Toggle,
 } from '@/shared/ui';
 
+import { NameSheet } from './name-sheet';
 import { RegionSheet } from './region-sheet';
 
-type SheetKind = 'logout' | 'leave' | 'terms' | 'region';
+type SheetKind = 'logout' | 'leave' | 'terms' | 'region' | 'name';
 
 const THEMES = [
   ['system', '기기 설정'],
@@ -97,6 +99,9 @@ export function MyPage() {
   const queryClient = useQueryClient();
   const [sheet, setSheet] = useState<SheetKind | null>(null);
   const [regionKey, setRegionKey] = useState(0);
+  const [nameKey, setNameKey] = useState(0);
+  const profile = useMyProfile().data;
+  const myName = profile?.displayName ?? '내 계정';
   const calendar = usePermission('calendar');
   const { height } = useWindowDimensions();
   const close = () => setSheet(null);
@@ -111,15 +116,26 @@ export function MyPage() {
           </Text>
         </View>
       }>
-      <View className="flex-row items-center gap-4 rounded-card bg-card p-5">
-        <Avatar name="나" size={52} />
-        <View>
-          <Text variant="head">내 계정</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="가족에게 보이는 이름 바꾸기"
+        disabled={!profile}
+        onPress={() => {
+          setNameKey((k) => k + 1);
+          setSheet('name');
+        }}
+        className="flex-row items-center gap-4 rounded-card bg-card p-5 active:opacity-80">
+        <Avatar name={myName} size={52} />
+        <View className="min-w-0 flex-1">
+          <Text variant="head" numberOfLines={1}>
+            {myName}
+          </Text>
           <Text variant="sub" tone="text3">
             {s.region}
           </Text>
         </View>
-      </View>
+        {!!profile && <Icon name="chevronRight" size={20} className="text-text-off" />}
+      </Pressable>
 
       <SectionTitle>엄빠 AI 말투</SectionTitle>
       <View className="rounded-card bg-card pb-5">
@@ -320,6 +336,7 @@ export function MyPage() {
       </View>
 
       {calendar.sheet}
+      <NameSheet key={nameKey} visible={sheet === 'name'} name={myName} onClose={close} />
       <RegionSheet key={regionKey} visible={sheet === 'region'} onClose={close} />
 
       <Sheet visible={sheet === 'logout'} onClose={close}>
