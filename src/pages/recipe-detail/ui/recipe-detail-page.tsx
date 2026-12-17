@@ -3,7 +3,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { recipes, SourceTag, useStore } from '@/entities/demo';
+import { SourceTag, useStore } from '@/entities/demo';
 import { useFamilyRecipeList } from '@/features/knowledge';
 import { cn } from '@/shared/lib/cn';
 import {
@@ -56,7 +56,7 @@ export function RecipeDetailPage() {
   const { fromRecipe } = useShoppingActions();
   const showToast = useStore((s) => s.showToast);
   const { recipes: familyRecipes, isPending } = useFamilyRecipeList();
-  const r = [...familyRecipes, ...recipes].find((x) => x.id === id);
+  const r = familyRecipes.find((x) => x.id === id);
   if (!r && isPending)
     return (
       <Screen header={<AppBar title="레시피" onBack={goBack} />}>
