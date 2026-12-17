@@ -25,11 +25,11 @@ import {
   TileGrid,
 } from '@/shared/ui';
 
+import { CloneBanner } from './clone-banner';
 import { ParentManage } from './parent-manage';
 
 /* 부모님 쪽 화면 (데모: 아빠로 보기). 자녀 앱과 같은 데이터를 다른 입장에서 보여줌 */
 const ME = '아빠';
-const TOTAL = 20;
 
 function ParentTop() {
   return (
@@ -56,7 +56,6 @@ function ParentTop() {
 export function ParentHomePage() {
   const { letters: questions } = useReceivedLetters();
   const posts = useStore((s) => s.posts);
-  const interviewDone = useStore((s) => s.interviewDone);
   const showToast = useStore((s) => s.showToast);
   const { pending } = useFamilyRecipeList();
   const { approve, reject } = useFamilyRecipeActions();
@@ -64,16 +63,10 @@ export function ParentHomePage() {
   const waiting = questions.filter((q) => q.status === 'waiting');
   const answered = questions.filter((q) => q.status === 'answered');
   const shared = posts.filter((p) => p.mine && /아빠|가족/.test(p.audience));
-  const done = interviewDone >= TOTAL;
 
   return (
     <Screen header={<ParentTop />} contentClassName="gap-3 pt-1">
-      <Banner
-        icon="sparkleFill"
-        title={done ? 'AI 인터뷰를 다 했어요' : `AI 인터뷰 ${interviewDone}/${TOTAL}`}
-        sub={done ? '정리된 내 프로필 확인하기' : `${TOTAL - interviewDone}개만 더 답하면 끝나요`}
-        onPress={() => router.push(done ? '/parent/review' : '/parent/interview')}
-      />
+      <CloneBanner />
       {waiting[0] ? (
         <Hero
           date={`${waiting[0].asked} · ${user.name}이가 물어봤어요`}
