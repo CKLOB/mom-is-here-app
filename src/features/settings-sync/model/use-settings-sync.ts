@@ -71,8 +71,13 @@ export function useSettingsSync() {
   const agreed = (type: ConsentType) => consentList?.find((c) => c.consentType === type)?.agreed;
   const failed = () => showToast('저장하지 못했어요. 다시 시도해 주세요');
   const putStyle = useUpdateAiStyle();
-  const putCalendar = useUpdateCalendarSetting();
   const putConsent = useUpdateConsent();
+  // 서버는 캘린더 동의가 없으면 연동을 켜지 못하게 한다. 연결을 누른 순간을 동의로 보고, 화면은 바로 바꾼 채 서버에는 동의부터 기록한다
+  const putCalendar = useUpdateCalendarSetting((b) =>
+    !b.enabled || agreed('CALENDAR_INTEGRATION') === true
+      ? Promise.resolve()
+      : putConsent.mutateAsync({ type: 'CALENDAR_INTEGRATION', agreed: true }),
+  );
 
   useTwoWay(aiStyle ? CODE_TO_STYLE[aiStyle.style] : undefined, style, setStyle, (v) =>
     putStyle.mutate(STYLE_TO_CODE[v], { onError: failed }),
@@ -82,16 +87,7 @@ export function useSettingsSync() {
     calendar ? { enabled: calendar.enabled, region: calendar.regionCode ?? region } : undefined,
     { enabled: calendarLinked, region },
     (v) => set({ calendarLinked: v.enabled, region: v.region }),
-    (v) => {
-      // 서버는 캘린더 동의가 없으면 연동을 켜지 못하게 한다. 연결을 누른 순간을 동의로 보고 먼저 기록한다
-      const needConsent = v.enabled && agreed('CALENDAR_INTEGRATION') !== true;
-      const consentFirst = needConsent
-        ? putConsent.mutateAsync({ type: 'CALENDAR_INTEGRATION', agreed: true })
-        : Promise.resolve();
-      consentFirst
-        .then(() => putCalendar.mutateAsync({ enabled: v.enabled, regionCode: v.region }))
-        .catch(failed);
-    },
+    (v) => putCalendar.mutate({ enabled: v.enabled, regionCode: v.region }, { onError: failed }),
   );
 
   for (const key of Object.keys(CONSENT_MAP) as (keyof typeof CONSENT_MAP)[]) {
