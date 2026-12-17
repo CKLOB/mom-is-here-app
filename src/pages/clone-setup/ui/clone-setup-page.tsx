@@ -5,12 +5,13 @@ import { Pressable, View } from 'react-native';
 import {
   parentName,
   useClones,
+  useReleaseClone,
   useRequestClone,
   type Clone,
   type ParentLabel,
 } from '@/entities/clone';
 import { useUpdateConsent } from '@/entities/consent';
-import { cloneSteps, momProfile, useStore } from '@/entities/demo';
+import { cloneSteps, useStore } from '@/entities/demo';
 import { useParents } from '@/features/family';
 import { cn } from '@/shared/lib/cn';
 import {
@@ -28,7 +29,6 @@ import {
   Sheet,
   Skeleton,
   Text,
-  Toggle,
 } from '@/shared/ui';
 
 const STATUS: Record<Clone['status'], { label: string; step: number }> = {
@@ -141,13 +141,9 @@ export function CloneSetupPage() {
   const [asking, setAsking] = useState(false);
   const name = clone ? parentName(clone.parentLabel) : '부모님';
   const active = clone?.status === 'ACTIVE';
-  const consents = useStore((s) => s.consents);
-  const toggleConsent = useStore((s) => s.toggleConsent);
   const showToast = useStore((s) => s.showToast);
-  const cloneOff = useStore((s) => s.cloneOff);
-  const set = useStore((s) => s.set);
+  const release = useReleaseClone();
   const [del, setDel] = useState(false);
-  const off = cloneOff.includes('mom');
   const current = clone ? STATUS[clone.status].step : 0;
   return (
     <Screen
@@ -233,115 +229,48 @@ export function CloneSetupPage() {
         </ListCard>
       )}
 
-      {active ? (
+      {clone && (
         <>
-          <SectionTitle>{name}가 승인한 프로필</SectionTitle>
-          <ListCard>
-            <View className="px-5 py-4">
-              <Text variant="meta" tone="text3">
-                말투
-              </Text>
-              <Text className="mt-1">{momProfile.tone}</Text>
-            </View>
-            {/* ds-ok: 리스트 행 구분선 */}
-            <View className="border-t border-divider px-5 py-4">
-              <Text variant="meta" tone="text3">
-                자주 하는 말
-              </Text>
-              {momProfile.advice.map((a) => (
-                <Text key={a} className="mt-1">
-                  “{a}”
-                </Text>
-              ))}
-            </View>
-            {/* ds-ok: 리스트 행 구분선 */}
-            <View className="border-t border-divider px-5 py-4">
-              <Text variant="meta" tone="text3">
-                가족 노하우
-              </Text>
-              <View className="mt-2 flex-row flex-wrap gap-1.5">
-                {momProfile.knowledge.map((k) => (
-                  <View key={k} className="rounded-chip bg-fill px-3 py-1.5">
-                    <Text variant="sub">{k}</Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          </ListCard>
-          <SectionTitle>음성 · 별도 동의</SectionTitle>
-          <ListCard>
-            <View className="flex-row items-center gap-3 px-5 py-4">
-              <View className="flex-1">
-                <Text weight="medium">{name} 목소리로 안내 듣기</Text>
-                <Text variant="sub" tone="text2" className="mt-0.5">
-                  {name} 본인 확인과 녹음 동의가 필요해요. 합성 음성임을 항상 표시해요.
-                </Text>
-              </View>
-              <Toggle
-                label="음성 동의 요청"
-                on={consents.voiceClone}
-                onChange={() => {
-                  toggleConsent('voiceClone');
-                  showToast(
-                    consents.voiceClone
-                      ? '요청을 취소했어요'
-                      : `${name}에게 음성 동의 요청을 보냈어요`,
-                  );
-                }}
-              />
-            </View>
-          </ListCard>
+          {active ? (
+            <Note className="mt-3">
+              {name}가 승인한 내용만 AI 답변에 쓰여요. 승인한 내용은 {name}만 볼 수 있어요.
+            </Note>
+          ) : (
+            <Note className="mt-3">
+              {name}가 인터뷰를 마치고 프로필을 승인하면 켜져요. 인터뷰는 {name} 화면에서 진행해요.
+            </Note>
+          )}
           <SectionTitle>데이터 · 동의 철회</SectionTitle>
           <ListCard>
-            <View className="flex-row items-center gap-3 px-5 py-4">
-              <View className="flex-1">
-                <Text weight="medium">{name} 클론 잠시 끄기</Text>
-                <Text variant="sub" tone="text2" className="mt-0.5">
-                  끄는 동안은 기본 엄빠 AI로 답해요. 데이터는 그대로예요.
-                </Text>
-              </View>
-              <Toggle
-                label={`${name} 클론 잠시 끄기`}
-                on={off}
-                onChange={() => {
-                  set({
-                    cloneOff: off ? cloneOff.filter((x) => x !== 'mom') : [...cloneOff, 'mom'],
-                  });
-                  showToast(off ? `${name} 클론을 다시 켰어요` : `${name} 클론을 껐어요`);
-                }}
-              />
-            </View>
             <Pressable
               accessibilityRole="button"
               onPress={() => setDel(true)}
-              // ds-ok: 리스트 행 구분선
-              className="flex-row items-center gap-3 border-t border-divider px-5 py-4 active:bg-inset">
+              className="flex-row items-center gap-3 px-5 py-4 active:bg-inset">
               <View className="flex-1">
                 <Text weight="medium" tone="danger">
-                  클론 데이터 지우기
+                  {active ? '클론 해제하기' : '클론 요청 취소하기'}
                 </Text>
                 <Text variant="sub" tone="text2">
-                  인터뷰 · 말투 · 목소리를 모두 지워요
+                  인터뷰 답변과 프로필을 지우고 기본 엄빠 AI로 돌아가요
                 </Text>
               </View>
               <Icon name="chevronRight" size={20} className="text-text-off" />
             </Pressable>
           </ListCard>
           <Text variant="meta" tone="text3" className="mt-2 px-1">
-            {name}도 {name} 화면에서 언제든 동의를 철회하거나 내용을 고칠 수 있어요. 철회하면 바로
-            반영돼요.
+            {name}도 {name} 화면에서 언제든 클론을 해제할 수 있어요. 해제하면 바로 반영돼요.
           </Text>
           <Sheet visible={del} onClose={() => setDel(false)}>
-            <Text variant="head">{name} 클론 데이터를 지울까요?</Text>
+            <Text variant="head">{name} 클론을 해제할까요?</Text>
             <View className="mt-3 gap-1.5">
               <Text variant="sub" tone="text2">
-                · AI 인터뷰 20개 답변, 말투 분석, 목소리 데이터를 지워요
+                · AI 인터뷰 답변과 승인한 프로필을 지워요
+              </Text>
+              <Text variant="sub" tone="text2">
+                · 이후 AI 답변은 기본 엄빠 AI로 바뀌어요
               </Text>
               <Text variant="sub" tone="text2">
                 · {name}가 직접 쓴 답장과 가족 노하우는 남아요
-              </Text>
-              <Text variant="sub" tone="text2">
-                · {name}에게 지웠다는 알림이 가요
               </Text>
             </View>
             <View className="mt-6 flex-row gap-2">
@@ -353,24 +282,23 @@ export function CloneSetupPage() {
               <View className="flex-1">
                 <Cta
                   tone="danger"
-                  onPress={() => {
-                    setDel(false);
-                    set({ cloneOff: [...new Set([...cloneOff, 'mom'])] });
-                    showToast(`${name} 클론 데이터를 지웠어요`);
-                  }}>
-                  지우기
+                  disabled={release.isPending}
+                  onPress={() =>
+                    release.mutate(clone.id, {
+                      onSuccess: () => {
+                        setDel(false);
+                        setPickedId(null);
+                        showToast(`${name} 클론을 해제했어요`);
+                      },
+                      onError: (e: Error) => showToast(e.message || '해제하지 못했어요'),
+                    })
+                  }>
+                  해제하기
                 </Cta>
               </View>
             </View>
           </Sheet>
         </>
-      ) : (
-        clone && (
-          <Note className="mt-3">
-            {name}가 인터뷰를 마치고 프로필을 승인하면 여기에 보여요. 인터뷰는 {name} 화면에서
-            진행해요.
-          </Note>
-        )
       )}
       {list.length > 0 && (
         <View className="mt-3">
