@@ -127,51 +127,6 @@ export type Person = {
   since: string;
 };
 
-export type Post = {
-  id: string;
-  author: string;
-  mine?: boolean;
-  time: string;
-  text: string;
-  photo?: { label: string };
-  audience: string;
-  reactions: { name: string; text: string }[];
-};
-
-export const posts: Post[] = [
-  {
-    id: 'f1',
-    author: '한국',
-    mine: true,
-    time: '어제 저녁',
-    text: '엄마 레시피로 김치찌개 처음 성공! 김치가 덜 시어서 식초 반 숟갈 넣었어.',
-    photo: { label: '김치찌개' },
-    audience: '엄마, 아빠, 문강현',
-    reactions: [
-      { name: '엄마', text: '오 색 잘 나왔네. 두부는 나중에 넣었지?' },
-      { name: '문강현', text: '다음에 해줘' },
-    ],
-  },
-  {
-    id: 'f2',
-    author: '엄마',
-    time: '2일 전',
-    text: '베란다 국화 폈다. 너 이사 간 집에도 화분 하나 들여.',
-    photo: { label: '국화 화분' },
-    audience: '가족',
-    reactions: [{ name: '한국', text: '나 화분 있어! 물 잘 주고 있음' }],
-  },
-  {
-    id: 'f3',
-    author: '한국',
-    mine: true,
-    time: '5일 전',
-    text: '처음으로 이불 빨래 함. 건조기 없이 말리는 데 이틀 걸림…',
-    audience: '엄마',
-    reactions: [],
-  },
-];
-
 export type Question = {
   id: string;
   to: string;
