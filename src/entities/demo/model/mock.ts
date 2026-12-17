@@ -33,36 +33,11 @@ export const styles: { id: StyleId; name: string; desc: string; sample: string }
 
 export type CalEvent = {
   id: string;
-  day: number;
   time: string;
   title: string;
   place?: string;
   note?: string;
 };
-
-export const events: CalEvent[] = [
-  { id: 'e1', day: 4, time: '10:00', title: '팀 회의', place: '온라인' },
-  {
-    id: 'e2',
-    day: 4,
-    time: '19:00',
-    title: '강현이랑 저녁',
-    place: '홍대입구역',
-    note: '귀가 늦어지면 분리수거 전에 하고 나가기',
-  },
-  { id: 'e3', day: 5, time: '13:00', title: '자전거 수리 맡기기', place: '동네 자전거포' },
-  {
-    id: 'e4',
-    day: 7,
-    time: '08:30',
-    title: '건강검진',
-    place: '마포 연세내과',
-    note: '전날 21시 이후 금식',
-  },
-  { id: 'e5', day: 10, time: '18:00', title: '관리비 납부 마감' },
-  { id: 'e6', day: 13, time: '12:00', title: '엄마 생신', note: '선물 준비' },
-  { id: 'e7', day: 19, time: '15:00', title: '집주인 계약 연장 통화' },
-];
 
 export type Basis = 'observed' | 'estimated';
 
