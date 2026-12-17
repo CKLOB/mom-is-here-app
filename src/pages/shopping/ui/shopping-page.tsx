@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Linking, Pressable, TextInput, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
-import { useShoppingActions, useShoppingItems } from '@/entities/shopping';
+import { useOwnedItems, useShoppingActions, useShoppingItems } from '@/entities/shopping';
 import { cn } from '@/shared/lib/cn';
 import { isTempId } from '@/shared/lib/temp-id';
 import { useTheme } from '@/shared/lib/theme';
@@ -23,6 +23,8 @@ import {
 } from '@/shared/ui';
 
 const DIVIDER = 'border-t border-divider'; // ds-ok: 리스트 행 구분선
+
+const norm = (n: string) => n.replace(/\s/g, '');
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -57,10 +59,23 @@ function DetailHead({
 export function ShoppingPage() {
   const showToast = useStore((s) => s.showToast);
   const list = useShoppingItems();
-  const { add, remove, check } = useShoppingActions();
+  const { add, remove, check, owned } = useShoppingActions();
   const shopping = list.data ?? [];
   const { type, font, colors } = useTheme();
   const [name, setName] = useState('');
+  // '사야 해'로 답한 항목은 이번에 다시 묻지 않는다
+  const [skipped, setSkipped] = useState<number[]>([]);
+  const ownedList = useOwnedItems();
+  // 레시피에서 담았고 아직 안 산 재료 중, 집에 있다고 확인한 적 없는 것을 물어본다
+  const ownedNames = new Set((ownedList.data ?? []).map((o) => norm(o.name)));
+  const pantry = shopping.filter(
+    (i) =>
+      i.source === 'RECIPE' &&
+      !i.checked &&
+      !isTempId(i.id) &&
+      !skipped.includes(i.id) &&
+      !ownedNames.has(norm(i.name)),
+  );
   const left = shopping.filter((i) => !i.checked).length;
   const onError = () => showToast('잠깐 문제가 생겼어요. 다시 시도해 주세요');
   const addShop = (n: string) => add.mutate({ name: n }, { onError });
@@ -123,6 +138,47 @@ export function ShoppingPage() {
                 <Icon name="plus" size={20} className="text-text-1" />
               </Pressable>
             </View>
+
+            {pantry.length > 0 && (
+              <>
+                <SectionTitle>집에 있는지 알려줘</SectionTitle>
+                <ListCard>
+                  {pantry.map((p, i) => (
+                    <View
+                      key={p.id}
+                      className={cn('flex-row items-center gap-2 px-5 py-3.5', i > 0 && DIVIDER)}>
+                      <View className="min-w-0 flex-1">
+                        <Text weight="medium">{p.name}</Text>
+                        {!!p.sourceName && (
+                          <Text variant="meta" tone="text3">
+                            {p.sourceName}에 필요해요
+                          </Text>
+                        )}
+                      </View>
+                      {(['have', 'need'] as const).map((v) => (
+                        <Pressable
+                          key={v}
+                          accessibilityRole="button"
+                          onPress={() => {
+                            if (v === 'need') return setSkipped([...skipped, p.id]);
+                            // 집에 있다고 알리면 보유 목록에 넣고 장보기에서는 뺀다
+                            owned.mutate(p.name, {
+                              onSuccess: () => remove.mutate(p.id, { onError }),
+                              onError,
+                            });
+                          }}
+                          className="h-8 items-center justify-center rounded-chip border border-hairline px-3" // ds-ok: 선택 칩 외곽선
+                        >
+                          <Text variant="sub" weight="medium" tone="text2">
+                            {v === 'have' ? '있어' : '사야 해'}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  ))}
+                </ListCard>
+              </>
+            )}
 
             {(
               [
