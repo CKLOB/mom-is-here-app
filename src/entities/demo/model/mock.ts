@@ -72,16 +72,6 @@ export const events: CalEvent[] = [
 
 export type Basis = 'observed' | 'estimated';
 
-export type Pattern = { id: string; label: string; value: string; basis: Basis };
-
-export const patterns: Pattern[] = [
-  { id: 'p1', label: '평일 기상', value: '오전 7시 30분 전후', basis: 'observed' },
-  { id: 'p2', label: '빨래 주기', value: '6~7일에 한 번, 주로 주말', basis: 'estimated' },
-  { id: 'p3', label: '장보기', value: '수요일 퇴근길', basis: 'estimated' },
-  { id: 'p4', label: '분리수거', value: '화·금 아침 (지난주 금요일 건너뜀)', basis: 'observed' },
-  { id: 'p5', label: '집밥', value: '주 3회, 저녁 위주', basis: 'estimated' },
-];
-
 export const pantryCheck = [
   { id: 'k1', name: '김치', note: '김치찌개에 필요해요' },
   { id: 'k2', name: '고춧가루', note: '김치찌개에 필요해요' },
