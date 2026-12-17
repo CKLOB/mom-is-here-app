@@ -1,2 +1,9 @@
-export { type CalendarEvent, type TodaySnapshot, type Weather } from './api/calendar';
-export { useCreateEvent, useToday } from './model/use-calendar';
+export {
+  type CalendarChore,
+  type CalendarDay,
+  type CalendarEvent,
+  type CalendarMonth,
+  type TodaySnapshot,
+  type Weather,
+} from './api/calendar';
+export { useCreateEvent, useMonth, useToday } from './model/use-calendar';
