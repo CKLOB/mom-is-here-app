@@ -12,7 +12,11 @@ export type OAuthLoginBody = {
   authorizationCode?: string;
 };
 
-export type OAuthLoginResponse = Tokens & { newMember: boolean };
+/** onboardingCompletedAt이 null이면 약관 동의와 온보딩을 거쳐야 한다 */
+export type OAuthLoginResponse = Tokens & {
+  newMember: boolean;
+  onboardingCompletedAt: string | null;
+};
 
 export const loginWithOAuth = (body: OAuthLoginBody) =>
   request<OAuthLoginResponse>('/v1/auth/oauth/login', { method: 'POST', body, auth: false });
