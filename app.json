@@ -39,6 +39,7 @@
         }
       ],
       "expo-status-bar",
+      ["expo-navigation-bar", { "enforceContrast": false }],
       [
         "react-native-audio-api",
         {
