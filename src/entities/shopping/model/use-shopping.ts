@@ -7,15 +7,19 @@ import {
   addShoppingItem,
   confirmOwnedItem,
   deleteShoppingItem,
+  fetchOwnedItems,
   fetchShoppingItems,
   setShoppingItemChecked,
   type ShoppingItem,
 } from '../api/shopping';
 
 const KEY = ['shopping', 'items'] as const;
+const OWNED_KEY = ['shopping', 'owned'] as const;
 const ADD_KEY = ['shopping', 'add'] as const;
 
 export const useShoppingItems = () => useQuery({ queryKey: KEY, queryFn: fetchShoppingItems });
+
+export const useOwnedItems = () => useQuery({ queryKey: OWNED_KEY, queryFn: fetchOwnedItems });
 
 export function useShoppingActions() {
   const qc = useQueryClient();
@@ -77,7 +81,10 @@ export function useShoppingActions() {
     onSettled: refresh,
   });
   const fromRecipe = useMutation({ mutationFn: addFromRecipe, onSuccess: refresh });
-  const owned = useMutation({ mutationFn: confirmOwnedItem });
+  const owned = useMutation({
+    mutationFn: confirmOwnedItem,
+    onSuccess: () => qc.invalidateQueries({ queryKey: OWNED_KEY }),
+  });
 
   return { add, remove, check, owned, fromRecipe };
 }
