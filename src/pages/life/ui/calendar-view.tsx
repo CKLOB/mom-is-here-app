@@ -1,0 +1,161 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
+
+import { useMonth, type CalendarDay } from '@/entities/calendar';
+import type { CalEvent } from '@/entities/demo';
+import { cn } from '@/shared/lib/cn';
+import { ErrorState, Icon, ListCard, SectionTitle, Skeleton, Text } from '@/shared/ui';
+
+import { EventRow } from './event-row';
+
+const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const dateKey = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
+const hm = (iso: string) => {
+  const d = new Date(iso);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+/** 월간 달력: 서버의 월 조회(일정 + 집안일 예정일)를 보여준다 */
+export function CalendarView() {
+  const now = new Date();
+  const [ym, setYm] = useState({ year: now.getFullYear(), month: now.getMonth() + 1 });
+  const [sel, setSel] = useState(now.getDate());
+  const query = useMonth(ym.year, ym.month);
+
+  const todayKey = dateKey(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  const firstDow = new Date(ym.year, ym.month - 1, 1).getDay();
+  const lastDay = new Date(ym.year, ym.month, 0).getDate();
+  const cells = [
+    ...Array.from({ length: firstDow }, () => null),
+    ...Array.from({ length: lastDay }, (_, i) => i + 1),
+  ];
+
+  const byDate = new Map<string, CalendarDay>((query.data?.days ?? []).map((d) => [d.date, d]));
+  const selKey = dateKey(ym.year, ym.month, Math.min(sel, lastDay));
+  const selDay = byDate.get(selKey);
+  const dayEvents: CalEvent[] = (selDay?.events ?? [])
+    .map((e) => ({ id: String(e.id), time: hm(e.startAt), title: e.title }))
+    .sort((a, b) => a.time.localeCompare(b.time));
+  const dayChores = selDay?.chores ?? [];
+
+  const move = (delta: number) => {
+    const d = new Date(ym.year, ym.month - 1 + delta, 1);
+    setYm({ year: d.getFullYear(), month: d.getMonth() + 1 });
+    setSel(1);
+  };
+
+  return (
+    <View>
+      <View className="rounded-card bg-card px-3 pb-3 pt-5">
+        <View className="flex-row items-center justify-between px-2">
+          <Text variant="head">
+            {ym.year}년 {ym.month}월
+          </Text>
+          <View className="flex-row items-center gap-1">
+            {([-1, 1] as const).map((delta) => (
+              <Pressable
+                key={delta}
+                accessibilityRole="button"
+                accessibilityLabel={delta < 0 ? '이전 달' : '다음 달'}
+                hitSlop={8}
+                onPress={() => move(delta)}
+                className="size-9 items-center justify-center rounded-inset active:bg-inset">
+                <Icon
+                  name={delta < 0 ? 'chevronLeft' : 'chevronRight'}
+                  size={20}
+                  className="text-text-2"
+                />
+              </Pressable>
+            ))}
+          </View>
+        </View>
+        <View className="mt-4 flex-row">
+          {WEEK.map((w) => (
+            <Text key={w} variant="meta" tone="text3" className="flex-1 pb-2 text-center">
+              {w}
+            </Text>
+          ))}
+        </View>
+        <View className="flex-row flex-wrap gap-y-1">
+          {cells.map((d, i) => {
+            const key = d === null ? '' : dateKey(ym.year, ym.month, d);
+            const isSel = d !== null && key === selKey;
+            const isToday = key === todayKey;
+            const has = d !== null && byDate.has(key);
+            return (
+              <View key={d === null ? 'x' + i : d} className="w-[14.2857%] items-center">
+                {d !== null && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSel }}
+                    onPress={() => setSel(d)}
+                    className={cn(
+                      'h-11 w-10 items-center justify-center rounded-inset',
+                      isSel && 'bg-toast',
+                    )}>
+                    <Text
+                      weight={isSel || isToday ? 'semibold' : undefined}
+                      tone={isSel ? 'onAccent' : isToday ? 'accent' : 'text1'}>
+                      {d}
+                    </Text>
+                    <View
+                      className={cn(
+                        'mt-0.5 size-1 rounded-chip',
+                        has ? (isSel ? 'bg-on-accent' : 'bg-text-off') : 'bg-transparent',
+                      )}
+                    />
+                  </Pressable>
+                )}
+              </View>
+            );
+          })}
+        </View>
+      </View>
+      <SectionTitle
+        action={
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={12}
+            onPress={() => router.push('/event/new')}
+            className="flex-row items-center gap-1 active:opacity-60">
+            <Icon name="plus" size={14} className="text-text-3" />
+            <Text variant="sub" tone="text3">
+              일정 넣기
+            </Text>
+          </Pressable>
+        }>
+        {ym.month}월 {Math.min(sel, lastDay)}일
+      </SectionTitle>
+      {query.isPending ? (
+        <Skeleton variant="list" />
+      ) : query.isError ? (
+        <ErrorState onRetry={() => query.refetch()} />
+      ) : dayEvents.length + dayChores.length === 0 ? (
+        <View className="rounded-card bg-card py-10">
+          <Text variant="sub" tone="text3" className="text-center">
+            {query.data?.calendarIntegrated === false
+              ? '캘린더 연동을 켜면 일정도 보여요'
+              : '비어 있는 날이에요'}
+          </Text>
+        </View>
+      ) : (
+        <ListCard>
+          {dayEvents.map((e) => (
+            <EventRow key={e.id} e={e} />
+          ))}
+          {dayChores.map((c) => (
+            <View key={c.routineId} className="flex-row gap-4 px-5 py-4">
+              <Text variant="sub" weight="medium" tone="text3" className="w-11 shrink-0">
+                할 일
+              </Text>
+              <Text weight="medium">{c.title}</Text>
+            </View>
+          ))}
+        </ListCard>
+      )}
+    </View>
+  );
+}
