@@ -187,19 +187,6 @@ export const myTips: MyTip[] = [
   },
 ];
 
-/** 음성 데이터: 기본은 글로 바꾼 뒤 음성을 바로 지움. 남는 건 글 기록뿐 */
-export type VoiceLog = { id: string; kind: string; text: string; when: string };
-export const voiceLogs: VoiceLog[] = [
-  { id: 'v1', kind: '음성 질문', text: '“패딩 세탁기에 돌려도 돼?”', when: '오늘 오전 8:12' },
-  {
-    id: 'v2',
-    kind: '음성 질문',
-    text: '“김치볶음밥 어떻게 해?”',
-    when: '어제 오후 7:40',
-  },
-  { id: 'v3', kind: '음성 질문', text: '“이불 빨래 얼마나 자주 해?”', when: '12월 1일' },
-];
-
 export const districts = [
   '서울 마포구',
   '서울 서대문구',

@@ -3,15 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { SocialProvider } from '@/shared/ui';
-import {
-  myTips as seedMyTips,
-  voiceLogs as seedVoiceLogs,
-  type MyTip,
-  type Perm,
-  type PermKey,
-  type StyleId,
-  type VoiceLog,
-} from './mock';
+import { myTips as seedMyTips, type MyTip, type Perm, type PermKey, type StyleId } from './mock';
 
 type NagLevel = 1 | 2 | 3;
 export type DemoState = 'normal' | 'empty' | 'loading' | 'error';
@@ -47,9 +39,6 @@ export type Store = {
   myTips: MyTip[];
   /** 내가 받은 맞춤 가이드 ID. 서버에 목록이 없어 기기에 기록한다(최신순) */
   myGuideIds: number[];
-  voiceLogs: VoiceLog[];
-  voiceKeep: 'none' | '7d';
-  ttsVoice: 'calm' | 'bright';
   perms: Record<PermKey, Perm>;
   /** 부모(데모: 아빠) 음성 클로닝 상태 (AI-05) */
 
@@ -65,7 +54,6 @@ export type Store = {
   reset: () => void;
   addMyTip: (t: Pick<MyTip, 'title' | 'body' | 'category'>) => void;
   addMyGuide: (id: number) => void;
-  removeVoiceLog: (id: string | 'all') => void;
   setPerm: (k: PermKey, v: Perm) => void;
 };
 
@@ -94,14 +82,14 @@ const seed = () => ({
   region: '서울 마포구',
   myTips: seedMyTips,
   myGuideIds: [] as number[],
-  voiceLogs: seedVoiceLogs,
-  voiceKeep: 'none' as 'none' | '7d',
-  ttsVoice: 'calm' as 'calm' | 'bright',
   perms: { mic: 'ask', calendar: 'granted', push: 'ask' } as Record<PermKey, Perm>,
 });
 
 /** 더는 쓰지 않아 저장소에서 지우는 옛 키 */
 const REMOVED = [
+  'voiceLogs',
+  'voiceKeep',
+  'ttsVoice',
   'parentVoice',
   'readNotis',
   'pendingOnboarding',
@@ -155,14 +143,12 @@ export const useStore = create<Store>()(
         })),
       addMyGuide: (id) =>
         set((s) => ({ myGuideIds: [id, ...s.myGuideIds.filter((x) => x !== id)].slice(0, 20) })),
-      removeVoiceLog: (id) =>
-        set((s) => ({ voiceLogs: id === 'all' ? [] : s.voiceLogs.filter((v) => v.id !== id) })),
       setPerm: (k, v) => set((s) => ({ perms: { ...s.perms, [k]: v } })),
     }),
     {
       name: 'ummawatda-demo',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 13,
+      version: 14,
       partialize: ({ toast: _t, demoState: _d, ...rest }) => rest,
       // v2: 목데이터 이름 변경 — 저장된 글·대화를 새 시드로 교체(온보딩 상태는 유지)
       // v3: 기획서 18개 기능에 맞춤 — 통화·카메라 권한 제거, 가족 노하우 저장 요청 상태 추가
@@ -176,6 +162,7 @@ export const useStore = create<Store>()(
       // v11: 알림 읽음(readNotis) 제거 — 서버 알림함의 읽음 상태를 쓴다
       // v12: 온보딩 이어하기(pendingOnboarding) 제거 — 서버의 온보딩 완료 시각을 쓴다
       // v13: 부모 음성 등록 여부(parentVoice) 제거 — 서버의 음색 등록 상태를 쓴다
+      // v14: 음성 기록·보관·목소리 선택(voiceLogs·voiceKeep·ttsVoice) 제거 — 서버는 음성을 저장하지 않는다
       migrate: (old, version) => {
         const s = seed();
         const o = Object.fromEntries(
@@ -188,7 +175,6 @@ export const useStore = create<Store>()(
           ...o,
           perms,
           consents: { ...s.consents, ...(o.consents ?? {}) },
-          voiceLogs: s.voiceLogs,
           loginProvider: o.loginProvider ?? null,
         } as Store;
       },
