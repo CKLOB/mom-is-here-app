@@ -156,35 +156,6 @@ export type MyTip = {
   saves?: number;
 };
 
-export const myTips: MyTip[] = [
-  {
-    id: 'mt1',
-    title: '수건 쉰내는 식초 한 컵',
-    body: '헹굼 단계에 식초 한 컵 넣으면 냄새가 빠져요.',
-    category: '세탁',
-    status: 'posted',
-    when: '11월 20일',
-    saves: 41,
-  },
-  {
-    id: 'mt2',
-    title: '원룸 결로엔 가구를 벽에서 띄우기',
-    body: '벽에서 5cm만 띄워도 곰팡이가 덜 생겨요.',
-    category: '주거',
-    status: 'review',
-    when: '어제',
-  },
-  {
-    id: 'mt3',
-    title: '우리 동네 분리수거 요일 정리',
-    body: '○○빌라 앞은 화·금 저녁 8시 이후에 내놓으면 돼요.',
-    category: '주거',
-    status: 'hidden',
-    when: '11월 29일',
-    reason: '사는 곳을 알 수 있는 내용이 있어서 숨겼어요',
-  },
-];
-
 export const districts = [
   '서울 마포구',
   '서울 서대문구',
