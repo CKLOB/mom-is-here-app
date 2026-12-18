@@ -52,7 +52,6 @@ export type Store = {
   ttsVoice: 'calm' | 'bright';
   perms: Record<PermKey, Perm>;
   /** 부모(데모: 아빠) 음성 클로닝 상태 (AI-05) */
-  parentVoice: 'none' | 'active';
 
   finishOnboarding: (style: StyleId, areas: string[]) => void;
   setStyle: (s: StyleId) => void;
@@ -99,11 +98,11 @@ const seed = () => ({
   voiceKeep: 'none' as 'none' | '7d',
   ttsVoice: 'calm' as 'calm' | 'bright',
   perms: { mic: 'ask', calendar: 'granted', push: 'ask' } as Record<PermKey, Perm>,
-  parentVoice: 'none' as 'none' | 'active',
 });
 
 /** 더는 쓰지 않아 저장소에서 지우는 옛 키 */
 const REMOVED = [
+  'parentVoice',
   'readNotis',
   'pendingOnboarding',
   'phone',
@@ -163,7 +162,7 @@ export const useStore = create<Store>()(
     {
       name: 'ummawatda-demo',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 12,
+      version: 13,
       partialize: ({ toast: _t, demoState: _d, ...rest }) => rest,
       // v2: 목데이터 이름 변경 — 저장된 글·대화를 새 시드로 교체(온보딩 상태는 유지)
       // v3: 기획서 18개 기능에 맞춤 — 통화·카메라 권한 제거, 가족 노하우 저장 요청 상태 추가
@@ -176,6 +175,7 @@ export const useStore = create<Store>()(
       // v10: 공유 글(posts) 제거 — 서버 공유 글을 쓴다
       // v11: 알림 읽음(readNotis) 제거 — 서버 알림함의 읽음 상태를 쓴다
       // v12: 온보딩 이어하기(pendingOnboarding) 제거 — 서버의 온보딩 완료 시각을 쓴다
+      // v13: 부모 음성 등록 여부(parentVoice) 제거 — 서버의 음색 등록 상태를 쓴다
       migrate: (old, version) => {
         const s = seed();
         const o = Object.fromEntries(

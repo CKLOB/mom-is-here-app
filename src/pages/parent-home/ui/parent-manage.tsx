@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
+import { useDeleteVoice, useMyVoice } from '@/entities/voice-clone';
 import { cn } from '@/shared/lib/cn';
 import { Cta, Icon, ListCard, SectionTitle, Sheet, Text, Toggle } from '@/shared/ui';
 
@@ -36,8 +37,9 @@ function ManageRow({ title, sub, right }: { title: string; sub: string; right: R
 /** 부모 본인의 데이터 · 동의 관리 */
 export function ParentManage({ me }: { me: string }) {
   const showToast = useStore((s) => s.showToast);
-  const parentVoice = useStore((s) => s.parentVoice);
-  const set = useStore((s) => s.set);
+  const voice = useMyVoice().data;
+  const deleteVoice = useDeleteVoice();
+  const hasVoice = !!voice?.registered;
   const [useAi, setUseAi] = useState(true);
   const [withdraw, setWithdraw] = useState(false);
   const [leave, setLeave] = useState(false);
@@ -76,17 +78,15 @@ export function ParentManage({ me }: { me: string }) {
         <ManageRow
           title="내 목소리로 읽어주기"
           sub={
-            parentVoice === 'active'
+            hasVoice
               ? `사용 중 · 자녀의 생활 안내에만 · 합성 음성 표시`
-              : '선택 · 본인 확인과 녹음 3분이 필요해요'
+              : '선택 · 녹음 2분과 본인 확인이 필요해요'
           }
           right={
             <Toggle
               label="내 목소리로 읽어주기"
-              on={parentVoice === 'active'}
-              onChange={() =>
-                parentVoice === 'active' ? setWithdraw(true) : router.push('/parent/voice')
-              }
+              on={hasVoice}
+              onChange={() => (hasVoice ? setWithdraw(true) : router.push('/parent/voice'))}
             />
           }
         />
@@ -120,9 +120,11 @@ export function ParentManage({ me }: { me: string }) {
             <Cta
               tone="danger"
               onPress={() => {
-                set({ parentVoice: 'none' });
                 setWithdraw(false);
-                showToast('목소리 데이터를 지웠어요');
+                deleteVoice.mutate(undefined, {
+                  onSuccess: () => showToast('목소리 데이터를 지웠어요'),
+                  onError: () => showToast('지우지 못했어요. 다시 시도해 주세요'),
+                });
               }}>
               철회하고 지우기
             </Cta>
