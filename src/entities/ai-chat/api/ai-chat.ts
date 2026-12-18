@@ -75,3 +75,28 @@ export const sendMessage = (conversationId: number, body: SendChatBody) =>
 /** 질문과 답변을 시간순으로 */
 export const fetchMessages = (conversationId: number) =>
   request<ChatMessage[]>(`/v1/ai-conversations/${conversationId}/messages`);
+
+/** 지난 대화 한 줄. 90일이 지난 대화는 오지 않는다 */
+export type ConversationSummary = {
+  conversationId: number;
+  /** 첫 질문 앞부분 */
+  title: string;
+  lastMessagePreview: string;
+  lastMessageAt: string;
+  /** 부모 클론이 답한 대화면 그 클론. 기본 엄빠 대화이거나 클론이 해제됐으면 null */
+  cloneId: number | null;
+};
+
+export type ConversationPage = {
+  items: ConversationSummary[];
+  nextCursor: string | null;
+  hasNext: boolean;
+};
+
+export const fetchConversations = (cursor?: string) =>
+  request<ConversationPage>(
+    `/v1/ai-conversations?size=20${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
+  );
+
+export const deleteConversation = (conversationId: number) =>
+  request<void>(`/v1/ai-conversations/${conversationId}`, { method: 'DELETE' });

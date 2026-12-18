@@ -10,3 +10,5 @@ export {
 } from './api/ai-chat';
 export { chatErrorMessage } from './lib/error';
 export { useAiChat, type PendingQuestion } from './model/use-ai-chat';
+export { useConversations, useDeleteConversation } from './model/use-conversations';
+export { type ConversationSummary } from './api/ai-chat';
