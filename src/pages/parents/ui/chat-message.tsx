@@ -20,6 +20,8 @@ export function Rise({ className, children }: { className?: string; children: Re
 type Props = {
   m: ChatView;
   speaking: boolean;
+  /** 읽는 중 안내 문구 (어느 합성 음성인지) */
+  speakingLabel: string;
   onStopSpeaking: () => void;
   /** 👎를 처음 누르면 신고 시트를 연다 */
   onReport: () => void;
@@ -28,7 +30,15 @@ type Props = {
 };
 
 /** 채팅 말풍선 하나: 실패 · 내 질문 · AI 답(출처 · 읽기 · 안전 안내 · 피드백 · 할 일 · 부모에게 묻기) */
-export function ChatMessage({ m, speaking, onStopSpeaking, onReport, onRetry, onDiscard }: Props) {
+export function ChatMessage({
+  m,
+  speaking,
+  speakingLabel,
+  onStopSpeaking,
+  onReport,
+  onRetry,
+  onDiscard,
+}: Props) {
   const feedback = useStore((s) => s.feedback[m.key]);
   const setFeedback = useStore((s) => s.setFeedback);
   const showToast = useStore((s) => s.showToast);
@@ -107,7 +117,7 @@ export function ChatMessage({ m, speaking, onStopSpeaking, onReport, onRetry, on
             <View className="mt-3 flex-row items-center gap-2 rounded-inset bg-inset px-3 py-2">
               <Icon name="megaphone" size={14} className="text-text-2" />
               <Text variant="meta" tone="text2">
-                기본 합성 음성으로 읽는 중
+                {speakingLabel}
               </Text>
               <Pressable
                 accessibilityRole="button"

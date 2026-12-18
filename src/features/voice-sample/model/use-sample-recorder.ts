@@ -2,7 +2,7 @@ import { File, Paths } from 'expo-file-system';
 import { useRef } from 'react';
 import { AudioManager, AudioRecorder } from 'react-native-audio-api';
 
-import { floatToPcm16, pcm16ToWav } from '../lib/wav';
+import { floatToPcm16, pcm16ToWav } from '@/shared/lib/wav';
 
 /** 목소리 샘플 녹음 형식: 16kHz 16-bit 모노 WAV. 3분이어도 6MB 안팎이라 10MB 상한 안이다 */
 const SAMPLE_RATE = 16000;

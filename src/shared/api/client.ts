@@ -88,7 +88,8 @@ export function createApiClient({ baseUrl, onSessionExpired, fetchImpl = fetch }
     return new ApiError(res.status, message);
   }
 
-  async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  /** 인증 · 재발급을 거친 원본 응답. 음성 같은 JSON이 아닌 본문을 받을 때 쓴다. 실패하면 던진다 */
+  async function requestRaw(path: string, init: RequestInit = {}): Promise<Response> {
     const useAuth = init.auth !== false;
     let res = await send(path, init, useAuth ? ((await getTokens())?.accessToken ?? null) : null);
 
@@ -97,12 +98,17 @@ export function createApiClient({ baseUrl, onSessionExpired, fetchImpl = fetch }
       if (next) res = await send(path, init, next.accessToken);
     }
     if (!res.ok) throw await toError(res);
+    return res;
+  }
+
+  async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+    const res = await requestRaw(path, init);
     if (res.status === 204) return undefined as T;
     const text = await res.text();
     return (text ? JSON.parse(text) : undefined) as T;
   }
 
-  return { request, url };
+  return { request, requestRaw, url };
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;

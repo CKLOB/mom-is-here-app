@@ -10,16 +10,20 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useSpeak, useTranscribe } from '@/entities/ai-voice';
 import { parentName, useClones } from '@/entities/clone';
 import {
   useAiChat,
   useConversations,
   useDeleteConversation,
+  type ChatMessage as AiMessage,
   type ConversationSummary,
 } from '@/entities/ai-chat';
 import { quickAsks, useStore } from '@/entities/demo';
 import { MainHeader } from '@/features/main-header';
 import { usePermission } from '@/features/permission';
+import { useSpeechPlayer, useVoiceInput, VOICE_TYPE, VoiceMicDenied } from '@/features/voice-chat';
+import { ApiError } from '@/shared/api';
 import { cn } from '@/shared/lib/cn';
 import { useTheme } from '@/shared/lib/theme';
 import {
@@ -73,6 +77,15 @@ export function ParentsPage() {
   const [voice, setVoice] = useState(false);
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState<string | null>(null);
+  const [speakingLabel, setSpeakingLabel] = useState('기본 합성 음성으로 읽는 중');
+  const player = useSpeechPlayer();
+  const speakAnswer = useSpeak();
+  const input = useVoiceInput();
+  const transcribe = useTranscribe();
+  const stopSpeaking = () => {
+    player.stop();
+    setSpeaking(null);
+  };
 
   const scroll = useRef<ScrollViewInstance>(null);
   // 메시지 수나 입력 중 표시가 바뀌면 다음 레이아웃 뒤에 맨 아래로 (웹 scrollIntoView)
@@ -90,8 +103,51 @@ export function ParentsPage() {
   }, []);
 
   /** 음성으로 물었으면 받은 답을 읽어 준다 */
-  const speak = (answer: { id: number } | undefined) => {
-    if (answer && voice) setSpeaking(`m${answer.id}`);
+  const speak = (answer: AiMessage | undefined) => {
+    if (!answer || !voice) return;
+    const key = `m${answer.id}`;
+    setSpeaking(key);
+    // 부모 클론과 대화 중이면 그 부모가 등록한 목소리를 먼저 쓴다. 없으면 서버가 기본 음성으로 바꾼다
+    const ownerId = persona === 'mom' ? activeClone?.parentMemberId : undefined;
+    speakAnswer.mutate(
+      { text: answer.content, messageId: answer.id, ownerId },
+      {
+        onSuccess: (r) => {
+          setSpeakingLabel(
+            r.source === 'CLONED' && activeClone
+              ? `${parentName(activeClone.parentLabel)} 목소리를 본뜬 합성 음성으로 읽는 중`
+              : '기본 합성 음성으로 읽는 중',
+          );
+          player.play(r.audio).finally(() => setSpeaking((cur) => (cur === key ? null : cur)));
+        },
+        onError: (e) => {
+          setSpeaking((cur) => (cur === key ? null : cur));
+          showToast(e instanceof ApiError ? e.message : '음성으로 읽지 못했어요');
+        },
+      },
+    );
+  };
+
+  /** 말하기를 끝내면 녹음을 글로 바꿔 질문으로 보낸다 */
+  const finishListening = async () => {
+    setListening(false);
+    try {
+      const uri = await input.stop();
+      const text = (await transcribe.mutateAsync({ uri, type: VOICE_TYPE })).trim();
+      if (text) send(text);
+      else showToast('잘 듣지 못했어요. 다시 말해 주세요');
+    } catch (e) {
+      showToast(e instanceof ApiError ? e.message : '음성을 글로 바꾸지 못했어요');
+    }
+  };
+  const startListening = async () => {
+    stopSpeaking();
+    try {
+      await input.start();
+      setListening(true);
+    } catch (e) {
+      showToast(e instanceof VoiceMicDenied ? e.message : '녹음을 시작하지 못했어요');
+    }
   };
   const send = (q: string) => {
     if (!q.trim() || typing) return;
@@ -215,7 +271,8 @@ export function ParentsPage() {
               key={m.key}
               m={m}
               speaking={speaking === m.key}
-              onStopSpeaking={() => setSpeaking(null)}
+              speakingLabel={speakingLabel}
+              onStopSpeaking={stopSpeaking}
               onReport={() => setReport(m.key)}
               onRetry={() => {
                 if (m.kind === 'failed') ai.retry(m.pendingKey)?.then(speak);
@@ -275,15 +332,17 @@ export function ParentsPage() {
                   ))
                 ) : (
                   <Text variant="sub" tone="text3">
-                    {consents.voice
-                      ? '버튼을 누르고 말해보세요'
-                      : '설정에서 음성 이용에 동의해야 해요'}
+                    {!consents.voice
+                      ? '설정에서 음성 이용에 동의해야 해요'
+                      : transcribe.isPending
+                        ? '글로 바꾸는 중이에요'
+                        : '버튼을 누르고 말해보세요'}
                   </Text>
                 )}
               </View>
               {listening && (
                 <Text variant="sub" tone="text2" className="mt-1">
-                  “패딩 세탁기에 돌려도 돼?”
+                  듣고 있어요. 다 말하면 한 번 더 눌러 주세요
                 </Text>
               )}
               <View className="mt-3 w-full flex-row items-center justify-between px-6">
@@ -291,6 +350,7 @@ export function ParentsPage() {
                   accessibilityRole="button"
                   accessibilityLabel="키보드로"
                   onPress={() => {
+                    input.cancel();
                     setVoice(false);
                     setListening(false);
                   }}
@@ -301,21 +361,13 @@ export function ParentsPage() {
                   accessibilityRole="button"
                   accessibilityLabel={listening ? '말하기 끝' : '말하기'}
                   scaleTo={0.9}
-                  accessibilityState={{ disabled: !consents.voice }}
-                  disabled={!consents.voice}
-                  onPress={() => {
-                    if (listening) {
-                      setListening(false);
-                      send('패딩 세탁기에 돌려도 돼?');
-                    } else {
-                      setSpeaking(null);
-                      setListening(true);
-                    }
-                  }}
+                  accessibilityState={{ disabled: !consents.voice || transcribe.isPending }}
+                  disabled={!consents.voice || transcribe.isPending}
+                  onPress={listening ? finishListening : startListening}
                   className={cn(
                     'size-16 items-center justify-center rounded-chip',
                     listening ? 'bg-toast' : 'bg-accent',
-                    !consents.voice && 'opacity-35',
+                    (!consents.voice || transcribe.isPending) && 'opacity-35',
                   )}>
                   <Icon
                     name={listening ? 'arrowUp' : 'microphone'}
@@ -387,7 +439,7 @@ export function ParentsPage() {
             accessibilityRole="button"
             onPress={() => {
               ai.reset();
-              setSpeaking(null);
+              stopSpeaking();
               setHistory(false);
               showToast('새 대화를 시작했어요');
             }}
@@ -403,7 +455,7 @@ export function ParentsPage() {
           currentId={ai.conversationId}
           onOpen={(id) => {
             ai.open(id);
-            setSpeaking(null);
+            stopSpeaking();
             setHistory(false);
           }}
         />
