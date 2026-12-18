@@ -211,7 +211,7 @@ export function MyPage() {
         ))}
         <LinkRow
           title="음성 데이터"
-          sub={`기록 ${s.voiceLogs.length}개`}
+          sub="음성 대화 · 부모님 목소리"
           onPress={() => go('/my/voice')}
           divider
         />
