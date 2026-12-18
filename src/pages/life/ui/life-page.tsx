@@ -3,9 +3,10 @@ import { useRef, type ComponentRef } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { StateGate, TODAY_LABEL, useStore } from '@/entities/demo';
+import { StateGate, useStore } from '@/entities/demo';
 import { MainHeader } from '@/features/main-header';
 import { cn } from '@/shared/lib/cn';
+import { todayLabel } from '@/shared/lib/today-label';
 import {
   Chips,
   Cta,
@@ -103,7 +104,7 @@ function FirstDay() {
     <View className="gap-3">
       <View className="rounded-card bg-card px-5 pb-5 pt-6">
         <Text variant="meta" tone="text3">
-          {TODAY_LABEL}
+          {todayLabel()}
         </Text>
         <Text variant="title" className="mt-2">
           {'반가워요! 아직 챙길 게 없어요\n몇 가지만 알려주면 내일부터 먼저 챙길게요'}
