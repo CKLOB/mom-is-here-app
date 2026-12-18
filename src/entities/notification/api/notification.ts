@@ -30,3 +30,34 @@ export const snoozeNotifications = (minutes: number) =>
     method: 'POST',
     body: { minutes },
   });
+
+export type NotificationKind = 'CARE' | 'FAMILY' | 'AI' | 'ROUTINE';
+
+export type NotificationItem = {
+  id: number;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  /** 앱 안 상대 경로. 없거나 알 수 없으면 홈 */
+  deepLink: string | null;
+  readAt: string | null;
+  createdAt: string;
+};
+
+export type NotificationPage = {
+  items: NotificationItem[];
+  nextCursor: number | null;
+  hasNext: boolean;
+};
+
+export const fetchNotifications = (cursor?: number) =>
+  request<NotificationPage>(`/v1/notifications?size=20${cursor ? `&cursor=${cursor}` : ''}`);
+
+export const fetchUnreadCount = () =>
+  request<{ unreadCount: number }>('/v1/notifications/unread-count');
+
+export const markNotificationRead = (id: number) =>
+  request<NotificationItem>(`/v1/notifications/${id}/read`, { method: 'PATCH' });
+
+export const markAllNotificationsRead = () =>
+  request<{ updatedCount: number }>('/v1/notifications/read-all', { method: 'POST' });

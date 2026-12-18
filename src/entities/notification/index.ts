@@ -10,3 +10,16 @@ export {
   useSnoozeNotifications,
   useUpdateNotificationSetting,
 } from './model/use-notification-setting';
+export { type NotificationItem, type NotificationKind } from './api/notification';
+export {
+  groupOf,
+  NOTIFICATION_GROUPS,
+  resolveDeepLink,
+  timeLabel,
+  type NotificationGroup,
+} from './lib/format';
+export {
+  useNotificationActions,
+  useNotifications,
+  useUnreadCount,
+} from './model/use-notifications';

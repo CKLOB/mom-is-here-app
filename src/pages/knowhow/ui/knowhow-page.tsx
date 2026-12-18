@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { MainHeader, StateGate, useStore } from '@/entities/demo';
+import { StateGate, useStore } from '@/entities/demo';
+import { MainHeader } from '@/features/main-header';
 import { useGuide } from '@/entities/guide';
 import { KNOWLEDGE_LABEL, useKnowledgeDocs, type KnowledgeCategory } from '@/entities/knowledge';
 import { useReportTip, useTipSave } from '@/entities/tip';

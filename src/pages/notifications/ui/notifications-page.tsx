@@ -2,36 +2,47 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { notis, StateGate, useStore, type Noti } from '@/entities/demo';
+import { StateGate } from '@/entities/demo';
+import {
+  groupOf,
+  NOTIFICATION_GROUPS,
+  resolveDeepLink,
+  timeLabel,
+  useNotificationActions,
+  useNotifications,
+  useUnreadCount,
+  type NotificationItem,
+} from '@/entities/notification';
 import { cn } from '@/shared/lib/cn';
 import {
   AppBar,
   Chips,
   EmptyState,
+  ErrorState,
   IconDot,
   ListCard,
+  Skeleton,
   Screen,
   Text,
   type IconName,
 } from '@/shared/ui';
 
-const KIND: Record<Noti['kind'], { icon: IconName; label: string }> = {
-  care: { icon: 'sparkleFill', label: '생활' },
-  routine: { icon: 'clock', label: '루틴' },
-  family: { icon: 'personsFill', label: '가족' },
-  ai: { icon: 'bubbleFill', label: '엄빠 AI' },
+const KIND: Record<NotificationItem['kind'], { icon: IconName; label: string }> = {
+  CARE: { icon: 'sparkleFill', label: '생활' },
+  ROUTINE: { icon: 'clock', label: '루틴' },
+  FAMILY: { icon: 'personsFill', label: '가족' },
+  AI: { icon: 'bubbleFill', label: '엄빠 AI' },
 };
-const GROUPS: Noti['group'][] = ['오늘', '어제', '이번 주'];
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export function NotificationsPage() {
-  const readNotis = useStore((s) => s.readNotis);
-  const readNoti = useStore((s) => s.readNoti);
-  const readAllNotis = useStore((s) => s.readAllNotis);
+  const { read, readAll } = useNotificationActions();
+  const query = useNotifications();
+  const unreadCount = useUnreadCount().data ?? 0;
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
-  const unread = notis.filter((n) => !readNotis.includes(n.id));
-  const list = filter === 'all' ? notis : unread;
+  const notis = (query.data?.pages ?? []).flatMap((p) => p.items);
+  const list = filter === 'all' ? notis : notis.filter((n) => !n.readAt);
 
   return (
     <Screen
@@ -56,7 +67,7 @@ export function NotificationsPage() {
               <Chips
                 items={[
                   ['all', '전체'],
-                  ['unread', `안 읽음 ${unread.length}`],
+                  ['unread', `안 읽음 ${unreadCount}`],
                 ]}
                 value={filter}
                 onChange={setFilter}
@@ -64,11 +75,11 @@ export function NotificationsPage() {
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ disabled: !unread.length }}
-              disabled={!unread.length}
-              onPress={() => readAllNotis(notis.map((n) => n.id))}
+              accessibilityState={{ disabled: !unreadCount }}
+              disabled={!unreadCount}
+              onPress={() => readAll.mutate()}
               className="shrink-0 active:opacity-60">
-              <Text variant="sub" weight="semibold" tone={unread.length ? 'text2' : 'textOff'}>
+              <Text variant="sub" weight="semibold" tone={unreadCount ? 'text2' : 'textOff'}>
                 모두 읽음
               </Text>
             </Pressable>
@@ -76,64 +87,85 @@ export function NotificationsPage() {
         </>
       }>
       <StateGate skeleton="list" className="" empty={<NoNotis />}>
-        {list.length === 0 ? (
+        {query.isPending ? (
+          <View className="pt-4">
+            <Skeleton variant="list" />
+          </View>
+        ) : query.isError ? (
+          <View className="pt-4">
+            <ErrorState onRetry={() => query.refetch()} />
+          </View>
+        ) : list.length === 0 ? (
           <NoNotis filtered={filter === 'unread'} />
         ) : (
-          GROUPS.filter((g) => list.some((n) => n.group === g)).map((g, gi) => {
-            const items = list.filter((n) => n.group === g);
-            return (
-              <View key={g}>
-                <Text
-                  variant="head"
-                  accessibilityRole="header"
-                  className={cn('px-1 pb-3', gi === 0 ? 'pt-1' : 'pt-8')}>
-                  {g}
-                </Text>
-                <ListCard>
-                  {items.map((n, i) => {
-                    const isRead = readNotis.includes(n.id);
-                    const k = KIND[n.kind];
-                    return (
-                      <Pressable
-                        key={n.id}
-                        accessibilityRole="button"
-                        onPress={() => {
-                          readNoti(n.id);
-                          router.push(n.to as Href);
-                        }}
-                        className={cn(
-                          'flex-row items-start gap-3.5 px-5 py-4 active:bg-inset',
-                          // ds-ok: 리스트 행 구분선
-                          i > 0 && 'border-t border-divider',
-                        )}>
-                        <IconDot name={k.icon} dim={isRead} />
-                        <View className="min-w-0 flex-1">
-                          <Text variant="meta" tone="text3">
-                            {k.label} · {n.time}
-                          </Text>
-                          <Text
-                            weight="medium"
-                            tone={isRead ? 'text2' : 'text1'}
-                            className="mt-0.5">
-                            {n.title}
-                          </Text>
-                          <Text variant="sub" tone="text3" numberOfLines={1} className="mt-0.5">
-                            {n.body}
-                          </Text>
-                        </View>
-                        {!isRead && (
-                          <View
-                            accessibilityLabel="안 읽음"
-                            className="mt-1.5 size-2 shrink-0 rounded-chip bg-accent"
-                          />
-                        )}
-                      </Pressable>
-                    );
-                  })}
-                </ListCard>
-              </View>
-            );
-          })
+          NOTIFICATION_GROUPS.filter((g) => list.some((n) => groupOf(n.createdAt) === g)).map(
+            (g, gi) => {
+              const items = list.filter((n) => groupOf(n.createdAt) === g);
+              return (
+                <View key={g}>
+                  <Text
+                    variant="head"
+                    accessibilityRole="header"
+                    className={cn('px-1 pb-3', gi === 0 ? 'pt-1' : 'pt-8')}>
+                    {g}
+                  </Text>
+                  <ListCard>
+                    {items.map((n, i) => {
+                      const isRead = !!n.readAt;
+                      const k = KIND[n.kind];
+                      return (
+                        <Pressable
+                          key={n.id}
+                          accessibilityRole="button"
+                          onPress={() => {
+                            if (!n.readAt) read.mutate(n.id);
+                            router.push(resolveDeepLink(n.deepLink) as Href);
+                          }}
+                          className={cn(
+                            'flex-row items-start gap-3.5 px-5 py-4 active:bg-inset',
+                            // ds-ok: 리스트 행 구분선
+                            i > 0 && 'border-t border-divider',
+                          )}>
+                          <IconDot name={k.icon} dim={isRead} />
+                          <View className="min-w-0 flex-1">
+                            <Text variant="meta" tone="text3">
+                              {k.label} · {timeLabel(n.createdAt)}
+                            </Text>
+                            <Text
+                              weight="medium"
+                              tone={isRead ? 'text2' : 'text1'}
+                              className="mt-0.5">
+                              {n.title}
+                            </Text>
+                            <Text variant="sub" tone="text3" numberOfLines={1} className="mt-0.5">
+                              {n.body}
+                            </Text>
+                          </View>
+                          {!isRead && (
+                            <View
+                              accessibilityLabel="안 읽음"
+                              className="mt-1.5 size-2 shrink-0 rounded-chip bg-accent"
+                            />
+                          )}
+                        </Pressable>
+                      );
+                    })}
+                  </ListCard>
+                </View>
+              );
+            },
+          )
+        )}
+        {query.hasNextPage && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => query.fetchNextPage()}
+            disabled={query.isFetchingNextPage}
+            className="mt-4 h-11 items-center justify-center rounded-cta bg-fill active:opacity-70">
+            <Text variant="sub" weight="semibold" tone="text2">
+              {query.isFetchingNextPage ? '불러오는 중…' : '더 보기'}
+            </Text>
+          </Pressable>
         )}
         <Text variant="meta" tone="text3" className="pt-6 text-center">
           30일이 지난 알림은 자동으로 지워져요
