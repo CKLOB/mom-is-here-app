@@ -12,6 +12,7 @@ import {
 } from '../api/ai-chat';
 import { chatErrorMessage } from '../lib/error';
 import { useConversation } from './conversation';
+import { CONVERSATIONS_KEY } from './use-conversations';
 
 const messagesKey = (conversationId: number | null) =>
   ['ai-chat', conversationId, 'messages'] as const;
@@ -67,6 +68,7 @@ export function useAiChat({ cloneId }: { cloneId?: number } = {}) {
       };
       qc.setQueryData<ChatMessage[]>(key, (list) => [...(list ?? []), asked, answer]);
       qc.invalidateQueries({ queryKey: key });
+      qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
     },
   });
 
@@ -99,6 +101,12 @@ export function useAiChat({ cloneId }: { cloneId?: number } = {}) {
     return ask(failed.question);
   };
 
+  /** 지난 대화를 열어 이어서 묻는다 */
+  const open = (id: number) => {
+    setConversationId(id);
+    setPending([]);
+  };
+
   /** 다음 질문부터 새 대화로 시작한다 */
   const reset = () => {
     setConversationId(null);
@@ -116,6 +124,7 @@ export function useAiChat({ cloneId }: { cloneId?: number } = {}) {
     ask,
     retry,
     discard,
+    open,
     reset,
   };
 }

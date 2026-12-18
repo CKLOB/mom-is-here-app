@@ -1,10 +1,22 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { parentName, useClones } from '@/entities/clone';
-import { useAiChat } from '@/entities/ai-chat';
+import {
+  useAiChat,
+  useConversations,
+  useDeleteConversation,
+  type ConversationSummary,
+} from '@/entities/ai-chat';
 import { quickAsks, useStore } from '@/entities/demo';
 import { MainHeader } from '@/features/main-header';
 import { usePermission } from '@/features/permission';
@@ -13,6 +25,7 @@ import { useTheme } from '@/shared/lib/theme';
 import {
   Avatar,
   Cta,
+  ErrorState,
   Icon,
   IconDot,
   Illust,
@@ -385,10 +398,15 @@ export function ParentsPage() {
             </Text>
           </Pressable>
         </View>
-        <Text variant="meta" tone="text3" className="mt-3">
-          이전 대화 목록은 아직 준비 중이에요. 대화는 90일 동안 보관돼요. 음성은 글로 바꾼 뒤 바로
-          지워요.
-        </Text>
+        <ConversationList
+          visible={history}
+          currentId={ai.conversationId}
+          onOpen={(id) => {
+            ai.open(id);
+            setSpeaking(null);
+            setHistory(false);
+          }}
+        />
       </Sheet>
 
       <ReportSheet
@@ -425,6 +443,104 @@ export function ParentsPage() {
           </Cta>
         </View>
       </Sheet>
+    </View>
+  );
+}
+
+const dayLabel = (iso: string) => {
+  const d = new Date(iso);
+  const now = new Date();
+  return d.toDateString() === now.toDateString()
+    ? '오늘'
+    : `${d.getMonth() + 1}월 ${d.getDate()}일`;
+};
+
+/** 지난 대화 목록: 누르면 이어서 묻고, 휴지통으로 지운다 */
+function ConversationList({
+  visible,
+  currentId,
+  onOpen,
+}: {
+  visible: boolean;
+  currentId: number | null;
+  onOpen: (id: number) => void;
+}) {
+  const query = useConversations(visible);
+  const del = useDeleteConversation();
+  const showToast = useStore((s) => s.showToast);
+  const items: ConversationSummary[] = (query.data?.pages ?? []).flatMap((p) => p.items);
+  const confirmDelete = (c: ConversationSummary) =>
+    Alert.alert('대화를 지울까요?', '지운 대화는 되돌릴 수 없어요.', [
+      { text: '취소', style: 'cancel' },
+      {
+        text: '지우기',
+        style: 'destructive',
+        onPress: () =>
+          del.mutate(c.conversationId, {
+            onSuccess: () => showToast('대화를 지웠어요'),
+            onError: () => showToast('지우지 못했어요. 다시 시도해 주세요'),
+          }),
+      },
+    ]);
+
+  return (
+    <View className="-mx-1 mt-4">
+      {query.isPending ? (
+        <Skeleton variant="list" />
+      ) : query.isError ? (
+        <ErrorState onRetry={() => query.refetch()} />
+      ) : items.length === 0 ? (
+        <Text variant="sub" tone="text3" className="px-1 py-6 text-center">
+          아직 지난 대화가 없어요
+        </Text>
+      ) : (
+        items.map((c) => (
+          <View key={c.conversationId} className="flex-row items-start">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: c.conversationId === currentId }}
+              onPress={() => onOpen(c.conversationId)}
+              className="min-w-0 flex-1 flex-row items-start gap-3 rounded-inset px-1 py-3 active:bg-inset">
+              <IconDot name="bubble" size={36} />
+              <View className="min-w-0 flex-1">
+                <View className="flex-row justify-between gap-2">
+                  <Text weight="medium" numberOfLines={1} className="shrink">
+                    {c.title}
+                  </Text>
+                  <Text variant="meta" tone="text3" className="shrink-0">
+                    {dayLabel(c.lastMessageAt)}
+                  </Text>
+                </View>
+                <Text variant="sub" tone="text3" numberOfLines={1}>
+                  {c.lastMessagePreview}
+                </Text>
+              </View>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="대화 지우기"
+              hitSlop={8}
+              onPress={() => confirmDelete(c)}
+              className="size-11 items-center justify-center active:opacity-60">
+              <Icon name="trash" size={18} className="text-text-off" />
+            </Pressable>
+          </View>
+        ))
+      )}
+      {query.hasNextPage && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => query.fetchNextPage()}
+          disabled={query.isFetchingNextPage}
+          className="mt-2 h-11 items-center justify-center rounded-cta bg-fill active:opacity-70">
+          <Text variant="sub" weight="semibold" tone="text2">
+            {query.isFetchingNextPage ? '불러오는 중…' : '더 보기'}
+          </Text>
+        </Pressable>
+      )}
+      <Text variant="meta" tone="text3" className="mt-3 px-1">
+        대화는 90일 동안 보관돼요. 음성은 글로 바꾼 뒤 바로 지워요.
+      </Text>
     </View>
   );
 }
