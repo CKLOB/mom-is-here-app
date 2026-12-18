@@ -1,2 +1,2 @@
-export { type ShoppingItem } from './api/shopping';
-export { useOwnedItems, useShoppingActions, useShoppingItems } from './model/use-shopping';
+export { type PantrySuggestion, type ShoppingItem } from './api/shopping';
+export { usePantrySuggestions, useShoppingActions, useShoppingItems } from './model/use-shopping';
