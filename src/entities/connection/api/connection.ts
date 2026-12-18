@@ -8,6 +8,8 @@ export type Connection = {
   relationType: RelationType;
   canShareDaily: boolean;
   parentMemberId?: number | null;
+  /** 상대가 정한 표시 이름 */
+  displayName?: string | null;
 };
 
 export type Invite = {

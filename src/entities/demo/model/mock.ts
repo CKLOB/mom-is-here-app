@@ -83,6 +83,8 @@ export type Person = {
 export type Question = {
   id: string;
   to: string;
+  /** 받은 질문의 보낸 사람 이름 */
+  from?: string;
   text: string;
   status: 'waiting' | 'answered';
   asked: string;

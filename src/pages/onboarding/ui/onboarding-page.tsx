@@ -5,6 +5,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { useUpdateAiStyle } from '@/entities/ai-style';
 import { styles, useStore, type StyleId } from '@/entities/demo';
+import { completeOnboarding } from '@/entities/member';
 import { InviteSheet } from '@/features/invite';
 import { LoginCancelled, LoginUnavailable, signIn } from '@/features/auth';
 import { toAiStyleCode } from '@/features/settings-sync';
@@ -62,7 +63,6 @@ export function OnboardingPage() {
   const tall = useWindowDimensions().height >= 740;
   const finish = useStore((s) => s.finishOnboarding);
   const set = useStore((s) => s.set);
-  const pendingOnboarding = useStore((s) => s.pendingOnboarding);
   const showToast = useStore((s) => s.showToast);
   const [busy, setBusy] = useState(false);
   // 공급자 SDK 로그인 → server 로그인. 처음이면 약관 동의로, 이미 가입했으면 바로 홈으로 간다
@@ -70,12 +70,11 @@ export function OnboardingPage() {
     if (busy) return;
     setBusy(true);
     try {
-      const { newMember, memberId } = await signIn(p);
-      // 가입은 했지만 약관·온보딩을 끝내지 않고 나갔던 계정이면 이어서 진행한다
-      const resume = !newMember && !!memberId && pendingOnboarding === memberId;
-      if (newMember || resume) {
-        set({ loginProvider: p, pendingOnboarding: memberId });
-        if (resume) showToast('가입을 이어서 진행해요');
+      const { newMember, onboarded } = await signIn(p);
+      // 서버가 온보딩 완료를 기억한다. 가입은 했지만 끝내지 않고 나갔던 계정이면 이어서 진행한다
+      if (!onboarded) {
+        set({ loginProvider: p });
+        if (!newMember) showToast('가입을 이어서 진행해요');
         router.push('/auth');
       } else {
         set({ loginProvider: p, onboarded: true });
@@ -107,6 +106,8 @@ export function OnboardingPage() {
   const go = async () => {
     // 홈으로 가면 서버 값을 먼저 불러오므로, 고른 말투를 서버에 먼저 저장한다
     await putStyle.mutateAsync(toAiStyleCode(style)).catch(() => {});
+    // 끝냈다고 서버에 남겨야 다른 기기·재설치 뒤에도 온보딩을 다시 하지 않는다
+    await completeOnboarding().catch(() => {});
     finish(style, areas);
     router.replace('/');
   };

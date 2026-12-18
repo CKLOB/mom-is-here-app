@@ -39,7 +39,6 @@ export type Store = {
   /** 로그인한 소셜 계정 (데모: 고른 버튼) */
   loginProvider: SocialProvider | null;
   /** 새로 가입했지만 약관·온보딩을 아직 끝내지 않은 회원 ID. 다시 로그인하면 이어서 하게 한다 */
-  pendingOnboarding: string | null;
   demoState: DemoState;
   theme: Theme;
   fontScale: FontScale;
@@ -89,7 +88,6 @@ const seed = () => ({
   },
   toast: null as string | null,
   loginProvider: null as SocialProvider | null,
-  pendingOnboarding: null as string | null,
   demoState: 'normal' as DemoState,
   theme: 'system' as Theme,
   fontScale: 'md' as FontScale,
@@ -107,6 +105,7 @@ const seed = () => ({
 /** 더는 쓰지 않아 저장소에서 지우는 옛 키 */
 const REMOVED = [
   'readNotis',
+  'pendingOnboarding',
   'phone',
   'chat',
   'nagMax',
@@ -133,8 +132,7 @@ export const useStore = create<Store>()(
   persist(
     (set, get) => ({
       ...seed(),
-      finishOnboarding: (style, helpAreas) =>
-        set({ onboarded: true, style, helpAreas, pendingOnboarding: null }),
+      finishOnboarding: (style, helpAreas) => set({ onboarded: true, style, helpAreas }),
       setStyle: (style) => set({ style }),
       set: (p) => set(p),
       toggleConsent: (k) => set((s) => ({ consents: { ...s.consents, [k]: !s.consents[k] } })),
@@ -165,7 +163,7 @@ export const useStore = create<Store>()(
     {
       name: 'ummawatda-demo',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 11,
+      version: 12,
       partialize: ({ toast: _t, demoState: _d, ...rest }) => rest,
       // v2: 목데이터 이름 변경 — 저장된 글·대화를 새 시드로 교체(온보딩 상태는 유지)
       // v3: 기획서 18개 기능에 맞춤 — 통화·카메라 권한 제거, 가족 노하우 저장 요청 상태 추가
@@ -177,6 +175,7 @@ export const useStore = create<Store>()(
       // v9: 서버로 옮긴 목데이터(장보기·팁·질문·가족·루틴·브리핑 상태) 제거
       // v10: 공유 글(posts) 제거 — 서버 공유 글을 쓴다
       // v11: 알림 읽음(readNotis) 제거 — 서버 알림함의 읽음 상태를 쓴다
+      // v12: 온보딩 이어하기(pendingOnboarding) 제거 — 서버의 온보딩 완료 시각을 쓴다
       migrate: (old, version) => {
         const s = seed();
         const o = Object.fromEntries(
@@ -191,7 +190,6 @@ export const useStore = create<Store>()(
           consents: { ...s.consents, ...(o.consents ?? {}) },
           voiceLogs: s.voiceLogs,
           loginProvider: o.loginProvider ?? null,
-          pendingOnboarding: (o as { pendingOnboarding?: string | null }).pendingOnboarding ?? null,
         } as Store;
       },
     },

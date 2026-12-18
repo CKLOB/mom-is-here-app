@@ -7,6 +7,7 @@ import { useReceivedPosts } from '@/entities/shared-post';
 import { PostPhoto, ago, useReceivedLetters, usePeople } from '@/features/family';
 import { useFamilyRecipeList } from '@/features/knowledge';
 import { cn } from '@/shared/lib/cn';
+import { withGa } from '@/shared/lib/josa';
 import {
   Avatar,
   Banner,
@@ -72,7 +73,7 @@ export function ParentHomePage() {
       <CloneBanner />
       {waiting[0] ? (
         <Hero
-          date={`${waiting[0].asked} · 자녀가 물어봤어요`}
+          date={`${waiting[0].asked} · ${withGa(waiting[0].from ?? '자녀')} 물어봤어요`}
           title={waiting[0].text}
           art={<Illust name="envelope" size={120} glow />}
           cta="답장하기"
@@ -125,7 +126,10 @@ export function ParentHomePage() {
         <ErrorState onRetry={() => received.refetch()} />
       ) : news.length ? (
         news.slice(0, 2).map((p) => {
-          const author = people.find((x) => x.memberId === p.authorMemberId)?.name ?? '자녀';
+          const author =
+            p.displayName?.trim() ||
+            people.find((x) => x.memberId === p.authorMemberId)?.name ||
+            '자녀';
           return (
             <View key={p.id} className="overflow-hidden rounded-card bg-card pb-5">
               <View className="flex-row items-center gap-3 px-5 pt-5">
