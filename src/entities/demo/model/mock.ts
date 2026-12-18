@@ -1,7 +1,5 @@
 // 디자인 확인용 목데이터. 기준일: 2026-12-04 (금)
 
-export const TODAY_LABEL = '12월 4일 금요일';
-
 export type StyleId = 'gentle' | 'careful' | 'cheerful' | 'practical';
 
 export const styles: { id: StyleId; name: string; desc: string; sample: string }[] = [

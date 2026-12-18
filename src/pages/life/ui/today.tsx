@@ -11,6 +11,7 @@ import { minutesUntilMidnight, useSnoozeNotifications } from '@/entities/notific
 import { useShoppingItems } from '@/entities/shopping';
 import { usePermission } from '@/features/permission';
 import { cn } from '@/shared/lib/cn';
+import { todayLabel } from '@/shared/lib/today-label';
 import {
   Avatar,
   Banner,
@@ -34,11 +35,6 @@ import {
 
 import { EventRow, useLast } from './event-row';
 
-const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
-const todayLabel = () => {
-  const d = new Date();
-  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEK[d.getDay()]}요일`;
-};
 const hm = (iso: string) => {
   const d = new Date(iso);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
