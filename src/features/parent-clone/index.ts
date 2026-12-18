@@ -1,1 +1,1 @@
-export { useParentClone } from './model/use-parent-clone';
+export { useMyParentName, useParentClone } from './model/use-parent-clone';

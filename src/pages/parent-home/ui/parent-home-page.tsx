@@ -5,6 +5,7 @@ import { useStore } from '@/entities/demo';
 import { useFamilyRecipeActions } from '@/entities/family-recipe';
 import { useReceivedPosts } from '@/entities/shared-post';
 import { PostPhoto, ago, useReceivedLetters, usePeople } from '@/features/family';
+import { useMyParentName } from '@/features/parent-clone';
 import { useFamilyRecipeList } from '@/features/knowledge';
 import { cn } from '@/shared/lib/cn';
 import { withGa } from '@/shared/lib/josa';
@@ -31,16 +32,14 @@ import {
 import { CloneBanner } from './clone-banner';
 import { ParentManage } from './parent-manage';
 
-/* 부모님 쪽 화면 (데모: 아빠로 보기). 자녀 앱과 같은 데이터를 다른 입장에서 보여줌 */
-const ME = '아빠';
-
-function ParentTop() {
+/* 부모님 쪽 화면. 자녀 앱과 같은 데이터를 다른 입장에서 보여줌 */
+function ParentTop({ me }: { me: string }) {
   return (
     <View className="h-14 flex-row items-center bg-page px-1">
       <View className="flex-1 flex-row items-center gap-2 pl-4">
         <Logo />
         <Text variant="sub" weight="medium" tone="text3">
-          · {ME}
+          · {me}
         </Text>
       </View>
       <Pressable
@@ -57,6 +56,7 @@ function ParentTop() {
 
 /** 부모 홈: 답장할 질문 → AI 인터뷰 → 자녀 소식 → 보낸 답장 */
 export function ParentHomePage() {
+  const me = useMyParentName();
   const { letters: questions } = useReceivedLetters();
   const received = useReceivedPosts();
   const { people } = usePeople();
@@ -69,7 +69,7 @@ export function ParentHomePage() {
   const answered = questions.filter((q) => q.status === 'answered');
 
   return (
-    <Screen header={<ParentTop />} contentClassName="gap-3 pt-1">
+    <Screen header={<ParentTop me={me} />} contentClassName="gap-3 pt-1">
       <CloneBanner />
       {waiting[0] ? (
         <Hero
@@ -180,7 +180,7 @@ export function ParentHomePage() {
         </>
       )}
 
-      <ParentManage me={ME} />
+      <ParentManage me={me} />
 
       {answered.length > 0 && (
         <>

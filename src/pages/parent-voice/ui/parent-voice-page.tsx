@@ -6,9 +6,11 @@ import { useStore } from '@/entities/demo';
 import { useUpdateConsent } from '@/entities/consent';
 import { useRegisterVoice } from '@/entities/voice-clone';
 import { LoginCancelled, reauthenticate } from '@/features/auth';
+import { useMyParentName } from '@/features/parent-clone';
 import { usePermission } from '@/features/permission';
 import { MicDenied, SAMPLE_TYPE, useSampleRecorder } from '@/features/voice-sample';
 import { cn } from '@/shared/lib/cn';
+import { withGa } from '@/shared/lib/josa';
 import {
   AppBar,
   BottomCTA,
@@ -31,8 +33,6 @@ import {
 } from '@/shared/ui';
 
 import { WaveBars } from './wave-bars';
-
-const ME = '아빠';
 
 /* ── 부모 음성 클로닝 (AI-05): 안내 → 별도 동의 → 녹음 → 본인 확인 → 등록 → 완료 ── */
 const READ_LINES = [
@@ -73,6 +73,7 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 const goHome = () => router.replace('/parent');
 
 export function ParentVoicePage() {
+  const ME = useMyParentName();
   const showToast = useStore((s) => s.showToast);
   const mic = usePermission('mic');
   const [step, setStep] = useState<'intro' | 'consent' | 'record' | 'verify' | 'making' | 'done'>(
@@ -327,7 +328,7 @@ export function ParentVoicePage() {
               ))}
             </ListCard>
             <Note className="mt-3">
-              {`자녀는 ${ME}가 직접 녹음하고 동의해야만 이 목소리를 쓸 수 있어요. 다른 사람이 대신 등록할 수 없어요.`}
+              {`자녀는 ${withGa(ME)} 직접 녹음하고 동의해야만 이 목소리를 쓸 수 있어요. 다른 사람이 대신 등록할 수 없어요.`}
             </Note>
           </>
         )}
@@ -335,7 +336,7 @@ export function ParentVoicePage() {
           <StepCard
             art="list"
             title="본인 확인"
-            sub={`${ME}가 가입한 ${SOCIAL_LABEL[provider]} 계정으로 한 번 더 로그인해 주세요`}>
+            sub={`${withGa(ME)} 가입한 ${SOCIAL_LABEL[provider]} 계정으로 한 번 더 로그인해 주세요`}>
             <Note>
               다른 사람이 대신 목소리를 등록하지 못하게, 등록할 때마다 확인해요. 다른 계정으로
               로그인하면 등록할 수 없어요.
