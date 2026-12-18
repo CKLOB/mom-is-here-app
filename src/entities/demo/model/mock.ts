@@ -33,36 +33,11 @@ export const styles: { id: StyleId; name: string; desc: string; sample: string }
 
 export type CalEvent = {
   id: string;
-  day: number;
   time: string;
   title: string;
   place?: string;
   note?: string;
 };
-
-export const events: CalEvent[] = [
-  { id: 'e1', day: 4, time: '10:00', title: '팀 회의', place: '온라인' },
-  {
-    id: 'e2',
-    day: 4,
-    time: '19:00',
-    title: '강현이랑 저녁',
-    place: '홍대입구역',
-    note: '귀가 늦어지면 분리수거 전에 하고 나가기',
-  },
-  { id: 'e3', day: 5, time: '13:00', title: '자전거 수리 맡기기', place: '동네 자전거포' },
-  {
-    id: 'e4',
-    day: 7,
-    time: '08:30',
-    title: '건강검진',
-    place: '마포 연세내과',
-    note: '전날 21시 이후 금식',
-  },
-  { id: 'e5', day: 10, time: '18:00', title: '관리비 납부 마감' },
-  { id: 'e6', day: 13, time: '12:00', title: '엄마 생신', note: '선물 준비' },
-  { id: 'e7', day: 19, time: '15:00', title: '집주인 계약 연장 통화' },
-];
 
 export type Basis = 'observed' | 'estimated';
 
@@ -136,82 +111,6 @@ export const cloneSteps = [
   },
   { key: 'review', title: '프로필 검토', desc: '분석된 내용을 부모가 직접 보고 고치거나 지워요' },
   { key: 'active', title: '활성화', desc: '승인된 내용만 답변에 쓰여요' },
-];
-
-export type Noti = {
-  id: string;
-  group: '오늘' | '어제' | '이번 주';
-  kind: 'care' | 'family' | 'ai' | 'routine';
-  title: string;
-  body: string;
-  time: string;
-  to: string;
-};
-
-export const notis: Noti[] = [
-  {
-    id: 'n1',
-    group: '오늘',
-    kind: 'care',
-    title: '15시부터 비가 와요',
-    body: '저녁 약속 갈 때 우산 챙겨. 현관에 미리 꺼내 두자.',
-    time: '오전 8:00',
-    to: '/',
-  },
-  {
-    id: 'n2',
-    group: '오늘',
-    kind: 'routine',
-    title: '오늘은 분리수거 배출일',
-    body: '금요일 배출이라 약속 가기 전에 내놓으면 돼요.',
-    time: '오전 8:00',
-    to: '/?tab=routine',
-  },
-  {
-    id: 'n3',
-    group: '오늘',
-    kind: 'family',
-    title: '문강현님이 댓글을 남겼어요',
-    body: '"다음에 해줘" · 김치찌개 글',
-    time: '오전 7:42',
-    to: '/family?tab=feed',
-  },
-  {
-    id: 'n4',
-    group: '어제',
-    kind: 'family',
-    title: '엄마가 노하우 저장에 동의했어요',
-    body: '패딩 세탁 방법이 가족 노하우에 저장됐어요.',
-    time: '오후 9:10',
-    to: '/knowhow?tab=recipe',
-  },
-  {
-    id: 'n5',
-    group: '어제',
-    kind: 'routine',
-    title: '빨래 돌린 지 7일째예요',
-    body: '아직 괜찮으면 내일로 미뤄도 돼요.',
-    time: '오후 7:30',
-    to: '/?tab=routine',
-  },
-  {
-    id: 'n6',
-    group: '이번 주',
-    kind: 'ai',
-    title: '아빠 AI 인터뷰가 멈춰 있어요',
-    body: '12/20 답함 · 이어하기 알림을 보내볼까요?',
-    time: '12월 2일',
-    to: '/family/clone',
-  },
-  {
-    id: 'n7',
-    group: '이번 주',
-    kind: 'family',
-    title: '엄마가 답장했어요',
-    body: '무생채 할 때 물이 많이 나와요',
-    time: '12월 2일',
-    to: '/family',
-  },
 ];
 
 export const terms = [

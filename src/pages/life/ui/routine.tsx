@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { BasisTag, events, useStore } from '@/entities/demo';
+import { BasisTag, useStore } from '@/entities/demo';
 import { useCreateGuide } from '@/entities/guide';
 import {
   cycleLabel,
@@ -15,16 +15,12 @@ import {
   type RoutineCategory,
 } from '@/entities/routine';
 import { ApiError } from '@/shared/api';
-import { cn } from '@/shared/lib/cn';
 import { isTempId } from '@/shared/lib/temp-id';
 import {
   Banner,
   Cta,
   ErrorState,
-  Icon,
   Illust,
-  ListCard,
-  SectionTitle,
   Sheet,
   Skeleton,
   Text,
@@ -33,7 +29,8 @@ import {
   type IllustName,
 } from '@/shared/ui';
 
-import { EventRow, useLast } from './event-row';
+import { CalendarView } from './calendar-view';
+import { useLast } from './event-row';
 
 const AREA_ART: Record<RoutineCategory, IllustName> = {
   LAUNDRY: 'shirt',
@@ -229,111 +226,5 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
         )}
       </Sheet>
     </>
-  );
-}
-
-const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
-const choreDays: Record<number, string[]> = {
-  4: ['분리수거', '빨래'],
-  5: ['화장실 청소', '수건 교체'],
-  6: ['화분 물 주기'],
-  7: ['냉장고 정리'],
-  8: ['분리수거'],
-  10: ['이불 빨래'],
-  11: ['분리수거', '빨래'],
-};
-const CELLS = [null, null, ...Array.from({ length: 31 }, (_, i) => i + 1)];
-
-function CalendarView() {
-  const s = useStore();
-  const [sel, setSel] = useState(4);
-  const all = s.calendarLinked ? events : [];
-  const dayEvents = all.filter((e) => e.day === sel).sort((a, b) => a.time.localeCompare(b.time));
-  const dayChores = choreDays[sel] ?? [];
-  return (
-    <View>
-      <View className="rounded-card bg-card px-3 pb-3 pt-5">
-        <Text variant="head" className="px-2">
-          2026년 12월
-        </Text>
-        <View className="mt-4 flex-row">
-          {WEEK.map((w) => (
-            <Text key={w} variant="meta" tone="text3" className="flex-1 pb-2 text-center">
-              {w}
-            </Text>
-          ))}
-        </View>
-        <View className="flex-row flex-wrap gap-y-1">
-          {CELLS.map((d, i) => (
-            <View key={d === null ? 'x' + i : d} className="w-[14.2857%] items-center">
-              {d !== null && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: sel === d }}
-                  onPress={() => setSel(d)}
-                  className={cn(
-                    'h-11 w-10 items-center justify-center rounded-inset',
-                    sel === d && 'bg-toast',
-                  )}>
-                  <Text
-                    weight={sel === d || d === 4 ? 'semibold' : undefined}
-                    tone={
-                      sel === d ? 'onAccent' : d < 4 ? 'textOff' : d === 4 ? 'accent' : 'text1'
-                    }>
-                    {d}
-                  </Text>
-                  <View
-                    className={cn(
-                      'mt-0.5 size-1 rounded-chip',
-                      all.some((e) => e.day === d) || choreDays[d]
-                        ? sel === d
-                          ? 'bg-on-accent'
-                          : 'bg-text-off'
-                        : 'bg-transparent',
-                    )}
-                  />
-                </Pressable>
-              )}
-            </View>
-          ))}
-        </View>
-      </View>
-      <SectionTitle
-        action={
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={12}
-            onPress={() => router.push({ pathname: '/event/new', params: { day: String(sel) } })}
-            className="flex-row items-center gap-1 active:opacity-60">
-            <Icon name="plus" size={14} className="text-text-3" />
-            <Text variant="sub" tone="text3">
-              일정 넣기
-            </Text>
-          </Pressable>
-        }>
-        12월 {sel}일
-      </SectionTitle>
-      {dayEvents.length + dayChores.length === 0 ? (
-        <View className="rounded-card bg-card py-10">
-          <Text variant="sub" tone="text3" className="text-center">
-            비어 있는 날이에요
-          </Text>
-        </View>
-      ) : (
-        <ListCard>
-          {dayEvents.map((e) => (
-            <EventRow key={e.id} e={e} />
-          ))}
-          {dayChores.map((c) => (
-            <View key={c} className="flex-row gap-4 px-5 py-4">
-              <Text variant="sub" weight="medium" tone="text3" className="w-11 shrink-0">
-                할 일
-              </Text>
-              <Text weight="medium">{c}</Text>
-            </View>
-          ))}
-        </ListCard>
-      )}
-    </View>
   );
 }

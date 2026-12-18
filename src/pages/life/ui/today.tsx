@@ -77,7 +77,7 @@ export function Today({ onListLayout, onScrollToList }: Props) {
   const left = list.filter((b) => !isDone(b)).length;
   const failed = () => s.showToast('저장하지 못했어요. 다시 시도해 주세요');
   const today: CalEvent[] = (snapshot.data?.events ?? [])
-    .map((e) => ({ id: String(e.id), day: 0, time: hm(e.startAt), title: e.title }))
+    .map((e) => ({ id: String(e.id), time: hm(e.startAt), title: e.title }))
     .sort((a, b) => a.time.localeCompare(b.time));
   const shopLeft = (shopping.data ?? []).filter((i) => !i.checked).length;
   // 자녀가 요청한 클론 중 부모의 동의·인터뷰를 기다리는 것. 인터뷰 진행도는 부모만 볼 수 있다
