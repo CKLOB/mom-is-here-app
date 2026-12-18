@@ -7,23 +7,27 @@ import {
   addShoppingItem,
   confirmOwnedItem,
   deleteShoppingItem,
-  fetchOwnedItems,
+  fetchPantrySuggestions,
   fetchShoppingItems,
   setShoppingItemChecked,
   type ShoppingItem,
 } from '../api/shopping';
 
 const KEY = ['shopping', 'items'] as const;
-const OWNED_KEY = ['shopping', 'owned'] as const;
+const PANTRY_KEY = ['shopping', 'pantry'] as const;
 const ADD_KEY = ['shopping', 'add'] as const;
 
 export const useShoppingItems = () => useQuery({ queryKey: KEY, queryFn: fetchShoppingItems });
 
-export const useOwnedItems = () => useQuery({ queryKey: OWNED_KEY, queryFn: fetchOwnedItems });
+export const usePantrySuggestions = () =>
+  useQuery({ queryKey: PANTRY_KEY, queryFn: fetchPantrySuggestions });
 
 export function useShoppingActions() {
   const qc = useQueryClient();
-  const refresh = () => qc.invalidateQueries({ queryKey: KEY });
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: KEY });
+    qc.invalidateQueries({ queryKey: PANTRY_KEY });
+  };
 
   // 추가: 임시 id로 목록에 먼저 넣고, 응답이 오면 서버 항목으로 바꾼다. 실패하면 그 임시 항목만 뺀다
   const add = useMutation({
@@ -83,7 +87,7 @@ export function useShoppingActions() {
   const fromRecipe = useMutation({ mutationFn: addFromRecipe, onSuccess: refresh });
   const owned = useMutation({
     mutationFn: confirmOwnedItem,
-    onSuccess: () => qc.invalidateQueries({ queryKey: OWNED_KEY }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: PANTRY_KEY }),
   });
 
   return { add, remove, check, owned, fromRecipe };

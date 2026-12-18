@@ -30,6 +30,8 @@ export const confirmOwnedItem = (name: string) =>
 export const addFromRecipe = (body: { recipeName: string; ingredients: string[] }) =>
   request<ShoppingItem[]>('/v1/shopping/items/from-recipe', { method: 'POST', body });
 
-export type OwnedItem = { id: number; name: string; confirmedAt: string };
+/** 집에 있는지 물어볼 재료. 장보기에 담은 레시피 재료와, 산 지 오래된 재료가 온다 */
+export type PantrySuggestion = { name: string; reason: string; relatedRecipeId: number | null };
 
-export const fetchOwnedItems = () => request<OwnedItem[]>('/v1/shopping/owned-items');
+export const fetchPantrySuggestions = () =>
+  request<PantrySuggestion[]>('/v1/shopping/pantry-suggestions');
