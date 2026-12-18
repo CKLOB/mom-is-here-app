@@ -24,6 +24,12 @@ export const request: typeof client.request = (path, init) => {
   return client.request(path, init);
 };
 
+/** JSON이 아닌 본문(음성 등)을 받는 요청. 인증과 재발급은 request와 같다 */
+export const requestRaw: typeof client.requestRaw = (path, init) => {
+  if (!baseUrl) throw new Error('EXPO_PUBLIC_API_URL이 설정되지 않았어요.');
+  return client.requestRaw(path, init);
+};
+
 /** 서버 주소를 붙인 전체 URL. 이미지처럼 fetch 밖에서 직접 불러올 때 쓴다 */
 export const apiUrl = (path: string) => {
   if (!baseUrl) throw new Error('EXPO_PUBLIC_API_URL이 설정되지 않았어요.');
