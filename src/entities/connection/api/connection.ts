@@ -17,6 +17,8 @@ export type Invite = {
   relationType: RelationType;
   status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
   expiresAt: string;
+  /** 공유용 https 링크. 서버에 링크 도메인이 설정되지 않았으면 null */
+  shareUrl?: string | null;
 };
 
 export const fetchConnections = () => request<Connection[]>('/v1/connections');
