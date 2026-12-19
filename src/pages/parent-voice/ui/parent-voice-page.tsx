@@ -35,6 +35,9 @@ import {
 import { WaveBars } from './wave-bars';
 
 /* ── 부모 음성 클로닝 (AI-05): 안내 → 별도 동의 → 녹음 → 본인 확인 → 등록 → 완료 ── */
+/** 문장 하나를 이보다 짧게 녹음하면 다시 읽게 한다 */
+const MIN_LINE_SECONDS = 1;
+
 const READ_LINES = [
   '오늘 오후에 비 온대. 나갈 때 우산 챙겨.',
   '분리수거는 화요일이랑 금요일이야. 전날 밤에 내놔.',
@@ -103,7 +106,11 @@ export function ParentVoicePage() {
 
   const toggleRec = async () => {
     if (rec === 'on') {
-      recorder.stop(line);
+      // 너무 짧게 끊었으면 이 문장은 다시 녹음하게 한다
+      if (recorder.stop(line) < MIN_LINE_SECONDS) {
+        showToast('너무 짧아요. 문장을 끝까지 읽어 주세요');
+        return setRec('idle');
+      }
       return setRec('ok');
     }
     try {

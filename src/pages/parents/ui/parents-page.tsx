@@ -118,7 +118,10 @@ export function ParentsPage() {
               ? `${parentName(activeClone.parentLabel)} 목소리를 본뜬 합성 음성으로 읽는 중`
               : '기본 합성 음성으로 읽는 중',
           );
-          player.play(r.audio).finally(() => setSpeaking((cur) => (cur === key ? null : cur)));
+          player
+            .play(r.audio)
+            .catch(() => showToast('음성을 재생하지 못했어요'))
+            .finally(() => setSpeaking((cur) => (cur === key ? null : cur)));
         },
         onError: (e) => {
           setSpeaking((cur) => (cur === key ? null : cur));
@@ -133,6 +136,7 @@ export function ParentsPage() {
     setListening(false);
     try {
       const uri = await input.stop();
+      if (!uri) return showToast('잘 듣지 못했어요. 다시 말해 주세요');
       const text = (await transcribe.mutateAsync({ uri, type: VOICE_TYPE })).trim();
       if (text) send(text);
       else showToast('잘 듣지 못했어요. 다시 말해 주세요');

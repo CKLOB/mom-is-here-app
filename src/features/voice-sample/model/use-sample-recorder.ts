@@ -1,5 +1,5 @@
 import { File, Paths } from 'expo-file-system';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { AudioManager, AudioRecorder } from 'react-native-audio-api';
 
 import { floatToPcm16, pcm16ToWav } from '@/shared/lib/wav';
@@ -25,6 +25,8 @@ export function useSampleRecorder() {
 
   /** 녹음을 시작한다. 마이크 권한이 없으면 MicDenied */
   const start = async () => {
+    // 두 번 눌러도 녹음기는 하나만 만든다
+    if (recorder.current) return;
     const permission = await AudioManager.requestRecordingPermissions();
     if (permission !== 'Granted') throw new MicDenied();
     AudioManager.setSystemOptions({
@@ -43,15 +45,18 @@ export function useSampleRecorder() {
     );
     const result = await r.start();
     if (result.status === 'error') throw new Error(result.message);
+    if (recorder.current) return void r.stop();
     recorder.current = r;
   };
 
-  /** 녹음을 멈추고 line번째 문장으로 남긴다 */
-  const stop = (line: number) => {
+  /** 녹음을 멈추고 line번째 문장으로 남긴다. 녹음된 길이(초)를 돌려준다 */
+  const stop = (line: number): number => {
     recorder.current?.stop();
     recorder.current = null;
+    const seconds = current.current.reduce((n, c) => n + c.length, 0) / SAMPLE_RATE;
     lines.current[line] = current.current;
     current.current = [];
+    return seconds;
   };
 
   /** 문장별 녹음을 한 WAV 파일로 합쳐 주소를 돌려준다 */
@@ -75,6 +80,16 @@ export function useSampleRecorder() {
       if (file.exists) file.delete();
     } catch {}
   };
+
+  // 녹음 중에 화면을 떠나도 마이크가 켜져 있지 않게 한다
+  useEffect(
+    () => () => {
+      recorder.current?.stop();
+      recorder.current = null;
+      AudioManager.setAudioSessionActivity(false).catch(() => {});
+    },
+    [],
+  );
 
   return { start, stop, build, reset };
 }
