@@ -114,12 +114,16 @@ export const cloneSteps = [
 export const terms = [
   {
     id: 'service',
+    /** 웹에 전문이 있는 약관 (없으면 앱 안 요약만) */
+    doc: 'terms',
     label: '서비스 이용약관',
     required: true,
     body: '엄마왔다는 1인 가구의 생활 관리를 돕는 서비스예요. 서비스 안의 정보는 참고용이며, 결제·의료·법률 판단은 앱 밖의 전문 기관을 이용해 주세요.',
   },
   {
     id: 'privacy',
+    /** 웹에 전문이 있는 약관 (없으면 앱 안 요약만) */
+    doc: 'privacy',
     label: '개인정보 수집·이용',
     required: true,
     body: '로그인한 소셜 계정의 회원 번호·이름(이메일은 동의한 경우만), 생활 루틴, 할 일 완료 기록을 수집해 오늘 할 일과 알림을 만드는 데만 써요. 탈퇴하면 소셜 계정 연결을 끊고 30일 안에 모두 지워요.',
@@ -132,6 +136,8 @@ export const terms = [
   },
   {
     id: 'ai',
+    /** 웹에 전문이 있는 약관 (없으면 앱 안 요약만) */
+    doc: 'ai-notice',
     label: 'AI 답변 안내 확인',
     required: true,
     body: '엄빠 AI는 AI예요. 실제 부모를 대신하지 않고, 틀릴 수 있어요. 건강·응급 상황은 119나 전문 기관에 먼저 연락해 주세요.',

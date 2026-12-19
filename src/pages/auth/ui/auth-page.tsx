@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { terms, useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
+import { openWebDoc } from '@/shared/lib/open-web-doc';
 import {
   BottomCTA,
   Check,
@@ -139,8 +140,13 @@ function TermsStep({
             <Text tone="text2" className="mt-3">
               {open.body}
             </Text>
+            {'doc' in open && (
+              <Cta tone="fill" className="mt-4" onPress={() => openWebDoc(open.doc)}>
+                전문 보기
+              </Cta>
+            )}
             <Cta
-              className="mt-6"
+              className="mt-3"
               onPress={() => {
                 if (!agreed.includes(open.id)) toggle(open.id);
                 setShown(false);

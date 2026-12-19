@@ -17,3 +17,4 @@ export {
   type Typography,
 } from './typography';
 export { fontFiles } from './font-files';
+export { WEB_BASE_URL, type WebDoc } from './web';

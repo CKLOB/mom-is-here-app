@@ -9,6 +9,7 @@ import { dailyLimit, useNotificationSetting } from '@/entities/notification';
 import { deleteAccount, signOut } from '@/features/auth';
 import { usePermission } from '@/features/permission';
 import { cn } from '@/shared/lib/cn';
+import { openWebDoc } from '@/shared/lib/open-web-doc';
 import {
   Avatar,
   BrandMark,
@@ -416,6 +417,17 @@ export function MyPage() {
               <Text variant="sub" tone="text2" className="mt-1">
                 {t.body}
               </Text>
+              {'doc' in t && (
+                <Pressable
+                  accessibilityRole="link"
+                  onPress={() => openWebDoc(t.doc)}
+                  hitSlop={8}
+                  className="mt-1.5 self-start active:opacity-60">
+                  <Text variant="sub" weight="medium" tone="accent">
+                    전문 보기
+                  </Text>
+                </Pressable>
+              )}
             </View>
           ))}
         </ScrollView>
