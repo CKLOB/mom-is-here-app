@@ -5,10 +5,15 @@ import { AudioContext, AudioManager, type AudioBufferSourceNode } from 'react-na
 export function useSpeechPlayer() {
   const context = useRef<AudioContext | null>(null);
   const source = useRef<AudioBufferSourceNode | null>(null);
+  /** 재생이 끝나기를 기다리는 play()를 깨우는 함수 */
+  const finish = useRef<(() => void) | null>(null);
 
   const stop = () => {
     const s = source.current;
     source.current = null;
+    // stop으로 끊어도 play()를 기다리는 쪽이 멈춰 있지 않게 한다
+    finish.current?.();
+    finish.current = null;
     if (s) {
       s.onended = null;
       try {
@@ -27,11 +32,13 @@ export function useSpeechPlayer() {
     context.current ??= new AudioContext();
     const buffer = await context.current.decodeAudioData(audio);
     await new Promise<void>((resolve) => {
+      finish.current = resolve;
       const node = context.current!.createBufferSource();
       node.buffer = buffer;
       node.connect(context.current!.destination);
       node.onended = () => {
         if (source.current === node) source.current = null;
+        finish.current = null;
         resolve();
       };
       source.current = node;
