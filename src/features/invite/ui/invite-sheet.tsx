@@ -37,7 +37,15 @@ export function InviteSheet({ who, onClose }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const code = invite.data?.code;
-  const link = code ? `ummawatda://invite/${parent ? 'dad' : 'friend'}?code=${code}` : '';
+  // 서버가 준 https 링크(앱이 있으면 앱으로 열린다)에 받는 사람 종류를 붙인다.
+  // 링크 도메인이 아직 없으면 앱 스킴 링크로 대신한다.
+  const type = parent ? 'parent' : 'friend';
+  const shareUrl = invite.data?.shareUrl;
+  const link = code
+    ? shareUrl
+      ? `${shareUrl}?type=${type}`
+      : `ummawatda://invite/${code}?type=${type}`
+    : '';
   return (
     <Sheet visible={!!who} onClose={onClose}>
       <Text variant="head" weight="bold">
