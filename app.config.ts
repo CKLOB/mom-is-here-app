@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 // 키가 필요한 로그인 SDK 플러그인은 값을 환경변수로 받아 여기서 넣는다 (키를 저장소에 두지 않는다).
@@ -11,8 +13,19 @@ if (!KAKAO_NATIVE_APP_KEY || !GOOGLE_IOS_URL_SCHEME) {
   );
 }
 
+// 푸시(FCM)용 Firebase 설정 파일. EAS 빌드는 파일 환경변수 GOOGLE_SERVICES_JSON(파일 경로가 들어온다)을 쓰고,
+// 로컬은 저장소 루트의 google-services.json(커밋하지 않음)을 쓴다. 둘 다 없으면 푸시 토큰을 받지 못한다.
+const GOOGLE_SERVICES_FILE =
+  process.env.GOOGLE_SERVICES_JSON ??
+  (existsSync('./google-services.json') ? './google-services.json' : undefined);
+
+if (!GOOGLE_SERVICES_FILE) {
+  console.warn('[app.config] google-services.json이 없어요. 이 빌드는 푸시 토큰을 받지 못해요.');
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...(config as ExpoConfig),
+  android: { ...config.android, googleServicesFile: GOOGLE_SERVICES_FILE },
   plugins: [
     ...(config.plugins ?? []),
     // 카카오 SDK는 Maven 저장소가 따로 필요하다
