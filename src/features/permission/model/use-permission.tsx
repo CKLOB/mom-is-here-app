@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { permInfo, useStore, type PermKey } from '@/entities/demo';
 import { Cta, IconDot, Note, Sheet, Text } from '@/shared/ui';
@@ -46,9 +46,9 @@ export function usePermission(k: PermKey) {
           <View className="mt-6 gap-2">
             <Cta
               onPress={() => {
-                setPerm(k, 'granted');
-                showToast(`${info.title} 권한을 켰어요 (데모)`);
-                run(pending?.ok);
+                // 실제 휴대폰 설정 화면을 연다. 켠 뒤 돌아오면 기능을 다시 눌러 쓴다
+                close();
+                Linking.openSettings().catch(() => showToast('설정을 열지 못했어요'));
               }}>
               휴대폰 설정 열기
             </Cta>
@@ -77,7 +77,7 @@ export function usePermission(k: PermKey) {
             <Cta
               tone="fill"
               onPress={() => {
-                setPerm(k, 'denied');
+                // 안내만 보고 넘긴 것이라 휴대폰이 거절한 것은 아니다. 다음에 다시 안내한다
                 run(pending?.alt);
               }}>
               {ALT[k]}
