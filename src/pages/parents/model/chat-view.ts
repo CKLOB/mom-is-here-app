@@ -9,7 +9,6 @@ import type {
 } from '@/entities/ai-chat';
 import type { Source } from '@/entities/demo';
 
-/** 출처 태그 하나. 공통 출처는 누르면 원문을 연다 */
 export type SourceView = { key: string; source: Source; url?: string };
 
 export type ChatView =
@@ -22,7 +21,6 @@ export type ChatView =
       sources: SourceView[];
       tasks: SuggestedTask[];
       askParent?: AskParentSuggestion | null;
-      /** 건강·응급 질문에 대한 답이면 전문가 안내를 붙인다 */
       safety: boolean;
     }
   | { kind: 'failed'; key: string; pendingKey: string; reason: string };
@@ -35,7 +33,6 @@ const FAMILY_LABEL: Record<FamilySourceCategory, string> = {
 
 const HEALTH = /아파|아프|열 나|열나|어지러|숨|다쳤|피가|응급|가슴|약 먹|토해/;
 
-/** yyyy-MM-dd → 'yy.MM' (출처 태그의 '· 26.11 확인') */
 const verified = (date?: string | null) =>
   date && date.length >= 7 ? `${date.slice(2, 4)}.${date.slice(5, 7)}` : undefined;
 
@@ -49,14 +46,12 @@ const fromSource = (s: ChatSource, i: number): SourceView => ({
   url: s.url || undefined,
 });
 
-// 같은 분류의 가족 노하우는 태그 하나로 묶는다 (부모가 한 말은 본문에 이미 인용돼 있다)
 const fromFamily = (list: FamilySource[]): SourceView[] =>
   [...new Set(list.map((f) => f.category))].map((c) => ({
     key: `f${c}`,
     source: { type: 'family', label: `가족 노하우 · ${FAMILY_LABEL[c]}` },
   }));
 
-/** 서버 메시지와 아직 답을 못 받은 질문을 말풍선 목록으로 */
 export function toChatViews(messages: ChatMessage[], pending: PendingQuestion[]): ChatView[] {
   const views: ChatView[] = [];
   let lastQuestion = '';

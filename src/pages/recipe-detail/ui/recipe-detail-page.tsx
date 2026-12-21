@@ -23,7 +23,6 @@ const DIVIDER = 'border-t border-divider'; // ds-ok: 리스트 행 구분선
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-/** 상세 화면 머리: 가운데 일러스트 → 라벨 → 제목 */
 function DetailHead({
   art,
   label,

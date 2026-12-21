@@ -21,12 +21,10 @@ import {
   Toggle,
 } from '@/shared/ui';
 
-/** 초대 링크를 연 부모님이 처음 보는 화면 */
 export function InviteLandingPage() {
   const { who, code } = useLocalSearchParams<{ who: string; code?: string }>();
   const showToast = useStore((s) => s.showToast);
   const { accept, reject } = useInviteActions();
-  // 초대 코드가 있으면 서버에 수락·거절을 보낸다. 없으면 미리보기(데모)
   const fail = (e: unknown) => showToast(e instanceof Error ? e.message : '처리하지 못했어요');
   const onAccept = () => {
     if (!code) return router.replace('/parent');

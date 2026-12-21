@@ -9,13 +9,11 @@ const MINUTES = ['00', '10', '20', '30', '40', '50'];
 type Props = {
   visible: boolean;
   title: string;
-  /** 'HH:MM' */
   value: string;
   onSave: (v: string) => void;
   onClose: () => void;
 };
 
-/** 웹 <input type="time"> 대신: 시 · 분을 알약으로 고른다. 열 때마다 key를 바꿔 value에서 새로 시작한다 */
 export function TimeSheet({ visible, title, value, onSave, onClose }: Props) {
   const [h0, m0] = value.split(':');
   const [h, setH] = useState(h0 ?? '00');

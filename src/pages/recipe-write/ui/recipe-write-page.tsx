@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 
 import { FamilyRecipeForm } from '@/features/family-recipe-form';
 
-/** 자녀가 우리 집 레시피를 직접 적는다. 연결된 가족이 승인하면 가족 레시피에 올라온다 */
 export function RecipeWritePage() {
   return (
     <FamilyRecipeForm

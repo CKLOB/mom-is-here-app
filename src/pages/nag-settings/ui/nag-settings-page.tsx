@@ -39,7 +39,6 @@ const QUIET_TITLE: Record<QuietKey, string> = {
   quietTo: '조용한 시간 끝',
 };
 
-/** 미루기 끝나는 시각: '15:30' · '내일 00:00' */
 const untilLabel = (d: Date, now = new Date()) => {
   const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   return d.toDateString() === now.toDateString() ? hm : `내일 ${hm}`;
@@ -52,7 +51,6 @@ export function NagSettingsPage() {
   const push = usePermission('push');
   const { data: server } = useNotificationSetting();
   const update = useUpdateNotificationSetting();
-  // 서버 값이 오면 그 값을, 아직이면 기기에 저장된 값을 보여준다
   const level = server ? intensityToLevel(server.intensity) : s.nagLevel;
   const quietVal: Record<QuietKey, string> = {
     quietFrom: toHM(server?.quietHoursStart) ?? s.quietFrom,
@@ -60,7 +58,6 @@ export function NagSettingsPage() {
   };
   const enabled = server?.enabled ?? true;
   const snoozed = snoozedUntil(server);
-  // 서버는 PUT이라 바꾸지 않는 값도 현재 값으로 채워 보낸다 (빠뜨리면 조용한 시간이 지워진다)
   const save = (patch: { enabled?: boolean; level?: 1 | 2 | 3; from?: string; to?: string }) => {
     const next = {
       enabled: patch.enabled ?? enabled,
@@ -70,7 +67,6 @@ export function NagSettingsPage() {
     };
     update.mutate(next, { onError: () => s.showToast('저장하지 못했어요. 다시 시도해 주세요') });
   };
-  // 닫히는 동안에도 시트 내용이 남도록 마지막으로 연 칸을 들고 있는다
   const [quiet, setQuiet] = useState<QuietKey | null>(null);
   const [quietLast, setQuietLast] = useState<QuietKey>('quietFrom');
   const [quietKey, setQuietKey] = useState(0);
@@ -160,7 +156,6 @@ export function NagSettingsPage() {
 
       <SectionTitle>횟수와 시간</SectionTitle>
       <ListCard>
-        {/* 횟수는 서버가 강도로 정한다. 따로 고를 수 없어 안내만 한다 */}
         <View className="flex-row items-center gap-3 px-5 py-4">
           <View className="min-w-0 flex-1">
             <Text weight="medium">하루 최대</Text>

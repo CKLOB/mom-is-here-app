@@ -18,7 +18,6 @@ const hm = (iso: string) => {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-/** 월간 달력: 서버의 월 조회(일정 + 집안일 예정일)를 보여준다 */
 export function CalendarView() {
   const now = new Date();
   const [ym, setYm] = useState({ year: now.getFullYear(), month: now.getMonth() + 1 });

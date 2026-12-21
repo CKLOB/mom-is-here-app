@@ -9,11 +9,9 @@ import { usePeople } from '@/features/family';
 import { cn } from '@/shared/lib/cn';
 import { AppBar, Avatar, BottomCTA, Cta, Icon, Image, Screen, Text, TextArea } from '@/shared/ui';
 
-/** 서버 제한: 글 500자, 사진 한 장 5MB */
 const MAX_TEXT = 500;
 const MAX_BYTES = 5 * 1024 * 1024;
 
-/** 강조 외곽선 고리 (웹 ring-2 ring-offset-2). 레이아웃 크기는 그대로 둔다 */
 function Ring() {
   // ds-ok: 선택 표시 고리 (웹 ring-2 ring-accent ring-offset-2)
   return <View className="absolute -inset-1 rounded-chip border-2 border-accent" />;
@@ -24,7 +22,6 @@ export function PostWritePage() {
   const { people } = usePeople();
   const { create } = useSharedPostActions();
   const connected = people.filter((p) => p.status === 'connected' && p.perms.feed);
-  // 고르기 전에는 공유를 허용한 사람 모두에게 보낸다
   const [picked, setPicked] = useState<number[] | null>(null);
   const to = picked ?? connected.map((p) => p.memberId);
   const [text, setText] = useState('');

@@ -89,7 +89,6 @@ function Result({ r }: { r: RecipeRecommendation }) {
   );
 }
 
-/** 집에 있는 재료를 적으면 가족 레시피를 먼저, 없으면 AI가 일반 요리를 추천한다 */
 export function RecipeRecommendPage() {
   const recommend = useRecommendRecipes();
   const [input, setInput] = useState('');

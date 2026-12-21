@@ -29,7 +29,6 @@ const norm = (n: string) => n.trim().toLowerCase();
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-/** 상세 화면 머리: 가운데 일러스트 → 라벨 → 제목 */
 function DetailHead({
   art,
   label,
@@ -64,11 +63,9 @@ export function ShoppingPage() {
   const shopping = list.data ?? [];
   const { type, font, colors } = useTheme();
   const [name, setName] = useState('');
-  // '사야 해'로 답한 재료는 이번에 다시 묻지 않는다
   const [skipped, setSkipped] = useState<string[]>([]);
   const suggestions = usePantrySuggestions();
   const pantry = (suggestions.data ?? []).filter((p) => !skipped.includes(norm(p.name)));
-  // 장보기 목록에 이미 있는 재료(안 산 것)
   const inList = (n: string) =>
     shopping.find((i) => !i.checked && !isTempId(i.id) && norm(i.name) === norm(n));
   const left = shopping.filter((i) => !i.checked).length;
@@ -154,11 +151,9 @@ export function ShoppingPage() {
                           accessibilityRole="button"
                           onPress={() => {
                             if (v === 'need') {
-                              // 장보기에 없으면 담고, 이번에는 다시 묻지 않는다
                               if (!inList(p.name)) addShop(p.name);
                               return setSkipped([...skipped, norm(p.name)]);
                             }
-                            // 집에 있다고 알리면 보유 목록에 넣고 장보기에서는 뺀다
                             owned.mutate(p.name, {
                               onSuccess: () => {
                                 const item = inList(p.name);
@@ -200,7 +195,6 @@ export function ShoppingPage() {
                   </SectionTitle>
                   <ListCard>
                     {items.map((i, idx) => {
-                      // 서버 응답 전인 항목은 서버에 없는 id라 체크·삭제를 막는다
                       const saving = isTempId(i.id);
                       return (
                         <View

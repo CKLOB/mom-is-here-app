@@ -7,13 +7,11 @@ import { AppBar, Cta, EmptyState, ErrorState, Illust, Screen, Skeleton, Text } f
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-/** 서버가 'YYYY-MM-DDTHH:mm:ss…'로 주는 시각을 '12월 4일'로 */
 const dayLabel = (iso: string) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? '' : `${d.getMonth() + 1}월 ${d.getDate()}일`;
 };
 
-/** 루틴의 완료 기록으로 서버가 짐작한 반복 주기를 보여준다. 기록이 쌓이면 짐작이 관측으로 바뀐다 */
 export function PatternsPage() {
   const routines = useRoutines();
   const list = routines.data ?? [];

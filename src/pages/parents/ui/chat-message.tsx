@@ -9,7 +9,6 @@ import { Avatar, Icon, MiniBtn, RichText, Text } from '@/shared/ui';
 
 import type { ChatView } from '../model/chat-view';
 
-/** 웹 rise: 새 말풍선이 살짝 나타난다. Animated.View는 className을 받지 않아 안쪽 View에 준다 */
 export function Rise({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <Animated.View entering={FadeIn.duration(220)}>
@@ -21,18 +20,14 @@ export function Rise({ className, children }: { className?: string; children: Re
 type Props = {
   m: ChatView;
   speaking: boolean;
-  /** 읽는 중 안내 문구 (어느 합성 음성인지) */
   speakingLabel: string;
   onStopSpeaking: () => void;
-  /** 👎를 처음 누르면 신고 시트를 연다 */
   onReport: () => void;
   onRetry: () => void;
   onDiscard: () => void;
-  /** 내가 만든 AI 엄마와 대화 중이면 그 사진·이름으로 바꾼다 */
   aiAvatar?: ReactNode;
 };
 
-/** 채팅 말풍선 하나: 실패 · 내 질문 · AI 답(출처 · 읽기 · 안전 안내 · 피드백 · 할 일 · 부모에게 묻기) */
 export function ChatMessage({
   m,
   speaking,
@@ -189,7 +184,6 @@ export function ChatMessage({
         </View>
         {(m.tasks.length > 0 || m.askParent) && (
           <View className="mt-2 flex-row flex-wrap gap-1.5">
-            {/* 할 일 후보는 바로 등록하지 않고, 루틴 추가 화면에서 확인한 뒤 만든다 */}
             {m.tasks.map((t) => (
               <Pressable
                 key={t.title}

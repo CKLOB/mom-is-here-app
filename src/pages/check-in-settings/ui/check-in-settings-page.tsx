@@ -17,7 +17,6 @@ const SLOTS = [
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/my'));
 
-/** 엄마가 가끔 먼저 안부 전화를 거는 기능의 설정 */
 export function CheckInSettingsPage() {
   const checkIn = useStore((s) => s.checkIn);
   const set = useStore((s) => s.set);

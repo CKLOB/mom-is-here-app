@@ -20,7 +20,6 @@ import {
 } from '@/shared/ui';
 
 export function AskParentPage() {
-  // AI 채팅의 '부모에게 물어보기' 제안에서 오면 질문과 그 답변 ID를 받는다
   const params = useLocalSearchParams<{
     question?: string;
     aiMessageId?: string;
@@ -54,7 +53,6 @@ export function AskParentPage() {
                   {
                     onSuccess: () => {
                       showToast(`${to}에게 질문을 보냈어요`);
-                      // 채팅에서 왔으면 채팅으로 돌아간다
                       if (aiMessageId != null && router.canGoBack()) router.back();
                       else router.dismissTo('/family');
                     },

@@ -17,9 +17,6 @@ import {
 import { motion } from '@/shared/config';
 import { AppBar, BottomCTA, Cta, Field, Note, Pill, Screen, Text, Toggle } from '@/shared/ui';
 
-/* ── 루틴 추가 (LIV-04) ─────────────────────────────
- * 서버에는 루틴 수정 API가 없고(주기는 완료 기록으로 다시 계산), 주기는 "N일마다"만 지원한다. */
-
 const LAST = [
   ['0', '오늘'],
   ['1', '어제'],
@@ -32,7 +29,6 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 const rise = FadeIn.duration(motion.rise);
 
 export function RoutineEditPage() {
-  // AI 채팅이 제안한 할 일에서 오면 이름과 때 힌트를 받는다. 사용자가 확인하고 만들어야 등록된다
   const params = useLocalSearchParams<{ name?: string; hint?: string; from?: string }>();
   const fromChat = params.from === 'chat';
   const showToast = useStore((s) => s.showToast);
@@ -43,7 +39,6 @@ export function RoutineEditPage() {
   const [last, setLast] = useState<string>('0');
   const [remind, setRemind] = useState(true);
 
-  // 목록에는 바로 들어가니 응답을 기다리지 않고 돌아간다. 실패하면 목록에서 빠지고 토스트로 알린다
   const save = () => {
     const n = name.trim();
     const now = new Date().toISOString();

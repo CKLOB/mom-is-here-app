@@ -9,8 +9,6 @@ import { AppBar, BottomCTA, Cta, Field, Note, Screen, Text } from '@/shared/ui';
 
 import { TimeSheet } from './time-sheet';
 
-/* ── 일정 직접 넣기 (LIV-05 연동 해제 시 대체) ───────── */
-
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -18,7 +16,6 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 export function EventNewPage() {
   const s = useStore();
   const create = useCreateEvent();
-  // 오늘부터 2주 안에서 고른다
   const days = useMemo(
     () =>
       Array.from({ length: 14 }, (_, i) => {

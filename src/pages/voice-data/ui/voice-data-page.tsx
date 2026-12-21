@@ -4,8 +4,6 @@ import { Pressable, View } from 'react-native';
 import { useStore } from '@/entities/demo';
 import { AppBar, Icon, ListCard, Screen, SectionTitle, StepCard, Text, Toggle } from '@/shared/ui';
 
-/* ── 음성 데이터 (AI-04 · AI-05) ───────── */
-
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export function VoiceDataPage() {

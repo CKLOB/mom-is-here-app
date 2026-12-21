@@ -21,7 +21,6 @@ import {
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-/** AI 인터뷰 이어하기: 한 번에 한 질문 · 건너뛰기 가능 */
 export function ParentInterviewPage() {
   const showToast = useStore((s) => s.showToast);
   const { clone, isPending } = useParentClone();
@@ -29,7 +28,6 @@ export function ParentInterviewPage() {
   const answer = useAnswerInterview(clone?.id ?? 0);
   const generate = useGenerateProfile(clone?.id ?? 0);
   const [text, setText] = useState('');
-  // 이번에 건너뛴 질문 번호. 서버에는 남기지 않아서 다시 들어오면 다시 물어본다
   const [skipped, setSkipped] = useState<number[]>([]);
 
   if (isPending || (clone && interview.isPending))
@@ -89,7 +87,6 @@ export function ParentInterviewPage() {
 
   const finish = async () => {
     try {
-      // 이미 검토 단계면 새로 만들지 않고 이어서 본다
       if (needsProfile) await generate.mutateAsync();
       router.replace('/parent/review');
     } catch (e) {

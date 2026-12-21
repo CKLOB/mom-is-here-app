@@ -67,7 +67,6 @@ function Items({
   );
 }
 
-/** 내가 받은 맞춤 가이드: 준비물 · 단계 · 마친 뒤 확인을 체크하며 따라 한다 */
 export function MyGuidePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const guideId = Number(id);
@@ -99,7 +98,6 @@ export function MyGuidePage() {
       { itemId: it.id, checked: !it.checked },
       { onError: () => showToast('저장하지 못했어요. 다시 시도해 주세요') },
     );
-  // 아직 체크하지 않은 준비물만 장보기에 담는다
   const need = g.supplies.filter((s) => !s.checked);
   const addSupplies = () => {
     need.forEach((s) =>

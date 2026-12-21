@@ -55,10 +55,8 @@ const RELATIONS = ['엄마', '아빠', '할머니', '할아버지', '언니', '�
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/my'));
 
-/** 사진을 고르거나 지울 때의 상태. keep = 지금 사진 그대로 */
 type PhotoDraft = { kind: 'keep' } | { kind: 'remove' } | { kind: 'new'; file: PersonaPhotoFile };
 
-/** 서버가 준 오류를 사용자 문구로 */
 function saveError(e: unknown) {
   if (e instanceof ApiError) {
     if (e.status === 409) return `AI 엄마는 ${PERSONA_LIMIT}개까지 만들 수 있어요`;
@@ -88,9 +86,7 @@ export function PersonaEditPage() {
       </Screen>
     );
   }
-  // 5개를 다 만들었으면 새로 만들 수 없다
   const full = id == null && (list.data?.length ?? 0) >= PERSONA_LIMIT;
-  // 불러온 값으로 입력칸을 채우므로, 값이 바뀌면 새로 시작한다
   return <Form key={persona?.id ?? 'new'} persona={persona} full={full} />;
 }
 
@@ -115,7 +111,6 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
       mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
-      // 서버 제한(2MB)에 걸리지 않게 화질을 낮춰 받는다
       quality: 0.4,
     });
     if (res.canceled) return;
@@ -137,7 +132,6 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
       const body = {
         name: name.trim(),
         relationLabel: relation.trim(),
-        // 수정할 때 빈 문자열을 보내야 특징이 지워진다
         traits: traits.trim(),
         tonePreset: tone === 'none' ? undefined : TONE_OF[tone],
       };
@@ -165,7 +159,6 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
 
   const confirmDelete = () => {
     if (!persona) return;
-    // 지우면 사진까지 함께 사라지고 되돌릴 수 없어서 한 번 더 확인한다
     Alert.alert(
       `${persona.name}을(를) 지울까요?`,
       '등록한 사진도 함께 지워지고 되돌릴 수 없어요.',

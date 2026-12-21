@@ -25,7 +25,6 @@ const CAT_ART: Record<KnowledgeCategory, IllustName> = {
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-/** 서버가 날짜(YYYY-MM-DD)로 주는 확인일을 '12월 4일'처럼 보여준다 */
 const dateLabel = (d: string) => {
   const [, m, day] = d.split('-').map(Number);
   return m && day ? `${m}월 ${day}일` : d;

@@ -72,14 +72,12 @@ export function ParentsPage() {
   const setMicPerm = (v: 'denied') => useStore.getState().setPerm('mic', v);
   const setFeedback = useStore((s) => s.setFeedback);
   const clones = useClones();
-  // 승인까지 끝나 켜진 클론. 없으면 기본 엄빠 AI로 답한다
   const activeClone = clones.data?.find((c) => c.status === 'ACTIVE');
 
   const [history, setHistory] = useState(false);
   const [report, setReport] = useState<string | null>(null);
   const [perm, setPerm] = useState(false);
   const mic = usePermission('mic');
-  // "계속하기"를 누르면 휴대폰 마이크 권한 창을 바로 띄우고, 허용했을 때만 음성 질문을 연다
   const openVoice = () =>
     mic.request(async () => {
       if (await requestMicPermission()) return setVoice(true);
@@ -87,7 +85,6 @@ export function ParentsPage() {
       showToast('마이크를 허용하지 않아 음성 질문을 쓸 수 없어요');
     });
   const [persona, setPersona] = useState<Persona>('basic');
-  // 내가 만든 AI 엄마. 고른 적이 없거나 지웠으면 첫 번째로 대화한다
   const myPersonas = usePersonas().data;
   const personaId = useStore((s) => s.personaId);
   const mine =
@@ -116,9 +113,7 @@ export function ParentsPage() {
   };
 
   const scroll = useRef<ScrollViewInstance>(null);
-  // 메시지 수나 입력 중 표시가 바뀌면 다음 레이아웃 뒤에 맨 아래로 (웹 scrollIntoView)
   const stick = useRef(true);
-  /** 입력 중에는 키보드가 올라오며 대화 영역이 줄어들 때 맨 아래를 붙잡아 둔다 */
   const typingFocus = useRef(false);
   useEffect(() => {
     stick.current = true;
@@ -130,12 +125,10 @@ export function ParentsPage() {
     return () => list.forEach(clearTimeout);
   }, []);
 
-  /** 음성으로 물었으면 받은 답을 읽어 준다 */
   const speak = (answer: AiMessage | undefined) => {
     if (!answer || !voice) return;
     const key = `m${answer.id}`;
     setSpeaking(key);
-    // 부모 클론과 대화 중이면 그 부모가 등록한 목소리를 먼저 쓴다. 없으면 서버가 기본 음성으로 바꾼다
     const ownerId = persona === 'mom' ? activeClone?.parentMemberId : undefined;
     speakAnswer.mutate(
       { text: stripMarkdown(answer.content), messageId: answer.id, ownerId },
@@ -159,7 +152,6 @@ export function ParentsPage() {
     );
   };
 
-  /** 말하기를 끝내면 녹음을 글로 바꿔 질문으로 보낸다 */
   const finishListening = async () => {
     setListening(false);
     try {
@@ -206,7 +198,6 @@ export function ParentsPage() {
               onPress={() =>
                 router.push({
                   pathname: '/ai-call',
-                  // 지금 대화 중인 상대와 그대로 통화한다
                   params:
                     persona === 'mom'
                       ? { target: 'clone' }
@@ -255,7 +246,6 @@ export function ParentsPage() {
         </ScrollView>
       )}
 
-      {/* 키보드가 올라오는 만큼 대화와 입력칸을 같은 프레임에 올린다 (하단 탭 높이는 KeyboardAvoid가 뺀다) */}
       <KeyboardAvoid>
         <ScrollView
           ref={scroll}
@@ -471,7 +461,6 @@ export function ParentsPage() {
                   typingFocus.current = false;
                 }}
                 className="h-11 min-w-0 flex-1 py-0 text-text-1"
-                // 한 줄 입력칸에 lineHeight를 주면 iOS에서 글자가 아래로 밀린다
                 style={[
                   { fontSize: type.body.fontSize, letterSpacing: type.body.letterSpacing },
                   font('medium'),
@@ -552,7 +541,6 @@ export function ParentsPage() {
               toggleConsent('voice');
               setPerm(false);
               showToast('음성 대화를 켰어요');
-              // iOS는 모달이 닫히는 중에 다음 모달(마이크 권한 시트)을 띄우지 못해 닫힌 뒤에 연다
               timers.current.push(setTimeout(openVoice, 350));
             }}>
             동의하고 켜기
@@ -574,7 +562,6 @@ const dayLabel = (iso: string) => {
     : `${d.getMonth() + 1}월 ${d.getDate()}일`;
 };
 
-/** 지난 대화 목록: 누르면 이어서 묻고, 휴지통으로 지운다 */
 function ConversationList({
   visible,
   currentId,

@@ -39,8 +39,6 @@ import {
 
 import { WaveBars } from './wave-bars';
 
-/* ── 부모 음성 클로닝 (AI-05): 안내 → 별도 동의 → 녹음 → 본인 확인 → 등록 → 완료 ── */
-/** 문장 하나를 이보다 짧게 녹음하면 다시 읽게 한다 */
 const MIN_LINE_SECONDS = 1;
 
 const READ_LINES = [
@@ -64,7 +62,6 @@ const STEPS: [IconName, string, string][] = [
 ];
 
 const BIRTH = /^(\d{4})-(\d{2})-(\d{2})$/;
-/** 실제 있는 지난 날짜인지 */
 const validBirth = (v: string) => {
   const m = BIRTH.exec(v);
   if (!m) return false;
@@ -99,13 +96,11 @@ export function ParentVoicePage() {
   const register = useRegisterVoice();
   const birthOk = validBirth(birth);
 
-  /** 동의를 서버에 남긴 뒤 녹음으로 간다 */
   const agreeAndRecord = () =>
     consent.mutate(
       { type: 'VOICE_CLONE', agreed: true },
       {
         onSuccess: () =>
-          // "계속하기"를 누르면 휴대폰 마이크 권한 창을 바로 띄우고, 허용했을 때만 녹음 단계로 간다
           mic.request(async () => {
             if (await requestMicPermission()) return setStep('record');
             useStore.getState().setPerm('mic', 'denied');
@@ -117,7 +112,6 @@ export function ParentVoicePage() {
 
   const toggleRec = async () => {
     if (rec === 'on') {
-      // 너무 짧게 끊었으면 이 문장은 다시 녹음하게 한다
       if (recorder.stop(line) < MIN_LINE_SECONDS) {
         showToast('너무 짧아요. 문장을 끝까지 읽어 주세요');
         return setRec('idle');
@@ -143,7 +137,6 @@ export function ParentVoicePage() {
     }
   };
 
-  /** 방금 다시 로그인해 받은 토큰으로 바로 등록한다 (토큰은 5분 안에만 쓸 수 있다) */
   const verifyAndRegister = async () => {
     if (!sampleUri) return;
     try {
@@ -174,7 +167,6 @@ export function ParentVoicePage() {
     }
   };
 
-  /** 처음부터 다시 녹음한다 */
   const restart = () => {
     recorder.reset();
     setSampleUri(null);

@@ -58,7 +58,6 @@ const ACCOUNT = [
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/my'));
 
-/** 동의·권한·화면·계정처럼 자주 안 바꾸는 설정 */
 export function SettingsPage() {
   const s = useStore();
   const queryClient = useQueryClient();
@@ -232,7 +231,6 @@ export function SettingsPage() {
                 디자인 시스템
               </Text>
             </Pressable>
-            {/* 온보딩 여부가 바뀌면 루트 Stack.Protected가 온보딩으로 보낸다 */}
             <Pressable accessibilityRole="button" onPress={() => s.reset()}>
               <Text variant="sub" tone="text3">
                 데모 처음부터

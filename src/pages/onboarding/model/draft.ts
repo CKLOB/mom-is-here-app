@@ -2,7 +2,6 @@ import { create } from 'zustand';
 
 import type { StyleId } from '@/entities/demo';
 
-/** 설문 단계마다 화면이 따로라서, 고른 값을 단계 사이에 들고 있는다. 저장하지 않고 앱을 닫으면 사라진다 */
 type Draft = {
   name: string;
   region: string;

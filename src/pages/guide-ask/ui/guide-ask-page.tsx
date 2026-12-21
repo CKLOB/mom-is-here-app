@@ -9,7 +9,6 @@ import { AppBar, BottomCTA, Cta, Field, Screen, Text, TextArea } from '@/shared/
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-/** 궁금한 생활 질문을 적으면 서버가 생활 지식에서 준비물·단계·확인 항목을 만들어 준다 */
 export function GuideAskPage() {
   const showToast = useStore((s) => s.showToast);
   const addMyGuide = useStore((s) => s.addMyGuide);
