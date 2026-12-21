@@ -76,7 +76,9 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
       // 닫히던 시트를 다시 열면 onLayout이 다시 오지 않아서 여기서 올린다
       if (measured.current && !opened.current) {
         opened.current = true;
-        y.set(reduced ? 0 : withSpring(0, spring.sheet));
+        y.set(
+          reduced ? 0 : withTiming(0, { duration: motion.rise, easing: Easing.out(Easing.cubic) }),
+        );
       }
       return;
     }
@@ -104,7 +106,7 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
     if (opened.current || !visible) return;
     opened.current = true;
     y.set(height);
-    y.set(reduced ? 0 : withSpring(0, spring.sheet));
+    y.set(reduced ? 0 : withTiming(0, { duration: motion.rise, easing: Easing.out(Easing.cubic) }));
   };
 
   const pan = usePanGesture({
@@ -187,7 +189,7 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
                 {shown}
               </View>
               {/* 위로 끌어 늘어날 때 시트 아래가 비어 보이지 않게 채운다 */}
-              <View className="absolute inset-x-0 top-full h-24 bg-card" />
+              <View className="absolute inset-x-0 top-full -mt-0.5 h-24 bg-card" />
             </Animated.View>
           </DragArea>
         </KeyboardAvoidingView>
@@ -215,7 +217,7 @@ export function Toast({ message, bottom = 112 }: { message: string; bottom?: num
   return (
     <Animated.View
       key={message}
-      entering={FadeInDown.springify().damping(15).stiffness(220)}
+      entering={FadeInDown.duration(motion.rise)}
       exiting={FadeOutDown.duration(motion.fall)}
       style={[styles.toastPosition, { bottom }]}
       accessibilityLiveRegion="polite">
