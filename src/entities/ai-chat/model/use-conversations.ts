@@ -5,7 +5,6 @@ import { useConversation } from './conversation';
 
 export const CONVERSATIONS_KEY = ['ai-chat', 'conversations'] as const;
 
-/** 지난 대화 목록. 시트를 열 때만 받는다 */
 export const useConversations = (enabled: boolean) =>
   useInfiniteQuery({
     queryKey: CONVERSATIONS_KEY,
@@ -15,7 +14,6 @@ export const useConversations = (enabled: boolean) =>
     enabled,
   });
 
-/** 대화를 지운다. 지금 보던 대화였으면 새 대화로 돌아간다 */
 export function useDeleteConversation() {
   const qc = useQueryClient();
   return useMutation({

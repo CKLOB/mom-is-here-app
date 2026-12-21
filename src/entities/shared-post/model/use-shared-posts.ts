@@ -18,10 +18,8 @@ const KEY = ['shares'] as const;
 const SENT = [...KEY, 'sent'] as const;
 const RECEIVED = [...KEY, 'received'] as const;
 
-/** 내가 올린 글 */
 export const useSentPosts = () => useQuery({ queryKey: SENT, queryFn: fetchSentPosts });
 
-/** 나에게 공유된 글 */
 export const useReceivedPosts = () => useQuery({ queryKey: RECEIVED, queryFn: fetchReceivedPosts });
 
 type CreateInput = { caption: string; targetMemberIds: number[]; image?: PostImageFile };
@@ -40,7 +38,6 @@ export function useSharedPostActions() {
   };
 
   return {
-    /** 글을 만들고 사진이 있으면 이어서 올린다. 사진만 실패하면 imageFailed로 알린다 */
     create: useMutation({
       mutationFn: async ({ image, ...body }: CreateInput) => {
         const post = await createPost(body);
@@ -53,14 +50,12 @@ export function useSharedPostActions() {
       },
       onSettled: refresh,
     }),
-    /** 글 지우기. 목록에서 먼저 빼고, 실패하면 되돌린다 */
     remove: useMutation({
       mutationFn: deletePost,
       onMutate: (id: number) => optimistic((list) => list.filter((p) => p.id !== id)),
       onError: (_e, _id, ctx) => rollback(ctx),
       onSettled: refresh,
     }),
-    /** 보여줄 사람 바꾸기. 먼저 바꾸고, 실패하면 되돌린다 */
     setTargets: useMutation({
       mutationFn: ({ id, targetMemberIds }: { id: number; targetMemberIds: number[] }) =>
         updatePostTargets(id, targetMemberIds),
@@ -72,9 +67,7 @@ export function useSharedPostActions() {
   };
 }
 
-/** 글 사진을 expo-image source로. 사진이 없으면 null */
 export function usePostImage(post: Pick<SharedPost, 'id' | 'hasImage'>) {
-  // 토큰은 재발급마다 바뀌므로 붙일 때마다 새로 읽는다 (메모리 캐시라 가볍다)
   const headers = useQuery({ queryKey: ['auth-headers'], queryFn: authHeaders });
   if (!post.hasImage || !headers.data) return null;
   return { uri: postImageUrl(post.id), headers: headers.data };

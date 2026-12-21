@@ -1,5 +1,3 @@
-// 디자인 확인용 목데이터. 기준일: 2026-12-04 (금)
-
 export type StyleId = 'gentle' | 'careful' | 'cheerful' | 'practical';
 
 export const styles: { id: StyleId; name: string; desc: string; sample: string }[] = [
@@ -35,13 +33,11 @@ export type CalEvent = {
   title: string;
   place?: string;
   note?: string;
-  /** 앱에서 직접 넣은 일정. 기기 캘린더에서 가져온 일정은 거기서 지운다 */
   manual?: boolean;
 };
 
 export type Basis = 'observed' | 'estimated';
 
-/** checked: 출처 내용을 마지막으로 확인한 날짜 (서버 KnowledgeResDto.lastVerifiedAt) */
 export type Source = { type: 'common' | 'family' | 'community'; label: string; checked?: string };
 
 export type Recipe = {
@@ -75,7 +71,6 @@ export type Person = {
   clone?: 'active' | 'interview' | 'none';
   voice?: boolean;
   share: string;
-  /** 공유 권한: 내 소식 보기 · 질문 주고받기 · 가족 노하우 보기 */
   perms: { feed: boolean; ask: boolean; knowhow: boolean };
   since: string;
 };
@@ -83,14 +78,12 @@ export type Person = {
 export type Question = {
   id: string;
   to: string;
-  /** 받은 질문의 보낸 사람 이름 */
   from?: string;
   text: string;
   status: 'waiting' | 'answered';
   asked: string;
   answer?: string;
   addedToFamily?: boolean;
-  /** 자녀가 가족 노하우 저장을 요청했고 답한 부모의 동의를 기다리는 중 (CON-03) */
   familyRequested?: boolean;
 };
 
@@ -116,7 +109,6 @@ export const cloneSteps = [
 export const terms = [
   {
     id: 'service',
-    /** 웹에 전문이 있는 약관 (없으면 앱 안 요약만) */
     doc: 'terms',
     label: '서비스 이용약관',
     required: true,
@@ -124,7 +116,6 @@ export const terms = [
   },
   {
     id: 'privacy',
-    /** 웹에 전문이 있는 약관 (없으면 앱 안 요약만) */
     doc: 'privacy',
     label: '개인정보 수집·이용',
     required: true,
@@ -138,7 +129,6 @@ export const terms = [
   },
   {
     id: 'ai',
-    /** 웹에 전문이 있는 약관 (없으면 앱 안 요약만) */
     doc: 'ai-notice',
     label: 'AI 답변 안내 확인',
     required: true,
@@ -152,7 +142,6 @@ export const terms = [
   },
 ] as const;
 
-/** 날씨 지역. 서버가 날씨를 찾을 수 있는 시·도 이름만 둔다 (구·동은 서버가 아직 몰라요) */
 export const regions = [
   '서울',
   '부산',
@@ -173,10 +162,8 @@ export const regions = [
   '제주',
 ] as const;
 
-/** 예전에 "서울 마포구"처럼 저장된 값에서 시·도만 뽑는다. 못 찾으면 그대로 */
 export const toRegion = (v: string): string => regions.find((r) => v.startsWith(r)) ?? v;
 
-/** 휴대폰 권한: 필요한 순간에 하나씩 요청, 거절해도 대체 경로가 있음 */
 export type Perm = 'ask' | 'granted' | 'denied';
 export type PermKey = 'mic' | 'calendar' | 'push';
 export const permInfo: Record<

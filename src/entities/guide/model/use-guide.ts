@@ -26,7 +26,6 @@ export function useCreateGuide() {
 const toggle = (items: GuideItem[], itemId: number, checked: boolean) =>
   items.map((i) => (i.id === itemId ? { ...i, checked } : i));
 
-/** 체크를 먼저 화면에 반영하고, 실패하면 되돌린다 */
 export function useSetGuideItem(guideId: number) {
   const qc = useQueryClient();
   return useMutation({
@@ -54,7 +53,6 @@ export function useSetGuideItem(guideId: number) {
   });
 }
 
-/** 가이드로 루틴을 만든다. 루틴 목록과 가이드(연결된 루틴 ID)를 다시 받는다 */
 export function useGuideRoutine(guideId: number) {
   const qc = useQueryClient();
   return useMutation({

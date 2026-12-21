@@ -6,7 +6,6 @@ import { Avatar, Image } from '@/shared/ui';
 import type { AiPersona } from '../api/ai-persona';
 import { usePersonaPhoto } from '../model/use-personas';
 
-/** 만든 AI 엄마의 사진. 사진이 없으면 이름 글자로 대신한다 */
 export function PersonaAvatar({
   persona,
   size = 40,

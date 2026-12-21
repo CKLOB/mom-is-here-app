@@ -6,13 +6,11 @@ export type TipItem = {
   title: string;
   body: string;
   source?: string | null;
-  /** PENDING: 운영자 검토 중, PUBLISHED: 게시됨, HIDDEN: 숨김 */
   reviewStatus: 'PENDING' | 'PUBLISHED' | 'HIDDEN';
   unverified: boolean;
   createdAt: string;
 };
 
-/** 내가 쓴 팁: 검토 상태와 관계없이 모두 오고, 숨김이면 사유가 함께 온다 */
 export type MyTipItem = TipItem & { hiddenReason: string | null; savedCount: number };
 
 type Page<T> = { content: T[] };

@@ -8,7 +8,6 @@ export type Connection = {
   relationType: RelationType;
   canShareDaily: boolean;
   parentMemberId?: number | null;
-  /** 상대가 정한 표시 이름 */
   displayName?: string | null;
 };
 
@@ -17,7 +16,6 @@ export type Invite = {
   relationType: RelationType;
   status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
   expiresAt: string;
-  /** 공유용 https 링크. 서버에 링크 도메인이 설정되지 않았으면 null */
   shareUrl?: string | null;
 };
 

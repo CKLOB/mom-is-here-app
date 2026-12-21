@@ -5,12 +5,10 @@ import { Tag, Text } from '@/shared/ui';
 
 import type { Basis, Source } from '../model/mock';
 
-/** 기록 vs 추정: 색 대신 채움/외곽선 */
 export function BasisTag({ basis }: { basis: Basis }) {
   return basis === 'observed' ? <Tag>기록</Tag> : <Tag tone="line">추정 · 확인해줘</Tag>;
 }
 
-/** 출처: 공통은 채움, 가족은 강조 외곽선 */
 export function SourceTag({ source }: { source: Source }) {
   const fam = source.type === 'family';
   const tone = fam ? 'accentInk' : 'text2';

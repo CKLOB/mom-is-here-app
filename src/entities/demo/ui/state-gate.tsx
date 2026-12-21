@@ -13,7 +13,6 @@ type Props = {
   className?: string;
 };
 
-/** 데모 상태(마이 > 화면 상태 미리보기)에 따라 본문을 바꿔 보여준다 */
 export function StateGate({ empty, skeleton = 'feed', children, className = 'pt-4' }: Props) {
   const demoState = useStore((s) => s.demoState);
   const setDemoState = useStore((s) => s.setDemoState);

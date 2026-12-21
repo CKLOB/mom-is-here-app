@@ -18,7 +18,6 @@ export const useNotifications = () =>
     getNextPageParam: (last) => (last.hasNext ? (last.nextCursor ?? undefined) : undefined),
   });
 
-/** 헤더 뱃지용. 로그인 전이면 실패해도 0으로 본다 */
 export const useUnreadCount = () =>
   useQuery({
     queryKey: COUNT_KEY,

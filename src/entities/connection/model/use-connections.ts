@@ -26,7 +26,6 @@ export function useInviteActions() {
   };
 }
 
-/** 연결 해제·공유 허용 변경. 목록을 먼저 바꾸고, 실패하면 되돌린다 */
 export function useConnectionActions() {
   const qc = useQueryClient();
   const optimistic = async (change: (list: Connection[]) => Connection[]) => {
