@@ -27,6 +27,8 @@ type Props = {
   onReport: () => void;
   onRetry: () => void;
   onDiscard: () => void;
+  /** 내가 만든 AI 엄마와 대화 중이면 그 사진·이름으로 바꾼다 */
+  aiAvatar?: ReactNode;
 };
 
 /** 채팅 말풍선 하나: 실패 · 내 질문 · AI 답(출처 · 읽기 · 안전 안내 · 피드백 · 할 일 · 부모에게 묻기) */
@@ -38,6 +40,7 @@ export function ChatMessage({
   onReport,
   onRetry,
   onDiscard,
+  aiAvatar,
 }: Props) {
   const feedback = useStore((s) => s.feedback[m.key]);
   const setFeedback = useStore((s) => s.setFeedback);
@@ -46,7 +49,7 @@ export function ChatMessage({
   if (m.kind === 'failed')
     return (
       <Rise className="flex-row items-start gap-2.5">
-        <Avatar name="엄빠" ai size={32} />
+        {aiAvatar ?? <Avatar name="엄빠" ai size={32} />}
         <View className="max-w-[82%] shrink rounded-card rounded-tl-tag bg-card px-4 py-3.5">
           <View className="flex-row items-center gap-1.5">
             <Icon name="flag" size={16} className="text-text-3" />
@@ -88,7 +91,7 @@ export function ChatMessage({
 
   return (
     <Rise className="flex-row items-start gap-2.5">
-      <Avatar name="엄빠" ai size={32} />
+      {aiAvatar ?? <Avatar name="엄빠" ai size={32} />}
       <View className="min-w-0 max-w-[82%] shrink">
         <View className="rounded-card rounded-tl-tag bg-card px-4 py-3.5">
           <RichText>{m.text}</RichText>

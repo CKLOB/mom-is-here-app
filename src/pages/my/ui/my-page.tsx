@@ -2,6 +2,7 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { usePersonas } from '@/entities/ai-persona';
 import { styles, useStore } from '@/entities/demo';
 import { useMyProfile } from '@/entities/member';
 import { dailyLimit, useNotificationSetting } from '@/entities/notification';
@@ -35,6 +36,7 @@ export function MyPage() {
   const [regionKey, setRegionKey] = useState(0);
   const [nameKey, setNameKey] = useState(0);
   const profile = useMyProfile().data;
+  const personas = usePersonas();
   const myName = profile?.displayName ?? '내 계정';
   const calendar = usePermission('calendar');
   const close = () => {
@@ -88,6 +90,12 @@ export function MyPage() {
       <SectionTitle>생활 케어</SectionTitle>
       <ListCard>
         <LinkRow title="잔소리 · 알림" sub={nagSub} onPress={() => go('/my/nag')} />
+        <LinkRow
+          title="내 AI 엄마"
+          sub={personas.data ? `${personas.data.length}명` : undefined}
+          onPress={() => go('/my/personas')}
+          divider
+        />
         <LinkRow
           title="엄마 안부 전화"
           sub={s.checkIn.enabled ? '켜짐' : '꺼짐'}

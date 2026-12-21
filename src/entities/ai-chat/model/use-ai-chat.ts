@@ -26,7 +26,7 @@ export type PendingQuestion = {
 };
 
 /** 저장된 대화를 이어서 묻고 답한다. 대화가 없으면 첫 질문으로 새 대화를 만든다 */
-export function useAiChat({ cloneId }: { cloneId?: number } = {}) {
+export function useAiChat({ cloneId, personaId }: { cloneId?: number; personaId?: number } = {}) {
   const qc = useQueryClient();
   const conversationId = useConversation((s) => s.conversationId);
   const setConversationId = useConversation((s) => s.setConversationId);
@@ -49,7 +49,7 @@ export function useAiChat({ cloneId }: { cloneId?: number } = {}) {
   const send = useMutation({
     mutationFn: ({ question }: Pick<SendChatBody, 'question'>) => {
       const id = useConversation.getState().conversationId;
-      const body = { question, cloneId };
+      const body = { question, cloneId, personaId };
       return id == null ? startConversation(body) : sendMessage(id, body);
     },
     // 화면을 떠나도 받은 답은 목록에 남긴다. 질문은 서버 목록을 다시 받을 때까지 임시로 붙인다

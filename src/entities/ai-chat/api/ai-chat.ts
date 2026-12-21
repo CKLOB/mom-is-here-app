@@ -41,6 +41,8 @@ export type SendChatBody = {
   question: string;
   /** 답할 부모 클론. 없거나 활성 상태가 아니면 기본 AI가 답한다 */
   cloneId?: number;
+  /** 내가 만든 AI 엄마. 서버가 말투를 이 엄마 기준으로 바꾼다 */
+  personaId?: number;
 };
 
 /** AI 답변은 오래 걸릴 수 있어 일반 요청과 따로 제한 시간을 둔다 */
