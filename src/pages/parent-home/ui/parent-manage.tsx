@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
+import { useConnectionActions, useConnections } from '@/entities/connection';
 import { useStore } from '@/entities/demo';
 import { useDeleteVoice, useMyVoice } from '@/entities/voice-clone';
-import { cn } from '@/shared/lib/cn';
 import { Cta, Icon, ListCard, SectionTitle, Sheet, Text, Toggle } from '@/shared/ui';
 
 function Bullets({ items }: { items: string[] }) {
@@ -43,7 +43,8 @@ export function ParentManage({ me }: { me: string }) {
   const [useAi, setUseAi] = useState(true);
   const [withdraw, setWithdraw] = useState(false);
   const [leave, setLeave] = useState(false);
-  const [keep, setKeep] = useState(true);
+  const connections = useConnections().data ?? [];
+  const { remove } = useConnectionActions();
 
   return (
     <>
@@ -96,7 +97,7 @@ export function ParentManage({ me }: { me: string }) {
           // ds-ok: 리스트 행 구분선
           className="border-t border-divider px-5 py-4 active:bg-inset">
           <Text weight="medium" tone="text3">
-            {me} 연결 끊기
+            자녀와 연결 끊기
           </Text>
         </Pressable>
       </ListCard>
@@ -121,10 +122,23 @@ export function ParentManage({ me }: { me: string }) {
               tone="danger"
               onPress={() => {
                 setWithdraw(false);
-                deleteVoice.mutate(undefined, {
-                  onSuccess: () => showToast('목소리 데이터를 지웠어요'),
-                  onError: () => showToast('지우지 못했어요. 다시 시도해 주세요'),
-                });
+                // 지우면 되돌릴 수 없어서 한 번 더 확인한다
+                Alert.alert(
+                  '정말 지울까요?',
+                  '녹음 파일과 만들어진 목소리가 바로 지워지고 되돌릴 수 없어요. 다시 하려면 녹음부터 새로 해야 해요.',
+                  [
+                    { text: '취소', style: 'cancel' },
+                    {
+                      text: '지우기',
+                      style: 'destructive',
+                      onPress: () =>
+                        deleteVoice.mutate(undefined, {
+                          onSuccess: () => showToast('목소리 데이터를 지웠어요'),
+                          onError: () => showToast('지우지 못했어요. 다시 시도해 주세요'),
+                        }),
+                    },
+                  ],
+                );
               }}>
               철회하고 지우기
             </Cta>
@@ -136,28 +150,11 @@ export function ParentManage({ me }: { me: string }) {
         <Text variant="head">자녀와 연결을 끊을까요?</Text>
         <Bullets
           items={[
-            'AI 인터뷰 내용과 목소리 데이터는 바로 지워요',
-            `자녀의 엄빠 AI는 ${me} 말투를 더 쓰지 않아요`,
+            '자녀에게 보내던 소식과 가족 레시피 공유가 멈춰요',
+            '목소리 데이터는 연결을 끊어도 남아요. 지우려면 "목소리 사용 동의"를 철회하세요',
             '언제든 새 초대를 받아 다시 연결할 수 있어요',
           ]}
         />
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: keep }}
-          onPress={() => setKeep(!keep)}
-          className="mt-4 flex-row items-center gap-3 rounded-inset bg-inset px-4 py-3 active:opacity-70">
-          <View
-            className={cn(
-              'size-6 shrink-0 items-center justify-center rounded-chip',
-              // ds-ok: 체크 원 꺼짐 상태 외곽선 (Check와 같은 모양)
-              keep ? 'bg-accent' : 'border-2 border-control',
-            )}>
-            {keep && <Icon name="checkThick" size={14} className="text-on-accent" />}
-          </View>
-          <Text variant="sub" className="flex-1">
-            이미 보낸 답장은 자녀에게 남겨두기
-          </Text>
-        </Pressable>
         <View className="mt-6 flex-row gap-2">
           <View className="flex-1">
             <Cta tone="fill" onPress={() => setLeave(false)}>
@@ -167,12 +164,29 @@ export function ParentManage({ me }: { me: string }) {
           <View className="flex-1">
             <Cta
               tone="danger"
+              disabled={remove.isPending}
               onPress={() => {
                 setLeave(false);
-                showToast(
-                  keep ? '연결을 끊었어요. 답장은 남겨뒀어요' : '연결을 끊고 모두 지웠어요',
+                const run = async () => {
+                  try {
+                    // 부모는 연결된 자녀 전부와 끊는다
+                    await Promise.all(connections.map((c) => remove.mutateAsync(c.id)));
+                    showToast('연결을 끊었어요');
+                    router.replace('/my');
+                  } catch {
+                    showToast('연결을 끊지 못했어요. 다시 시도해 주세요');
+                  }
+                };
+                if (connections.length === 0) return showToast('끊을 연결이 없어요');
+                // 끊으면 되돌릴 수 없어서 한 번 더 확인한다
+                Alert.alert(
+                  '정말 연결을 끊을까요?',
+                  '끊은 뒤에는 되돌릴 수 없어요. 다시 이어가려면 새 초대를 받아야 해요.',
+                  [
+                    { text: '취소', style: 'cancel' },
+                    { text: '연결 끊기', style: 'destructive', onPress: run },
+                  ],
                 );
-                router.push('/my');
               }}>
               연결 끊기
             </Cta>
