@@ -63,9 +63,9 @@ export function usePermission(k: PermKey) {
             {info.title} 권한이 필요해요
           </Text>
           <Text variant="sub" tone="text2" className="mt-1.5">
-            {info.why}. 다음 화면에서 휴대폰이 한 번 더 물어봐요.
+            {`${info.why}.\n다음 화면에서 휴대폰이 한 번 더 물어봐요.`}
           </Text>
-          <Note className="mt-4">허용하지 않아도 괜찮아요. {info.without}.</Note>
+          <Note className="mt-4">{`허용하지 않아도 괜찮아요.\n${info.without}.`}</Note>
           <View className="mt-6 gap-2">
             <Cta
               onPress={() => {
