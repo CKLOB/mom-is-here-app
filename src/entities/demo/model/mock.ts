@@ -150,18 +150,6 @@ export const terms = [
   },
 ] as const;
 
-/** 내가 쓴 생활 팁: 운영자 검토 상태 (서버 KNW-04 · 검토 전/게시/숨김) */
-export type MyTip = {
-  id: string;
-  title: string;
-  body: string;
-  category: string;
-  status: 'review' | 'posted' | 'hidden';
-  when: string;
-  reason?: string;
-  saves?: number;
-};
-
 export const districts = [
   '서울 마포구',
   '서울 서대문구',

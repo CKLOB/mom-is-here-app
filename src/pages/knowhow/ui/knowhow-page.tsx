@@ -1,15 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Alert, Pressable, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { StateGate, useStore } from '@/entities/demo';
 import { MainHeader } from '@/features/main-header';
 import { useGuide } from '@/entities/guide';
 import { KNOWLEDGE_LABEL, useKnowledgeDocs, type KnowledgeCategory } from '@/entities/knowledge';
-import { useReportTip, useTipSave } from '@/entities/tip';
+import { toMyTipView, useDeleteTip, useMyTips, useReportTip, useTipSave } from '@/entities/tip';
 import { useFamilyRecipeList, useTipFeed } from '@/features/knowledge';
 import { cn } from '@/shared/lib/cn';
+import { dateLabel } from '@/shared/lib/date-label';
 import { useTheme } from '@/shared/lib/theme';
 import {
   Banner,
@@ -94,7 +95,9 @@ export function KnowhowPage() {
   const tipSave = useTipSave();
   const report = useReportTip();
   const familyRecipes = familyList.recipes;
-  const myTips = useStore((s) => s.myTips);
+  const myTipsQuery = useMyTips();
+  const deleteTip = useDeleteTip();
+  const myTips = (myTipsQuery.data ?? []).map(toMyTipView);
   const { type, font, colors } = useTheme();
 
   const myGuideIds = useStore((s) => s.myGuideIds);
@@ -103,6 +106,19 @@ export function KnowhowPage() {
   const rl = familyRecipes.filter((r) => r.title.includes(q));
   const tl = feed.tips;
   const ml = myTips.filter((t) => (t.title + t.body).includes(q));
+  const confirmDelete = (id: number) =>
+    Alert.alert('팁을 삭제할까요?', '저장한 사람의 목록에서도 사라져요.', [
+      { text: '취소', style: 'cancel' },
+      {
+        text: '삭제',
+        style: 'destructive',
+        onPress: () =>
+          deleteTip.mutate(id, {
+            onSuccess: () => showToast('팁을 삭제했어요'),
+            onError: () => showToast('삭제하지 못했어요. 다시 시도해 주세요'),
+          }),
+      },
+    ]);
 
   const header = (
     <>
@@ -248,7 +264,7 @@ export function KnowhowPage() {
                       ·
                     </Text>
                     <Text variant="meta" tone="text3">
-                      {t.when}
+                      {dateLabel(t.createdAt)}
                     </Text>
                     <View
                       className={cn(
@@ -287,9 +303,14 @@ export function KnowhowPage() {
                     {t.body}
                   </Text>
                   {t.status === 'review' && (
-                    <Text variant="meta" tone="text3" className="mt-3">
-                      운영자가 확인하고 있어요. 보통 하루 안에 끝나요. 그동안은 나만 볼 수 있어요.
-                    </Text>
+                    <>
+                      <Text variant="meta" tone="text3" className="mt-3">
+                        운영자가 확인하고 있어요. 보통 하루 안에 끝나요. 그동안은 나만 볼 수 있어요.
+                      </Text>
+                      <View className="mt-2.5 flex-row">
+                        <MiniBtn onPress={() => confirmDelete(t.id)}>삭제</MiniBtn>
+                      </View>
+                    </>
                   )}
                   {t.status === 'posted' && (
                     <View className="mt-3 flex-row items-center gap-1.5">
@@ -297,6 +318,9 @@ export function KnowhowPage() {
                       <Text variant="meta" tone="text3">
                         {t.saves}명이 저장했어요
                       </Text>
+                      <View className="ml-auto">
+                        <MiniBtn onPress={() => confirmDelete(t.id)}>삭제</MiniBtn>
+                      </View>
                     </View>
                   )}
                   {t.status === 'hidden' && (
@@ -308,9 +332,7 @@ export function KnowhowPage() {
                         <MiniBtn icon="pencil" onPress={() => router.push('/knowhow/write')}>
                           고쳐서 다시 요청
                         </MiniBtn>
-                        <MiniBtn onPress={() => showToast('운영자에게 다시 봐 달라고 요청했어요')}>
-                          이의 신청
-                        </MiniBtn>
+                        <MiniBtn onPress={() => confirmDelete(t.id)}>삭제</MiniBtn>
                       </View>
                     </View>
                   )}
