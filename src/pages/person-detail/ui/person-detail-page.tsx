@@ -1,6 +1,6 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { useConnectionActions } from '@/entities/connection';
 import { useStore } from '@/entities/demo';
@@ -182,12 +182,24 @@ export function PersonDetailPage() {
             onPress={() => {
               const cut = confirmShown === 'cut';
               setConfirm(null);
-              s.showToast(cut ? '연결을 끊었어요' : '초대를 취소했어요');
-              router.replace({ pathname: '/family', params: { tab: 'feed' } });
-              if (cut)
-                remove.mutate(Number(p.id), {
-                  onError: () => s.showToast('연결을 끊지 못했어요. 다시 시도해 주세요'),
-                });
+              const run = () => {
+                s.showToast(cut ? '연결을 끊었어요' : '초대를 취소했어요');
+                router.replace({ pathname: '/family', params: { tab: 'feed' } });
+                if (cut)
+                  remove.mutate(Number(p.id), {
+                    onError: () => s.showToast('연결을 끊지 못했어요. 다시 시도해 주세요'),
+                  });
+              };
+              if (!cut) return run();
+              // 연결을 끊으면 되돌릴 수 없어서 한 번 더 확인한다
+              Alert.alert(
+                '정말 연결을 끊을까요?',
+                '끊은 뒤에는 되돌릴 수 없어요. 다시 이어가려면 새로 초대해야 해요.',
+                [
+                  { text: '취소', style: 'cancel' },
+                  { text: '연결 끊기', style: 'destructive', onPress: run },
+                ],
+              );
             }}>
             {confirmShown === 'cut' ? '연결 끊기' : '초대 취소'}
           </Cta>
