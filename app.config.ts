@@ -17,9 +17,21 @@ const GOOGLE_SERVICES_FILE = process.env.GOOGLE_SERVICES_JSON ?? './google-servi
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...(config as ExpoConfig),
-  android: { ...config.android, googleServicesFile: GOOGLE_SERVICES_FILE },
+  android: {
+    ...config.android,
+    googleServicesFile: GOOGLE_SERVICES_FILE,
+    blockedPermissions: ['android.permission.WRITE_CALENDAR'],
+  },
   plugins: [
     ...(config.plugins ?? []),
+    // 기기 캘린더는 일정 제목·시각을 읽기만 한다. 쓰기 권한은 받지 않는다
+    [
+      'expo-calendar',
+      {
+        calendarPermission:
+          '오늘 일정과 준비물을 챙겨 드리려고 캘린더의 일정 제목과 시간을 읽어요.',
+      },
+    ],
     // 카카오 SDK는 Maven 저장소가 따로 필요하다
     [
       'expo-build-properties',
