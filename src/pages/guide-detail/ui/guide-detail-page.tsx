@@ -1,8 +1,9 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { Linking, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import { KNOWLEDGE_LABEL, useKnowledgeDocs, type KnowledgeCategory } from '@/entities/knowledge';
+import { openExternalUrl } from '@/shared/lib/open-external-url';
 import {
   AppBar,
   ErrorState,
@@ -24,7 +25,6 @@ const CAT_ART: Record<KnowledgeCategory, IllustName> = {
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-/** 서버가 날짜(YYYY-MM-DD)로 주는 확인일을 '12월 4일'처럼 보여준다 */
 const dateLabel = (d: string) => {
   const [, m, day] = d.split('-').map(Number);
   return m && day ? `${m}월 ${day}일` : d;
@@ -52,7 +52,7 @@ export function GuideDetailPage() {
 
   const paragraphs = g.body.split(/\n{2,}/).filter((p) => p.trim());
   const openSource = () =>
-    Linking.openURL(g.sourceUrl).catch(() => showToast('원문을 열지 못했어요'));
+    openExternalUrl(g.sourceUrl).catch(() => showToast('원문을 열지 못했어요'));
 
   return (
     <Screen

@@ -26,12 +26,7 @@ export type Theme = {
   colors: ThemeColors;
   type: Typography;
   fontScale: FontScale;
-  /** 굵기 스타일. SUIT를 못 불러왔으면 시스템 폰트 굵기 */
   font: (weight: FontWeightName) => TextStyle;
-  /**
-   * 색 CSS 변수(vars). 앱 루트에 들어가 있지만, 웹 Modal처럼 DOM 밖(포털)에 그려지는 곳은
-   * 변수를 이어받지 못하므로 그 안의 최상위 View에 다시 넣는다
-   */
   cssVars: ViewStyle;
 };
 
@@ -49,11 +44,8 @@ function createTheme(scheme: ColorScheme, fontScale: FontScale, fontsLoaded: boo
 }
 
 type Props = {
-  /** 사용자 설정 화면 모드. 기본은 시스템을 따른다 */
   preference?: ThemePreference;
-  /** 앱 안 글자 크기 설정 (OS 글자 크기와 별개로 곱해진다) */
   fontScale?: FontScale;
-  /** false면 SUIT 대신 시스템 폰트를 쓴다 (폰트 로딩 실패) */
   fontsLoaded?: boolean;
   children: ReactNode;
 };
@@ -87,7 +79,6 @@ const fallback: Record<ColorScheme, Theme> = {
   dark: createTheme('dark', 'md', true),
 };
 
-/** 현재 테마. ThemeProvider 밖에서는 시스템 모드 + 기본 글자 크기 */
 export function useTheme(): Theme {
   const ctx = use(ThemeContext);
   const system = useSystemColorScheme();

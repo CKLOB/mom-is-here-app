@@ -53,13 +53,10 @@ const NAGS: Record<string, string> = {
 };
 
 type Props = {
-  /** '오늘 할 일' 목록 위치(스크롤 본문 기준 y)를 알려준다 */
   onListLayout: (y: number) => void;
-  /** 히어로 CTA: 목록으로 스크롤 */
   onScrollToList: () => void;
 };
 
-/** 생활 > 오늘. 스크롤 본문의 직접 자식으로 그려 목록 위치를 바로 잴 수 있게 Fragment를 돌려준다 */
 export function Today({ onListLayout, onScrollToList }: Props) {
   const s = useStore();
   const [menu, setMenu] = useState<number | null>(null);
@@ -81,12 +78,10 @@ export function Today({ onListLayout, onScrollToList }: Props) {
     .map((e) => ({ id: String(e.id), time: hm(e.startAt), title: e.title, manual: !e.externalId }))
     .sort((a, b) => a.time.localeCompare(b.time));
   const shopLeft = (shopping.data ?? []).filter((i) => !i.checked).length;
-  // 자녀가 요청한 클론 중 부모의 동의·인터뷰를 기다리는 것. 인터뷰 진행도는 부모만 볼 수 있다
   const waitingClone = (useClones().data ?? []).find(
     (c) => c.status === 'INVITED' || c.status === 'CONSENTED' || c.status === 'INTERVIEWING',
   );
   const snooze = useSnoozeNotifications();
-  // 미루기 중이면 한마디 카드가 쉬는 상태로 바뀐다
   const snoozeUntil = useNotificationSetting().data?.snoozeUntil;
   const [now, setNow] = useState(() => Date.now());
   const [resumed, setResumed] = useState<string | null>(null);
@@ -98,12 +93,10 @@ export function Today({ onListLayout, onScrollToList }: Props) {
     snoozeUntil && snoozeUntil !== resumed && new Date(snoozeUntil).getTime() > now
       ? new Date(snoozeUntil)
       : null;
-  // 서버는 알림 하나가 아니라 잔소리 전체를 정한 시각까지 멈춘다
   const pause = (minutes: number, done: string) =>
     snooze.mutate(minutes, {
       onSuccess: (setting) => {
         setNow(Date.now());
-        // 서버에 미루기를 취소하는 API가 없어 1분만 미루고, 그 값은 쉬는 중으로 치지 않는다
         setResumed(minutes === 1 ? (setting.snoozeUntil ?? null) : null);
         s.showToast(done);
       },
@@ -176,7 +169,6 @@ export function Today({ onListLayout, onScrollToList }: Props) {
                   <Check
                     on={done}
                     onPress={() => {
-                      // 서버에는 '했어요'를 되돌리는 방법이 없어서 한 번 하면 그대로 둔다
                       if (!done) accept.mutate(b.id, { onError: failed });
                     }}
                     label={`${b.title} 완료`}
@@ -363,7 +355,6 @@ export function Today({ onListLayout, onScrollToList }: Props) {
   );
 }
 
-/** 브리핑 고치기: 서버에는 메모만 남길 수 있어서 메모를 적는다 */
 function BriefEditBody({ item, onClose }: { item: BriefingItem; onClose: () => void }) {
   const s = useStore();
   const { modify } = useBriefingActions();

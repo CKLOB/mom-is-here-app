@@ -39,17 +39,14 @@ const AREA_ART: Record<RoutineCategory, IllustName> = {
   OTHER: 'list',
 };
 
-/** 생활 > 루틴. 집안일/캘린더 칩은 페이지 header에 있다 */
 export function Routine({ view }: { view: 'chores' | 'cal' }) {
   const s = useStore();
   const routines = useRoutines();
   const { complete, postpone, remove } = useRoutineActions();
   const [act, setAct] = useState<RoutineItem | null>(null);
-  // 지우기 확인은 같은 시트 안에서 내용만 바꾼다. 모달 두 개를 연달아 열면 iOS에서 두 번째가 뜨지 않는다
   const [confirming, setConfirming] = useState(false);
   const onError = () => s.showToast('잠깐 문제가 생겼어요. 다시 시도해 주세요');
   const createGuide = useCreateGuide();
-  // 이 루틴에 맞는 가이드를 서버가 생활 지식에서 만든다. 관련 지식이 없으면 404
   const askGuide = (routineId: number) =>
     createGuide.mutate(
       { routineId },
@@ -91,7 +88,6 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
               <TileGrid>
                 {list.map((c) => {
                   const done = isCompletedToday(c);
-                  // 서버 응답 전인 루틴은 서버에 없는 id라 완료·미루기·지우기를 막는다
                   const saving = isTempId(c.id);
                   return (
                     <Tile

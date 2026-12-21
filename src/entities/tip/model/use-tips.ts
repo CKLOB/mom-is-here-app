@@ -22,7 +22,6 @@ export const useSavedTips = () => useQuery({ queryKey: SAVED, queryFn: fetchSave
 
 export const useMyTips = () => useQuery({ queryKey: MINE, queryFn: fetchMyTips });
 
-/** 팁을 보내면 내가 쓴 팁 목록을 다시 받는다 */
 export function useCreateTip() {
   const qc = useQueryClient();
   return useMutation({
@@ -31,7 +30,6 @@ export function useCreateTip() {
   });
 }
 
-/** 내가 쓴 팁 삭제. 저장한 팁 목록에서도 사라질 수 있어 함께 다시 받는다 */
 export function useDeleteTip() {
   const qc = useQueryClient();
   return useMutation({
@@ -45,7 +43,6 @@ export const useReportTip = () =>
     mutationFn: ({ id, reason }: { id: number; reason: string }) => reportTip(id, reason),
   });
 
-/** 저장·저장 취소: 저장한 팁 목록을 먼저 바꾸고, 실패하면 되돌린다 */
 export function useTipSave() {
   const qc = useQueryClient();
   return useMutation({

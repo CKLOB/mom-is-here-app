@@ -24,7 +24,6 @@ function Line({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** 로그인한 계정의 공급자·이름·이메일 */
 export function AccountPage() {
   const provider = useStore((s) => s.loginProvider) ?? 'kakao';
   const profile = useMyProfile().data;
@@ -39,7 +38,6 @@ export function AccountPage() {
           <Text tone="text2">{`${SOCIAL_LABEL[provider]}로 로그인`}</Text>
         </View>
         <Line label="이름" value={profile?.nickname || '제공되지 않았어요'} />
-        {/* 카카오는 이메일을 안 줄 수 있고, Apple은 가려진 주소를 줄 수 있다 */}
         <Line label="이메일" value={profile?.email || '제공되지 않았어요'} />
       </ListCard>
     </Screen>

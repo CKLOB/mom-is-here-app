@@ -1,6 +1,5 @@
 import { SAMPLE_RATE } from '../model/protocol';
 
-/** Float32(-1..1) → PCM16 리틀엔디언. 샘플레이트가 다르면 선형 보간으로 16kHz로 맞춘다 */
 export function floatToPcm16(input: Float32Array, inputRate: number): ArrayBuffer {
   const ratio = inputRate / SAMPLE_RATE;
   const length = ratio === 1 ? input.length : Math.floor(input.length / ratio);
@@ -21,7 +20,6 @@ export function floatToPcm16(input: Float32Array, inputRate: number): ArrayBuffe
   return out.buffer;
 }
 
-/** PCM16 리틀엔디언 → Float32. 홀수 바이트의 마지막 1바이트는 버린다 */
 export function pcm16ToFloat(frame: ArrayBuffer): Float32Array<ArrayBuffer> {
   const samples = Math.floor(frame.byteLength / 2);
   const view = new DataView(frame);

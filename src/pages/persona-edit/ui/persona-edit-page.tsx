@@ -55,10 +55,8 @@ const RELATIONS = ['엄마', '아빠', '할머니', '할아버지', '언니', '�
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/my'));
 
-/** 사진을 고르거나 지울 때의 상태. keep = 지금 사진 그대로 */
 type PhotoDraft = { kind: 'keep' } | { kind: 'remove' } | { kind: 'new'; file: PersonaPhotoFile };
 
-/** 서버가 준 오류를 사용자 문구로 */
 function saveError(e: unknown) {
   if (e instanceof ApiError) {
     if (e.status === 409) return `AI 엄마는 ${PERSONA_LIMIT}개까지 만들 수 있어요`;
@@ -71,7 +69,7 @@ function saveError(e: unknown) {
 export function PersonaEditPage() {
   const params = useLocalSearchParams<{ id?: string }>();
   const id = params.id ? Number(params.id) : null;
-  const { persona, isPending, isError, refetch } = usePersona(id);
+  const { persona, isPending, refetch } = usePersona(id);
   const list = usePersonas();
 
   if (id != null && isPending) {
@@ -81,16 +79,14 @@ export function PersonaEditPage() {
       </Screen>
     );
   }
-  if (id != null && (isError || !persona)) {
+  if (id != null && !persona) {
     return (
       <Screen header={<AppBar title="AI 엄마 수정" onBack={back} />}>
         <ErrorState onRetry={() => refetch()} />
       </Screen>
     );
   }
-  // 5개를 다 만들었으면 새로 만들 수 없다
   const full = id == null && (list.data?.length ?? 0) >= PERSONA_LIMIT;
-  // 불러온 값으로 입력칸을 채우므로, 값이 바뀌면 새로 시작한다
   return <Form key={persona?.id ?? 'new'} persona={persona} full={full} />;
 }
 
@@ -103,6 +99,7 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
   const [tone, setTone] = useState(toneId(persona?.tonePreset ?? null));
   const [photo, setPhoto] = useState<PhotoDraft>({ kind: 'keep' });
   const [saving, setSaving] = useState(false);
+  const [createdId, setCreatedId] = useState<number | null>(null);
 
   const editing = !!persona;
   const valid = !!name.trim() && !!relation.trim() && !full;
@@ -114,7 +111,6 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
       mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
-      // 서버 제한(2MB)에 걸리지 않게 화질을 낮춰 받는다
       quality: 0.4,
     });
     if (res.canceled) return;
@@ -136,15 +132,22 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
       const body = {
         name: name.trim(),
         relationLabel: relation.trim(),
-        // 수정할 때 빈 문자열을 보내야 특징이 지워진다
         traits: traits.trim(),
         tonePreset: tone === 'none' ? undefined : TONE_OF[tone],
       };
-      const saved = editing
-        ? await update.mutateAsync({ id: persona.id, body })
-        : await create.mutateAsync(body);
-      if (photo.kind === 'new') await uploadPhoto.mutateAsync({ id: saved.id, file: photo.file });
-      if (photo.kind === 'remove' && persona?.hasPhoto) await deletePhoto.mutateAsync(saved.id);
+      const existingId = persona?.id ?? createdId;
+      const saved =
+        existingId != null
+          ? await update.mutateAsync({ id: existingId, body })
+          : await create.mutateAsync(body);
+      setCreatedId(saved.id);
+      try {
+        if (photo.kind === 'new') await uploadPhoto.mutateAsync({ id: saved.id, file: photo.file });
+        if (photo.kind === 'remove' && persona?.hasPhoto) await deletePhoto.mutateAsync(saved.id);
+      } catch (e) {
+        showToast(`저장은 됐지만 ${saveError(e)}`);
+        return;
+      }
       showToast(editing ? '저장했어요' : `${saved.name}을(를) 만들었어요`);
       back();
     } catch (e) {
@@ -156,7 +159,6 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
 
   const confirmDelete = () => {
     if (!persona) return;
-    // 지우면 사진까지 함께 사라지고 되돌릴 수 없어서 한 번 더 확인한다
     Alert.alert(
       `${persona.name}을(를) 지울까요?`,
       '등록한 사진도 함께 지워지고 되돌릴 수 없어요.',

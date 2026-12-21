@@ -1,4 +1,3 @@
-/** 날짜를 "오늘", "어제", "12월 4일"로 줄여 보여준다 */
 export function dateLabel(iso: string, now = new Date()): string {
   const d = new Date(iso);
   const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();

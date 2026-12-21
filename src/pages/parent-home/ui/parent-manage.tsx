@@ -34,7 +34,6 @@ function ManageRow({ title, sub, right }: { title: string; sub: string; right: R
   );
 }
 
-/** 부모 본인의 데이터 · 동의 관리 */
 export function ParentManage({ me }: { me: string }) {
   const showToast = useStore((s) => s.showToast);
   const voice = useMyVoice().data;
@@ -122,7 +121,6 @@ export function ParentManage({ me }: { me: string }) {
               tone="danger"
               onPress={() => {
                 setWithdraw(false);
-                // 지우면 되돌릴 수 없어서 한 번 더 확인한다
                 Alert.alert(
                   '정말 지울까요?',
                   '녹음 파일과 만들어진 목소리가 바로 지워지고 되돌릴 수 없어요. 다시 하려면 녹음부터 새로 해야 해요.',
@@ -169,7 +167,6 @@ export function ParentManage({ me }: { me: string }) {
                 setLeave(false);
                 const run = async () => {
                   try {
-                    // 부모는 연결된 자녀 전부와 끊는다
                     await Promise.all(connections.map((c) => remove.mutateAsync(c.id)));
                     showToast('연결을 끊었어요');
                     router.replace('/my');
@@ -178,7 +175,6 @@ export function ParentManage({ me }: { me: string }) {
                   }
                 };
                 if (connections.length === 0) return showToast('끊을 연결이 없어요');
-                // 끊으면 되돌릴 수 없어서 한 번 더 확인한다
                 Alert.alert(
                   '정말 연결을 끊을까요?',
                   '끊은 뒤에는 되돌릴 수 없어요. 다시 이어가려면 새 초대를 받아야 해요.',

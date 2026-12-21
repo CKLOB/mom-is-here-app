@@ -1,4 +1,3 @@
-/** Float32(-1..1) → PCM16. 샘플레이트가 다르면 선형 보간으로 맞춘다 */
 export function floatToPcm16(input: Float32Array, inputRate: number, outRate: number): Int16Array {
   const ratio = inputRate / outRate;
   const length = ratio === 1 ? input.length : Math.floor(input.length / ratio);
@@ -19,7 +18,6 @@ export function floatToPcm16(input: Float32Array, inputRate: number, outRate: nu
   return out;
 }
 
-/** 16-bit 모노 PCM 조각들에 44바이트 WAV 헤더를 붙인다 */
 export function pcm16ToWav(chunks: Int16Array[], sampleRate: number): Uint8Array {
   const samples = chunks.reduce((n, c) => n + c.length, 0);
   const dataBytes = samples * 2;
@@ -32,13 +30,13 @@ export function pcm16ToWav(chunks: Int16Array[], sampleRate: number): Uint8Array
   v.setUint32(4, 36 + dataBytes, true);
   text(8, 'WAVE');
   text(12, 'fmt ');
-  v.setUint32(16, 16, true); // fmt 크기
-  v.setUint16(20, 1, true); // PCM
-  v.setUint16(22, 1, true); // 모노
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
   v.setUint32(24, sampleRate, true);
-  v.setUint32(28, sampleRate * 2, true); // 초당 바이트
-  v.setUint16(32, 2, true); // 블록 크기
-  v.setUint16(34, 16, true); // 비트 깊이
+  v.setUint32(28, sampleRate * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
   text(36, 'data');
   v.setUint32(40, dataBytes, true);
   let at = 44;

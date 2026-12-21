@@ -3,7 +3,6 @@ import { View } from 'react-native';
 import { usePostImage, type SharedPost } from '@/entities/shared-post';
 import { Image } from '@/shared/ui';
 
-/** 글 사진. 인증 헤더를 붙여 서버에서 불러온다 */
 export function PostPhoto({ post }: { post: SharedPost }) {
   const source = usePostImage(post);
   if (!post.hasImage) return null;

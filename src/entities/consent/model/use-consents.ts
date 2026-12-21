@@ -6,7 +6,6 @@ const KEY = ['consents'] as const;
 
 export const useConsents = () => useQuery({ queryKey: KEY, queryFn: fetchConsents });
 
-/** 목록을 먼저 바꾸고 서버에 보낸다. 실패하면 되돌린다 */
 export function useUpdateConsent() {
   const qc = useQueryClient();
   return useMutation({

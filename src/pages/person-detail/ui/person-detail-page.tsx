@@ -23,8 +23,6 @@ import {
   Toggle,
 } from '@/shared/ui';
 
-/* ── 연결된 사람 관리 (CON-01 관계 · 공유 권한 · 해제) ── */
-
 type Confirm = 'cut' | 'cancel';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -36,7 +34,6 @@ export function PersonDetailPage() {
   const { remove, setShare } = useConnectionActions();
   const [invite, setInvite] = useState(false);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
-  // 닫히는 동안에도 시트 내용이 남도록 마지막으로 연 확인 종류를 들고 있는다
   const [confirmShown, setConfirmShown] = useState<Confirm>('cut');
   if (isPending)
     return (
@@ -52,7 +49,6 @@ export function PersonDetailPage() {
     setConfirmShown(k);
     setConfirm(k);
   };
-  // 서버가 정하는 공유 권한은 '일상 공유' 하나뿐이다
   const feed = (label: string, sub: string) => (
     <View className="flex-row items-center gap-3 px-5 py-4">
       <View className="flex-1">
@@ -191,7 +187,6 @@ export function PersonDetailPage() {
                   });
               };
               if (!cut) return run();
-              // 연결을 끊으면 되돌릴 수 없어서 한 번 더 확인한다
               Alert.alert(
                 '정말 연결을 끊을까요?',
                 '끊은 뒤에는 되돌릴 수 없어요. 다시 이어가려면 새로 초대해야 해요.',

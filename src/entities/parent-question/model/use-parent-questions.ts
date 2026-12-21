@@ -24,7 +24,6 @@ export function useAskParent() {
   });
 }
 
-/** 답장을 보내면 받은 질문을 먼저 '답함'으로 바꾸고, 실패하면 되돌린다 */
 export function useAnswerQuestion() {
   const qc = useQueryClient();
   return useMutation({

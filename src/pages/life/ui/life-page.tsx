@@ -39,10 +39,8 @@ export function LifePage() {
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const listY = useRef(0);
-  // 웹처럼 집안일/캘린더 칩은 루틴 본문이 보일 때만 (로딩·오류·빈 상태에선 숨김)
   const showChips = tab === 'routine' && demoState === 'normal';
 
-  // Screen은 스크롤 ref를 내주지 않아 히어로 CTA → 목록 스크롤을 위해 같은 골격을 직접 그린다
   return (
     <View className="flex-1 bg-page" style={{ paddingTop: insets.top }}>
       <MainHeader />
@@ -98,7 +96,6 @@ const STEPS: [string, string, () => void][] = [
   ],
 ];
 
-/** 가입 직후: 기록이 없을 때의 오늘 화면 */
 function FirstDay() {
   return (
     <View className="gap-3">

@@ -91,7 +91,6 @@ function Items({
   );
 }
 
-/** AI가 인터뷰로 정리한 프로필을 부모가 직접 검토·승인 */
 export function ParentReviewPage() {
   const showToast = useStore((s) => s.showToast);
   const { clone, isPending } = useParentClone();
@@ -100,7 +99,6 @@ export function ParentReviewPage() {
   const profile = useCloneProfile(clone?.id, reviewing || active);
   const approve = useApproveProfile(clone?.id ?? 0);
   const release = useReleaseClone();
-  // 끈 항목 id. 처음에는 모두 켜 둔다
   const [off, setOff] = useState<number[]>([]);
   const [asking, setAsking] = useState(false);
 

@@ -9,7 +9,6 @@ import type { AudioPort } from '../model/call-session';
 import { SAMPLE_RATE } from '../model/protocol';
 import { floatToPcm16, pcm16ToFloat } from './pcm';
 
-/** 마이크 프레임 길이 (100ms). 규약 20~100ms, 최대 16000바이트 */
 const MIC_FRAME_SAMPLES = SAMPLE_RATE / 10;
 
 export class MicPermissionError extends Error {
@@ -19,15 +18,10 @@ export class MicPermissionError extends Error {
 }
 
 export type DeviceAudio = AudioPort & {
-  /** 권한 확인 → 음성 통화 모드 → 마이크 캡처와 재생 시작 */
   start(): Promise<void>;
   stop(): Promise<void>;
 };
 
-/**
- * 마이크 캡처(PCM16 16kHz 모노)와 AI 음성 재생을 맡는다.
- * 음성 통화 모드(iOS voiceChat / Android inCommunication)로 OS 반향 제거를 켠다.
- */
 export function createDeviceAudio(onMicFrame: (frame: ArrayBuffer) => void): DeviceAudio {
   let context: AudioContext | null = null;
   let queue: AudioBufferQueueSourceNode | null = null;
@@ -82,7 +76,6 @@ export function createDeviceAudio(onMicFrame: (frame: ArrayBuffer) => void): Dev
 
     clear() {
       if (!queue) return;
-      // 재생 중인 소스를 멈추고 새 큐로 갈아 끼워 남은 버퍼를 확실히 비운다
       queue.clearBuffers();
       queue.stop();
       newQueue();

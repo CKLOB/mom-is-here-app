@@ -1,4 +1,3 @@
-/** 서버 시각 → 방금 · N분 전 · N시간 전 · 어제 · M월 D일 */
 export function ago(iso: string) {
   const d = new Date(iso);
   const min = Math.floor((Date.now() - d.getTime()) / 60_000);

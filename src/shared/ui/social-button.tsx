@@ -13,11 +13,9 @@ export const SOCIAL_LABEL: Record<SocialProvider, string> = {
   apple: 'Apple',
 };
 
-/** 바탕·외곽선은 공급자 가이드의 색. 브랜드 색은 이 버튼에서만 쓴다 */
 const BG: Record<SocialProvider, string> = {
   kakao: 'bg-kakao',
   apple: 'bg-apple',
-  // Google은 외곽선 없이 페이지 면과의 톤 차이로 구분한다 (다른 카드와 같은 방식)
   google: 'bg-google',
 };
 const INK = { kakao: 'onKakao', google: 'onGoogle', apple: 'onApple' } as const;
@@ -30,13 +28,11 @@ const MARK: Record<SocialProvider, string | undefined> = {
 type Props = {
   provider: SocialProvider;
   onPress?: () => void;
-  /** 기본 "{공급자}로 시작하기" */
   children?: string;
   disabled?: boolean;
   className?: string;
 };
 
-/** 소셜 로그인 버튼 (전체 폭, Cta와 같은 높이·라운드). 색·로고는 공급자 가이드를 따른다 */
 export function SocialButton({ provider, onPress, children, disabled, className }: Props) {
   const colors = useThemeColors();
   return (

@@ -6,7 +6,6 @@ export type BriefingItem = {
   title: string;
   reason: string;
   priority: 'HIGH' | 'MEDIUM' | 'LOW';
-  /** ACCEPTED: 했어요, EXCLUDED: 오늘은 뺐어요, MODIFIED: 메모를 고쳤어요 */
   status: 'PENDING' | 'ACCEPTED' | 'EXCLUDED' | 'MODIFIED';
   note?: string | null;
 };

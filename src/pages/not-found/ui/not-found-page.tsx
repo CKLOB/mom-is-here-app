@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 
 import { Cta, EmptyState, Screen } from '@/shared/ui';
 
-/** 없는 주소로 들어왔을 때 (잘못된 링크, 오래된 링크) */
 export function NotFoundPage() {
   return (
     <Screen scroll={false} contentClassName="grow justify-center">

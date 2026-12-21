@@ -32,7 +32,6 @@ import {
 import { CloneBanner } from './clone-banner';
 import { ParentManage } from './parent-manage';
 
-/* 부모님 쪽 화면. 자녀 앱과 같은 데이터를 다른 입장에서 보여줌 */
 function ParentTop({ me }: { me: string }) {
   return (
     <View className="h-14 flex-row items-center bg-page px-1">
@@ -54,7 +53,6 @@ function ParentTop({ me }: { me: string }) {
   );
 }
 
-/** 부모 홈: 답장할 질문 → AI 인터뷰 → 자녀 소식 → 보낸 답장 */
 export function ParentHomePage() {
   const me = useMyParentName();
   const { letters: questions } = useReceivedLetters();

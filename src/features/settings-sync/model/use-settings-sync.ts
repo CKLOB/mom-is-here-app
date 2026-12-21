@@ -38,7 +38,6 @@ const CYCLE_TO_FREQ: Record<CheckInCycle, CheckInFrequency> = {
 const FREQ_TO_CYCLE = Object.fromEntries(
   Object.entries(CYCLE_TO_FREQ).map(([k, v]) => [v, k]),
 ) as Record<CheckInFrequency, CheckInCycle>;
-/** 전화가 올 시간대. 서버가 이 안에서 하루 한 번 무작위 시각을 정한다 */
 const SLOT_WINDOW: Record<CheckInSlot, [string, string]> = {
   morning: ['08:00:00', '12:00:00'],
   afternoon: ['12:00:00', '18:00:00'],
@@ -54,7 +53,6 @@ const toLocalCheckIn = (s: CheckInCallSetting): CheckInSetting => ({
   slot: slotOf(s.preferredWindowStart),
 });
 
-/** 앱의 동의 키 ↔ 서버 동의 종류. share(노하우 공개)는 서버에 대응이 없어 기기에만 둔다 */
 const CONSENT_MAP = {
   family: 'FAMILY_CONNECT',
   calendar: 'CALENDAR_INTEGRATION',
@@ -63,12 +61,6 @@ const CONSENT_MAP = {
   clone: 'CLONE',
 } as const satisfies Record<string, ConsentType>;
 
-/**
- * 서버 값과 기기 값을 맞춘다.
- * - 처음에는 서버 값이 이긴다.
- * - 이후 서버 값이 바뀌면 기기 값을 서버에 맞추고, 기기 값이 바뀌면 서버로 보낸다.
- * 어느 화면에서 바꿔도 이 한 곳에서 서버로 간다.
- */
 function useTwoWay<T>(
   server: T | undefined,
   local: T,
@@ -112,7 +104,6 @@ export function useSettingsSync() {
   const failed = () => showToast('저장하지 못했어요. 다시 시도해 주세요');
   const putStyle = useUpdateAiStyle();
   const putConsent = useUpdateConsent();
-  // 서버는 캘린더 동의가 없으면 연동을 켜지 못하게 한다. 연결을 누른 순간을 동의로 보고, 화면은 바로 바꾼 채 서버에는 동의부터 기록한다
   const putCalendar = useUpdateCalendarSetting((b) =>
     !b.enabled || agreed('CALENDAR_INTEGRATION') === true
       ? Promise.resolve()
@@ -132,7 +123,6 @@ export function useSettingsSync() {
     (v) => putCalendar.mutate({ enabled: v.enabled, regionCode: v.region }, { onError: failed }),
   );
 
-  // 방해 금지·미루기는 서버 값을 그대로 두고 주기·시간대·켜짐만 바꾼다
   useTwoWay(
     checkInServer ? toLocalCheckIn(checkInServer) : undefined,
     checkIn,

@@ -6,7 +6,6 @@ import type { TabId } from '../model/steps';
 
 type Props = PressableProps & { id: TabId; href?: string };
 
-/** 하단 탭 버튼. 튜토리얼이 밝게 비춰 줄 수 있게 화면 위치를 알려 주고, 눌림을 튜토리얼에도 전한다 */
 export function TutorialTabButton({ id, onPress, href: _href, ...rest }: Props) {
   const ref = useRef<HostInstance>(null);
   const register = useTutorial((s) => s.register);

@@ -15,7 +15,6 @@ export const useFamilyRecipes = () => useQuery({ queryKey: KEY, queryFn: fetchFa
 export function useFamilyRecipeActions() {
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: KEY });
-  // 승인·거절은 목록에서 먼저 상태를 바꾸고, 실패하면 되돌린다
   const review = (status: 'APPROVED' | 'REJECTED', fn: (id: number) => Promise<FamilyRecipe>) =>
     ({
       mutationFn: fn,

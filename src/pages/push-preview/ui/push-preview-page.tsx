@@ -14,11 +14,8 @@ import { brandImages } from '@/shared/config';
 import { cn } from '@/shared/lib/cn';
 import { AppBar, Image, ListCard, Note, Pill, Screen, SectionTitle, Text } from '@/shared/ui';
 
-/* ── 푸시 알림 미리보기 (LIV-03, 앱 전용) ─────────────── */
-
 type Level = 1 | 2 | 3;
 
-// 서버는 모든 알림을 제목 '엄빠'로 보낸다. 잔소리 본문은 AI가 강도에 맞춰 쓴다
 const TITLE = '엄빠';
 
 const NAGS: Record<Level, string[]> = {

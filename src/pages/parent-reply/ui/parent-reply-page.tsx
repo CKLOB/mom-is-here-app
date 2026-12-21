@@ -27,7 +27,6 @@ const VOICE_SAMPLE =
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-/** 답장 쓰기: 글 또는 말로 · 가족 노하우 저장은 부모가 고름 */
 export function ParentReplyPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const showToast = useStore((s) => s.showToast);

@@ -11,13 +11,11 @@ export const CALL_CHANNEL = 'incoming-call';
 export const ACCEPT = 'accept';
 export const DECLINE = 'decline';
 
-/** 이 빌드에 푸시·작업 관리 네이티브 모듈이 있는지. 없는 예전 개발 빌드에서는 불러오는 순간 던져서 먼저 확인한다 */
 const available = () =>
   Platform.OS === 'android' &&
   !!requireOptionalNativeModule('ExpoTaskManager') &&
   !!requireOptionalNativeModule('ExpoPushTokenManager');
 
-/** 전화가 온 것처럼 눈에 띄는 알림(받기·거절 버튼)을 띄운다 */
 async function ring(checkInCallId: number, callerName: string) {
   const Notifications = await import('expo-notifications');
   await Notifications.setNotificationChannelAsync(CALL_CHANNEL, {
@@ -50,12 +48,7 @@ async function ring(checkInCallId: number, callerName: string) {
   });
 }
 
-/**
- * 앱이 꺼져 있거나 백그라운드일 때 오는 안부 전화(data-only 푸시)를 받는 작업.
- * 반드시 앱 시작 때 한 번 정의돼 있어야 해서 루트 레이아웃이 이 파일을 불러온다.
- */
 if (available()) {
-  // 선택 모듈이라 있을 때만 불러온다
   /* eslint-disable @typescript-eslint/no-require-imports */
   const TaskManager = require('expo-task-manager') as typeof import('expo-task-manager');
   /* eslint-enable @typescript-eslint/no-require-imports */
@@ -65,7 +58,6 @@ if (available()) {
     if (!call) return;
     const isResponse = !!data && typeof data === 'object' && 'actionIdentifier' in data;
     if (isResponse) {
-      // 앱을 열지 않고 알림의 "거절"만 눌렀을 때
       if ((data as { actionIdentifier?: string }).actionIdentifier === DECLINE) {
         const Notifications = await import('expo-notifications');
         await declineCheckInCall(call.checkInCallId).catch(() => undefined);
@@ -79,7 +71,6 @@ if (available()) {
   });
 }
 
-/** 작업을 등록한다. 이미 등록돼 있어도 안전하다 */
 export async function registerCallTask() {
   if (!available()) return;
   const Notifications = await import('expo-notifications');

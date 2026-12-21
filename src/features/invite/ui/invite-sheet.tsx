@@ -8,7 +8,6 @@ import { useStore } from '@/entities/demo';
 import { Cta, Note, Sheet, Text } from '@/shared/ui';
 
 type Props = {
-  /** 초대할 사람. null이면 닫혀 있다 */
   who: string | null;
   onClose: () => void;
 };
@@ -20,10 +19,8 @@ const relationOf = (name: string | null): RelationType => {
   return 'OTHER';
 };
 
-/** 초대 보내기: 열 때 서버에서 초대 코드를 받아 링크로 보여준다 */
 export function InviteSheet({ who, onClose }: Props) {
   const showToast = useStore((s) => s.showToast);
-  // 닫히는 동안에도 이름이 남아 있게 마지막으로 연 사람을 들고 있는다
   const [shown, setShown] = useState(who);
   if (who && who !== shown) setShown(who);
   const name = who ?? shown;
@@ -37,8 +34,6 @@ export function InviteSheet({ who, onClose }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const code = invite.data?.code;
-  // 서버가 준 https 링크(앱이 있으면 앱으로 열린다)에 받는 사람 종류를 붙인다.
-  // 링크 도메인이 아직 없으면 앱 스킴 링크로 대신한다.
   const type = parent ? 'parent' : 'friend';
   const shareUrl = invite.data?.shareUrl;
   const link = code

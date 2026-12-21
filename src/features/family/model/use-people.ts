@@ -3,7 +3,6 @@ import { useMemo } from 'react';
 import { useConnections, type Connection, type RelationType } from '@/entities/connection';
 import type { Person } from '@/entities/demo';
 
-// 표시 이름이 없을 때(연결이 끊겼거나 값이 비면) 관계 이름으로 부른다
 const NAME: Record<RelationType, string> = {
   PARENT: '부모님',
   SIBLING: '형제자매',
@@ -17,7 +16,6 @@ const RELATION: Record<RelationType, string> = {
   OTHER: '기타',
 };
 
-/** 연결 목록을 화면에서 쓰는 Person으로 바꾼다. 같은 관계가 여럿이면 번호를 붙인다 */
 function toPeople(list: Connection[]): (Person & { memberId: number })[] {
   const seen: Partial<Record<RelationType, number>> = {};
   const total: Partial<Record<RelationType, number>> = {};
@@ -40,7 +38,6 @@ function toPeople(list: Connection[]): (Person & { memberId: number })[] {
   });
 }
 
-/** 서버 연결 목록 기반 사람 목록 */
 export function usePeople() {
   const q = useConnections();
   const people = useMemo(() => toPeople(q.data ?? []), [q.data]);
@@ -52,7 +49,6 @@ export function usePerson(id: string | undefined) {
   return { person: people.find((p) => p.id === id), isPending };
 }
 
-/** 부모 방향이 부모 쪽인 연결 (질문을 보낼 수 있는 상대) */
 export function useParents() {
   const q = useConnections();
   const { people } = usePeople();

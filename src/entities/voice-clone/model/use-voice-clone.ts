@@ -4,7 +4,6 @@ import { deleteMyVoice, fetchMyVoice, registerMyVoice } from '../api/voice-clone
 
 const KEY = ['voice-clone', 'me'] as const;
 
-/** 내가 음색을 등록했는지 */
 export const useMyVoice = () => useQuery({ queryKey: KEY, queryFn: fetchMyVoice });
 
 export function useRegisterVoice() {
@@ -15,7 +14,6 @@ export function useRegisterVoice() {
   });
 }
 
-/** 등록한 음색을 지운다. 동의 철회와 별개로 목소리 데이터만 지운다 */
 export function useDeleteVoice() {
   const qc = useQueryClient();
   return useMutation({

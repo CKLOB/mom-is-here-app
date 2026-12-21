@@ -1,7 +1,3 @@
-/**
- * Wanted Design System 아이콘 (Figma: JU8SEkha6W0LvQDowKqaqp)
- * 24×24, 채움(fill) 기반. 외곽선/채움 짝은 name / nameFill.
- */
 type IconPath = { d: string; evenOdd?: true };
 
 export const ICONS = {

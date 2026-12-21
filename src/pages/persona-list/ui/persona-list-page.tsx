@@ -44,7 +44,6 @@ function Row({ p, active }: { p: AiPersona; active: boolean }) {
   );
 }
 
-/** 내가 만든 AI 엄마 목록. 눌러서 고치거나 지운다 */
 export function PersonaListPage() {
   const { data, isPending, isError, refetch } = usePersonas();
   const selected = useStore((s) => s.personaId);
@@ -63,7 +62,7 @@ export function PersonaListPage() {
       )}
       {data && count > 0 && (
         <ListCard>
-          {data.map((p, i) => (
+          {data.map((p) => (
             <Row key={p.id} p={p} active={selected === p.id} />
           ))}
         </ListCard>

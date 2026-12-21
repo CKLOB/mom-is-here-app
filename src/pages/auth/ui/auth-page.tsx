@@ -7,7 +7,6 @@ import { cn } from '@/shared/lib/cn';
 import { openWebDoc } from '@/shared/lib/open-web-doc';
 import { BottomCTA, Check, Cta, Icon, Screen, Sheet, StepCard, Text } from '@/shared/ui';
 
-/* 가입: 소셜 로그인(온보딩 첫 화면) → 처음이면 약관 동의 → 온보딩 설문. 이미 가입한 계정은 바로 홈으로 */
 const back = () => (router.canGoBack() ? router.back() : router.replace('/onboarding'));
 
 export function AuthPage() {
@@ -43,7 +42,6 @@ function TermsStep({
   onNext: () => void;
 }) {
   const [agreed, setAgreed] = useState<string[]>([]);
-  // 시트가 닫히는 동안에도 내용이 남도록 마지막 약관을 들고 있는다
   const [open, setOpen] = useState<Term | null>(null);
   const [shown, setShown] = useState(false);
   const all = agreed.length === terms.length;

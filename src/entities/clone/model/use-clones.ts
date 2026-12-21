@@ -29,7 +29,6 @@ export function useRequestClone() {
 
 export const parentName = (label: ParentLabel) => (label === 'DAD' ? '아빠' : '엄마');
 
-/** 부모만 조회할 수 있다. cloneId가 없으면 부르지 않는다 */
 export const useInterview = (cloneId?: number) =>
   useQuery({
     queryKey: interviewKey(cloneId ?? 0),
@@ -44,7 +43,6 @@ export const useCloneProfile = (cloneId?: number, enabled = true) =>
     enabled: cloneId !== undefined && enabled,
   });
 
-/** 클론 상태가 바뀌는 동작 뒤에 목록과 인터뷰·프로필을 다시 가져온다 */
 function useRefresh(cloneId: number) {
   const qc = useQueryClient();
   return () =>

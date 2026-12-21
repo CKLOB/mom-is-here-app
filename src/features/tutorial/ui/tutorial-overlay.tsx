@@ -11,16 +11,10 @@ import { Cta, Image, Text } from '@/shared/ui';
 import { STEPS } from '../model/steps';
 import { useTutorial, type Rect } from '../model/use-tutorial';
 
-// 어두운 면 조각의 공통 스타일 (위치는 구멍에서 계산한 값이라 style로 둔다)
 const FILL = { position: 'absolute' } as const;
 const PAD = 6;
 const TAIL = 14;
 
-/**
- * 가입을 마친 뒤 처음 홈에 들어오면 엄마가 탭을 하나씩 짚어 준다.
- * 화면을 살짝 어둡게 하고 가리키는 탭 버튼만 밝게 남겨, 직접 눌러 보게 한다.
- * 밝은 구멍은 터치가 그대로 아래 탭 버튼에 닿고, 나머지는 막는다.
- */
 export function TutorialOverlay() {
   const pending = useStore((s) => s.tutorialPending);
   const set = useStore((s) => s.set);
@@ -49,7 +43,6 @@ export function TutorialOverlay() {
 
   return (
     <View style={[StyleSheet.absoluteFill, cssVars]} pointerEvents="box-none">
-      {/* 어두운 면: 구멍 둘레 네 칸. 구멍은 비워 둬서 아래 탭 버튼이 눌린다 */}
       {hole ? (
         <>
           <View style={[FILL, dim, { left: 0, right: 0, top: 0, height: hole.y }]} />
@@ -104,13 +97,11 @@ export function TutorialOverlay() {
               )}
             </View>
             <Text className="mt-3">{step.body}</Text>
-            {/* 탭을 직접 눌러야 하는 단계는 버튼 없이 안내만 */}
             {!step.tap && (
               <Cta className="mt-4" onPress={() => (last ? close() : next())}>
                 {last ? '시작할게요' : index === 0 ? '좋아요' : '다음'}
               </Cta>
             )}
-            {/* 말풍선 꼬리: 밝은 탭 버튼을 아래에서 가리킨다 */}
             {hole && (
               <View
                 className="absolute size-3.5 rotate-45 bg-card"

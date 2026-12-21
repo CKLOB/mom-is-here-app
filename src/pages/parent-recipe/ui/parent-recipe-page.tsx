@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 
 import { FamilyRecipeForm } from '@/features/family-recipe-form';
 
-/** 부모가 가족 레시피를 직접 등록 (KNW-03). 부모가 쓴 것 = 제공자 승인, 공개 범위는 부모가 고름 */
 export function ParentRecipePage() {
   return (
     <FamilyRecipeForm

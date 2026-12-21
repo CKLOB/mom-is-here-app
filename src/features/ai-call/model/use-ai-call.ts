@@ -11,10 +11,8 @@ import { FAILURE_MESSAGE, type CallFailure, type TaskCandidate } from './protoco
 
 export type CallPhase = 'idle' | 'connecting' | 'live' | 'ending' | 'summary' | 'failed';
 
-/** server CreateRoutineReqDto.name 최대 길이 */
 export const TASK_NAME_MAX = 50;
 
-/** end 뒤 요약이 이 시간 안에 안 오면 연결을 끊는다 */
 const SUMMARY_WAIT_MS = 15_000;
 
 export type CallState = {
@@ -23,7 +21,6 @@ export type CallState = {
   muted: boolean;
   summary: string;
   candidates: TaskCandidate[];
-  /** 사용자가 끊지 않았는데 요약이 왔다 = 최대 통화 시간 */
   endedByLimit: boolean;
   error: string | null;
   retryable: boolean;
@@ -52,6 +49,7 @@ export function useAiCall() {
   const callId = useRef<number | null>(null);
   const userEnded = useRef(false);
   const checkIn = useRef<number | null>(null);
+  const startSeq = useRef(0);
   const muted = useRef(false);
   const gotSummary = useRef(false);
   const summaryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -77,27 +75,46 @@ export function useAiCall() {
     }));
   }, []);
 
-  /** 연결이 끊기면 요약이 없어도 종료 API는 부른다 (안 부르면 server가 최대 시간 뒤 닫는다) */
-  const finish = useCallback(async (id: number, stats: CallStats) => {
-    await endAiCall(request, id, stats).catch(() => {});
-    // 안부 전화로 시작했으면 iOS 시스템 통화 화면도 함께 끝낸다
-    if (checkIn.current !== null) checkInCallNative?.endCall(checkIn.current);
+  const endNative = useCallback(() => {
+    if (checkIn.current === null) return;
+    checkInCallNative?.endCall(checkIn.current);
+    checkIn.current = null;
   }, []);
+
+  const finish = useCallback(
+    async (id: number, stats: CallStats) => {
+      await endAiCall(request, id, stats).catch(() => {});
+      endNative();
+    },
+    [endNative],
+  );
 
   const start = useCallback(
     async (body: StartAiCallBody) => {
       setState({ ...INITIAL, phase: 'connecting' });
+      const token = ++startSeq.current;
+      const cancelled = () => startSeq.current !== token;
       userEnded.current = false;
       checkIn.current = body.checkInCallId ?? null;
       muted.current = false;
       gotSummary.current = false;
       try {
-        // 권한 팝업이 티켓 60초를 잡아먹지 않도록, 마이크를 먼저 준비하고 티켓을 받는다
         const device = createDeviceAudio((frame) => session.current?.sendAudio(frame));
         audio.current = device;
         await device.start();
+        if (cancelled()) {
+          await cleanup();
+          endNative();
+          return;
+        }
 
         const res = await startAiCall(request, body);
+        if (cancelled()) {
+          void endAiCall(request, res.callId, { latenciesMs: [], bargeInCount: 0 }).catch(() => {});
+          await cleanup();
+          endNative();
+          return;
+        }
         callId.current = res.callId;
         patch({ notice: res.notice });
 
@@ -125,8 +142,8 @@ export function useAiCall() {
         s.connect();
       } catch (e) {
         await cleanup();
+        endNative();
         if (e instanceof MicPermissionError) fail('mic');
-        // 안부 전화를 늦게 받으면 서버가 이미 부재중으로 바꿨다
         else if (
           e instanceof ApiError &&
           (e.status === 409 || e.status === 404) &&
@@ -145,7 +162,7 @@ export function useAiCall() {
           });
       }
     },
-    [cleanup, fail, finish],
+    [cleanup, endNative, fail, finish],
   );
 
   const toggleMute = useCallback(() => {
@@ -163,7 +180,6 @@ export function useAiCall() {
     summaryTimer.current = setTimeout(() => session.current?.abort(), SUMMARY_WAIT_MS);
   }, []);
 
-  /** 사용자가 이름·분야·주기를 확인한 후보만 server에 등록한다 */
   const registerTask = useCallback(
     async (index: number, body: CreateRoutineBody) => {
       const id = callId.current;
@@ -181,13 +197,25 @@ export function useAiCall() {
 
   const reset = useCallback(() => setState(INITIAL), []);
 
-  // 화면을 떠나면 통화를 끊는다
+  useEffect(() => {
+    const native = checkInCallNative;
+    if (!native) return;
+    const sub = native.addListener('onEnd', (e) => {
+      if (e.checkInCallId !== checkIn.current) return;
+      if (session.current) end();
+      else startSeq.current++;
+    });
+    return () => sub.remove();
+  }, [end]);
+
   useEffect(
     () => () => {
+      startSeq.current++;
       session.current?.abort();
       void cleanup();
+      endNative();
     },
-    [cleanup],
+    [cleanup, endNative],
   );
 
   return { ...state, start, toggleMute, interrupt, end, registerTask, reset };

@@ -13,7 +13,6 @@ export type MyTipView = {
 
 const STATUS = { PENDING: 'review', PUBLISHED: 'posted', HIDDEN: 'hidden' } as const;
 
-/** 서버의 분류는 source 앞부분에 "분류 · 출처"로 담겨 있다 (packTipSource) */
 export function toMyTipView(t: MyTipItem): MyTipView {
   return {
     id: t.id,

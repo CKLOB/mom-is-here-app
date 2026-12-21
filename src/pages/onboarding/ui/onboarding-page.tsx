@@ -36,9 +36,7 @@ import {
 } from '@/shared/ui';
 
 const AREAS = ['집안일', '요리', '장보기', '일정', '세탁', '청소', '돈 관리', '건강'];
-// 한 줄에 4개씩, 같은 너비로 채운다
 const AREA_ROWS = [AREAS.slice(0, 4), AREAS.slice(4)];
-// 빨래 주기는 1일부터 30일까지 고른다
 const LAUNDRY_MIN = 1;
 const LAUNDRY_MAX = 30;
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
@@ -65,7 +63,6 @@ const STEP: { art: IllustName; title: string; sub: string }[] = [
   { art: 'heart', title: '가까운 사람을 초대할까요?', sub: '선택이에요. 안 해도 모든 기능을 써요' },
 ];
 
-// Apple 로그인은 iOS(와 웹 미리보기)에만. Android는 카카오·Google
 const LOGIN_PROVIDERS = SOCIAL_PROVIDERS.filter((p) => p !== 'apple' || Platform.OS !== 'android');
 
 const toggle = (list: string[], v: string) =>
@@ -78,13 +75,11 @@ export function OnboardingPage() {
   const set = useStore((s) => s.set);
   const showToast = useStore((s) => s.showToast);
   const [busy, setBusy] = useState(false);
-  // 공급자 SDK 로그인 → server 로그인. 처음이면 약관 동의로, 이미 가입했으면 바로 홈으로 간다
   const login = async (p: SocialProvider) => {
     if (busy) return;
     setBusy(true);
     try {
       const { newMember, onboarded } = await signIn(p);
-      // 서버가 온보딩 완료를 기억한다. 가입은 했지만 끝내지 않고 나갔던 계정이면 이어서 진행한다
       if (!onboarded) {
         set({ loginProvider: p });
         if (!newMember) showToast('가입을 이어서 진행해요');
@@ -94,12 +89,11 @@ export function OnboardingPage() {
         router.replace('/');
       }
     } catch (e) {
-      // 취소로 분류된 오류도 개발 중에는 원인을 볼 수 있게 남긴다
       if (e instanceof LoginCancelled) {
         if (__DEV__) console.warn(`[login:${p}] cancelled`, e.original ?? '');
         return;
       }
-      console.warn(`[login:${p}]`, e);
+      if (__DEV__) console.warn(`[login:${p}]`, e);
       const reason = e instanceof Error ? e.message : String(e);
       showToast(
         e instanceof LoginUnavailable
@@ -114,7 +108,6 @@ export function OnboardingPage() {
   };
   const step = Number(params.step) || 0;
   const [invite, setInvite] = useState<string | null>(null);
-  // 단계마다 화면이 따로라서 고른 값은 store에 둔다
   const {
     name,
     region,
@@ -134,24 +127,20 @@ export function OnboardingPage() {
   const push = usePermission('push');
   const putStyle = useUpdateAiStyle();
   const go = async () => {
-    // 홈으로 가면 서버 값을 먼저 불러오므로, 고른 이름과 말투를 서버에 먼저 저장한다
     if (name.trim() && name.trim() !== profile?.displayName)
       await updateName.mutateAsync(name.trim()).catch(() => {});
     set({ region });
     await putStyle.mutateAsync(toAiStyleCode(style)).catch(() => {});
-    // 끝냈다고 서버에 남겨야 다른 기기·재설치 뒤에도 온보딩을 다시 하지 않는다
     await completeOnboarding().catch(() => {});
     finish(style, areas);
     useOnboardingDraft.getState().reset();
     router.replace('/');
   };
-  // "계속하기"를 누르면 홈으로 넘어가기 전에 휴대폰 알림 권한 창을 바로 띄운다
   const done = () =>
     push.request(async () => {
       await requestPushPermission();
       await go();
     }, go);
-  // 약관 → 설문 1~4단계가 화면으로 쌓이므로 뒤로 가기·스와이프는 이전 화면으로 간다
   const back = () => (router.canGoBack() ? router.back() : router.replace('/auth'));
   const next = () => router.push({ pathname: '/onboarding', params: { step: String(step + 1) } });
 
@@ -169,7 +158,6 @@ export function OnboardingPage() {
             </View>
           </BottomCTA>
         }>
-        {/* 웹은 좌우 20: Screen 기본 16 + 4 */}
         <View className="px-1">
           <Logo />
         </View>
@@ -177,7 +165,6 @@ export function OnboardingPage() {
           {'혼자 살아도,\n다 혼자 할 필요는 없어'}
         </Text>
         <View className="mx-1 mt-6 rounded-card bg-card px-5 pb-3 pt-2">
-          {/* 스크롤 없이 한 화면에 담으려고, 낮은 화면에서는 일러스트를 뺀다 */}
           {tall && (
             <View className="items-center">
               <Illust name="house" size={104} glow />
@@ -200,7 +187,6 @@ export function OnboardingPage() {
 
   return (
     <Screen
-      // 이름·지역 단계는 키보드가 올라오고, 루틴·초대는 내용이 길 수 있다. 나머지는 한 화면에 들어간다
       scroll={step === 1 || step > 3}
       header={
         <View className="h-14 flex-row items-center gap-2 px-1">
@@ -386,7 +372,6 @@ export function OnboardingPage() {
   );
 }
 
-/** 루틴 단계의 고르는 칸 (한 줄을 똑같이 나눠 쓴다) */
 function Cell({ on, onPress, children }: { on: boolean; onPress: () => void; children: string }) {
   return (
     <PressableScale

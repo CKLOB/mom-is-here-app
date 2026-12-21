@@ -8,7 +8,6 @@ import { useStore } from '@/entities/demo';
 import { useParentClone } from '@/features/parent-clone';
 import { Banner, Cta, Note, Sheet, Text } from '@/shared/ui';
 
-/** 부모 홈 맨 위: 자녀가 요청한 AI 클론의 단계에 맞춰 다음 할 일을 보여준다 */
 export function CloneBanner() {
   const { clone } = useParentClone();
   const showToast = useStore((s) => s.showToast);
@@ -23,7 +22,6 @@ export function CloneBanner() {
 
   const agree = async () => {
     try {
-      // 서버는 부모의 CLONE 동의가 있어야 클론 동의를 받는다
       await setConsent.mutateAsync({ type: 'CLONE', agreed: true });
       await accept.mutateAsync();
       useStore.getState().set({ consents: { ...useStore.getState().consents, clone: true } });

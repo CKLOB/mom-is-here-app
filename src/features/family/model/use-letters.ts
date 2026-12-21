@@ -28,7 +28,6 @@ function toQuestion(q: ParentQuestion, to: string, from?: string): Question {
   };
 }
 
-/** 내가 부모에게 보낸 질문 */
 export function useSentLetters() {
   const q = useSentQuestions();
   const { people } = usePeople();
@@ -41,7 +40,6 @@ export function useSentLetters() {
   return { letters, isPending: q.isPending, isError: q.isError, refetch: q.refetch };
 }
 
-/** 내가 부모로서 받은 질문. 'to'는 나라서 빈 문자열이고, 보낸 사람 이름은 'from'에 둔다 */
 export function useReceivedLetters() {
   const q = useReceivedQuestions();
   const letters = useMemo(

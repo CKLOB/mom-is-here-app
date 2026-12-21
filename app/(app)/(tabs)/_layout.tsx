@@ -4,7 +4,6 @@ import { TutorialOverlay, TutorialTabButton } from '@/features/tutorial';
 import { useTheme } from '@/shared/lib/theme';
 import { Icon, type IconName } from '@/shared/ui';
 
-/** 하단 탭 아이콘: 선택 = 채움(Fill), 나머지 = 외곽선. 강조색 없음 */
 const tabIcons = {
   index: ['home', 'homeFill'],
   parents: ['bubble', 'bubbleFill'],
@@ -15,7 +14,6 @@ const tabIcons = {
 
 type TabName = keyof typeof tabIcons;
 
-/** 탭 순서와 이름. 이름이 tabIcons 키와 타입으로 묶여 있어 오타가 나면 typecheck에서 걸린다 */
 const TABS: readonly (readonly [TabName, string])[] = [
   ['index', '생활'],
   ['parents', '엄빠'],
@@ -32,9 +30,7 @@ export default function TabLayout() {
       <Tabs
         screenOptions={({ route }) => ({
           headerShown: false,
-          // 탭을 바꿀 때 화면이 살짝 옆으로 밀리며 바뀐다
           animation: 'shift',
-          // 키보드가 올라오면 탭 바를 숨겨 입력칸이 키보드 바로 위에 붙는다
           tabBarHideOnKeyboard: true,
           tabBarActiveTintColor: colors.text1,
           tabBarInactiveTintColor: colors.textOff,

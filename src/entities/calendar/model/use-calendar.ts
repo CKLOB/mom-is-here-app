@@ -9,7 +9,6 @@ export const useMonth = (year: number, month: number) =>
 
 export const useToday = () => useQuery({ queryKey: KEY, queryFn: fetchToday });
 
-/** 일정이 바뀌면 오늘·월간 목록과 오늘 브리핑을 다시 받는다 */
 export function useRefreshCalendar() {
   const qc = useQueryClient();
   return () => {

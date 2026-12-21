@@ -55,7 +55,6 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
-/** 내가 받은 맞춤 가이드 한 줄. 서버에서 제목과 진행(체크한 수)을 가져온다 */
 function MyGuideRow({ id }: { id: number }) {
   const g = useGuide(id);
   if (!g.data) return null;
@@ -89,7 +88,6 @@ export function KnowhowPage() {
   const [searching, setSearching] = useState(false);
   const [q, setQ] = useState('');
   const showToast = useStore((s) => s.showToast);
-  // 글자를 칠 때마다 서버에 묻지 않도록 멈춘 뒤에 검색한다
   const [keyword, setKeyword] = useState('');
   useEffect(() => {
     const id = setTimeout(() => setKeyword(q), 300);
@@ -185,7 +183,6 @@ export function KnowhowPage() {
   );
 
   return (
-    // 탭 바로 아래 간격은 16px로 통일한다. 칩이 있는 탭은 칩 줄(위아래 16px)이 그 간격을 이미 만든다
     <Screen header={header} contentClassName={tab === 'recipe' ? 'pt-4' : undefined}>
       <StateGate skeleton="tiles" className="">
         {tab === 'guide' && (

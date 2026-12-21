@@ -18,7 +18,6 @@ type BannerProps = {
   onPress?: () => void;
 };
 
-/** 한 줄 배너: 솔리드 아이콘 + 제목 + 강조 부제 + 셰브론 */
 export function Banner({ icon, title, sub, onPress }: BannerProps) {
   return (
     <PressableScale
@@ -42,7 +41,6 @@ export function Banner({ icon, title, sub, onPress }: BannerProps) {
 
 type HeroProps = {
   date: string;
-  /** 2~3줄. 줄바꿈은 \n */
   title: string;
   art: ReactNode;
   cta: string;
@@ -50,7 +48,6 @@ type HeroProps = {
   children?: ReactNode;
 };
 
-/** 히어로: 날짜 → 제목 → 일러스트 → 전체 폭 CTA */
 export function Hero({ date, title, art, cta, onCta, children }: HeroProps) {
   return (
     <View className="rounded-card bg-card px-5 pb-5 pt-6">
@@ -82,7 +79,6 @@ type TileProps = {
   dim?: boolean;
 };
 
-/** 타일: 일러스트 → 라벨 → 이름 → 날짜, 오른쪽 위 …. 폭은 TileGrid가 정한다 */
 export function Tile({
   art,
   label,
@@ -112,7 +108,6 @@ export function Tile({
               {label}
             </Text>
           )}
-          {/* 한 줄 제목도 두 줄 높이를 차지해 타일 높이를 맞춘다 */}
           <Text
             variant="sub"
             weight="medium"
@@ -143,7 +138,6 @@ export function Tile({
   );
 }
 
-/** 2열 타일 그리드. 칸 폭을 정하므로 Tile은 여기 안에 둔다 */
 export function TileGrid({ children }: { children: ReactNode }) {
   return (
     <View className="flex-row flex-wrap justify-between gap-y-2.5">
@@ -166,7 +160,6 @@ type RowProps = {
   sub?: ReactNode;
   right?: ReactNode;
   onPress?: () => void;
-  /** 첫 행이 아니면 위에 구분선 */
   divider?: boolean;
 };
 
@@ -219,7 +212,6 @@ type StepCardProps = {
   className?: string;
 };
 
-/** 단계 카드: 온보딩·가입·인터뷰·촬영 공용. 일러스트 → 제목 → 설명 → 카드 안 조작 */
 export function StepCard({ art, title, sub, children, className }: StepCardProps) {
   return (
     <View className={cn('rounded-card bg-card px-5 pb-6 pt-4', className)}>
@@ -239,7 +231,6 @@ export function StepCard({ art, title, sub, children, className }: StepCardProps
   );
 }
 
-/** 카드 안 안내 상자 */
 export function Note({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <View className={cn('rounded-inset bg-inset px-4 py-3', className)}>

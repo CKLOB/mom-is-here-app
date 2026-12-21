@@ -6,7 +6,6 @@ import { useStore, type CalEvent } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
 import { Icon, Text } from '@/shared/ui';
 
-/** 직접 넣은 일정을 지운다. 되돌릴 수 없어 한 번 더 묻는다 */
 export function useConfirmDeleteEvent() {
   const del = useDeleteEvent();
   const showToast = useStore((s) => s.showToast);
@@ -29,7 +28,6 @@ export function useConfirmDeleteEvent() {
     );
 }
 
-/** 일정 한 줄: 시간 + 제목 · 장소 · 엄빠 메모 */
 export function EventRow({
   e,
   divider,
@@ -37,7 +35,6 @@ export function EventRow({
 }: {
   e: CalEvent;
   divider?: boolean;
-  /** 직접 넣은 일정에만 넘긴다 */
   onDelete?: () => void;
 }) {
   return (
@@ -77,7 +74,6 @@ export function EventRow({
   );
 }
 
-/** 마지막으로 null이 아니었던 값. 시트가 닫히는 동안 내용이 비지 않게 한다 */
 export function useLast<T>(v: T | null): T | null {
   const [last, setLast] = useState<T | null>(v);
   if (v !== null && v !== last) setLast(v);

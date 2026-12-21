@@ -12,7 +12,6 @@ const KEY = ['briefing-today'] as const;
 
 export const useTodayBriefing = () => useQuery({ queryKey: KEY, queryFn: fetchTodayBriefing });
 
-/** 누르면 목록을 먼저 바꾸고 서버에 보낸다. 실패하면 되돌린다 */
 export function useBriefingActions() {
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: KEY });

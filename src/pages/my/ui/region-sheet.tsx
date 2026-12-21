@@ -6,7 +6,6 @@ import { Cta, Field, Pill, Sheet, Text } from '@/shared/ui';
 
 type Props = { visible: boolean; onClose: () => void };
 
-/** 날씨 지역 고르기 (LIV-05 지역 설정). 열 때마다 key를 바꿔 새로 시작한다 */
 export function RegionSheet({ visible, onClose }: Props) {
   const region = useStore((s) => s.region);
   const set = useStore((s) => s.set);

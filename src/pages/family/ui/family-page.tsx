@@ -41,7 +41,6 @@ const DATE: Record<string, string> = {
   오늘: '2026.12.04',
 };
 
-/** 보여주는 사람 이름. 연결이 끊긴 사람은 빼고 센다 */
 function audienceOf(post: SharedPost, people: ConnectedPerson[]) {
   const names = post.targetMemberIds
     .map((id) => people.find((p) => p.memberId === id)?.name)
@@ -72,7 +71,6 @@ export function FamilyPage() {
           />
         </>
       }
-      // 탭 바로 아래 간격은 16px로 통일한다
       contentClassName="pt-4">
       <StateGate skeleton={tab === 'letters' ? 'feed' : 'list'} empty={<NoFamily />}>
         {tab === 'letters' ? <Letters /> : <Feed />}
@@ -81,7 +79,6 @@ export function FamilyPage() {
   );
 }
 
-/** 강조 외곽선 고리 (웹 ring-2 ring-offset-2). 레이아웃 크기는 그대로 둔다 */
 function Ring() {
   // ds-ok: 선택·클론 활성 표시 고리 (웹 ring-2 ring-accent ring-offset-2)
   return <View className="absolute -inset-1 rounded-chip border-2 border-accent" />;
@@ -332,7 +329,6 @@ function Feed() {
   );
 }
 
-/** 연결된 가족이 없을 때 */
 function NoFamily() {
   const [invite, setInvite] = useState<string | null>(null);
   return (
@@ -356,7 +352,6 @@ function NoFamily() {
   );
 }
 
-/** 내 글 관리: 보여줄 사람 바꾸기 · 지우기 (CON-02) */
 function PostMenu({
   post,
   visible,
@@ -369,7 +364,6 @@ function PostMenu({
   const { people } = usePeople();
   const { remove, setTargets } = useSharedPostActions();
   const showToast = useStore((s) => s.showToast);
-  // 서버는 일상 공유를 켠 연결에게만 공개할 수 있다 (아니면 400)
   const connected = people.filter((p) => p.status === 'connected' && p.perms.feed);
   const [mode, setMode] = useState<'menu' | 'audience' | 'delete'>('menu');
   const [to, setTo] = useState(

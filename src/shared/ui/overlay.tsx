@@ -36,44 +36,30 @@ type SheetProps = {
   visible: boolean;
   onClose: () => void;
   children: ReactNode;
-  /**
-   * 끌어서 닫는 영역. all = 시트 어디서든 (기본), handle = 손잡이 줄만.
-   * 시트 안에 세로 스크롤이 있으면 handle로 둔다.
-   */
   dragArea?: 'all' | 'handle';
 };
 
-/** 이만큼(시트 높이 비율) 내리거나 빠르게 튕기면 닫힌다 */
 const CLOSE_RATIO = 0.3;
 const CLOSE_VELOCITY = 900;
 
-/**
- * 바텀시트: 딤 + 아래에서 스프링으로 올라오는 카드 면.
- * 손잡이를 잡고(또는 시트 어디든) 아래로 끌면 따라 내려오고, 놓으면 닫히거나 제자리로 튕긴다.
- * 위로 끌면 고무줄처럼 조금만 늘어난다. 닫힐 때도 내려가는 애니메이션이 끝난 뒤 사라진다.
- */
 export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetProps) {
   const { colors, cssVars } = useTheme();
   const insets = useSafeAreaInsets();
   const { height: screenH } = useWindowDimensions();
   const reduced = useReducedMotion();
 
-  // 닫히는 동안에도 Modal과 내용을 남겨 둔다 (부르는 쪽은 보통 닫자마자 내용을 비운다)
   const [mounted, setMounted] = useState(visible);
   const [shown, setShown] = useState(children);
   if (visible && shown !== children) setShown(children);
   if (visible && !mounted) setMounted(true);
 
-  /** 시트가 제자리에서 내려간 거리. 0 = 다 열림, h = 다 닫힘 */
   const y = useSharedValue(screenH);
   const h = useSharedValue(screenH);
   const opened = useRef(false);
-  /** 시트 높이를 한 번이라도 쟀는지 (닫히는 중에 다시 열 때) */
   const measured = useRef(false);
 
   useEffect(() => {
     if (visible) {
-      // 닫히던 시트를 다시 열면 onLayout이 다시 오지 않아서 여기서 올린다
       if (measured.current && !opened.current) {
         opened.current = true;
         y.set(
@@ -115,14 +101,12 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
     onUpdate: (e) => {
       'worklet';
       const t = e.translationY;
-      // 아래로는 그대로 따라오고, 위로는 고무줄처럼 덜 늘어난다
       y.set(t > 0 ? t : -Math.sqrt(-t) * 3);
     },
     onDeactivate: (e) => {
       'worklet';
       const close = y.get() > h.get() * CLOSE_RATIO || e.velocityY > CLOSE_VELOCITY;
       if (close) {
-        // 손가락 속도를 이어받아 끝까지 내려간 뒤 닫는다 (닫힘 애니메이션이 한 번 더 돌지 않는다)
         y.set(
           withSpring(
             h.get(),
@@ -159,7 +143,6 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
       statusBarTranslucent
       navigationBarTranslucent
       onRequestClose={onClose}>
-      {/* 웹에서 Modal은 포털이라 앱 루트의 색 변수를 이어받지 못한다. Android Modal은 제스처 루트가 따로 필요하다 */}
       <GestureHandlerRootView style={[StyleSheet.absoluteFill, cssVars]}>
         <Animated.View
           style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, scrimStyle]}>
@@ -170,7 +153,6 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
             onPress={onClose}
           />
         </Animated.View>
-        {/* 시트 안 입력칸이 키보드에 가리지 않게 시트를 키보드 위로 올린다 */}
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.sheetPosition}
@@ -188,7 +170,6 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
                 </DragArea>
                 {shown}
               </View>
-              {/* 위로 끌어 늘어날 때 시트 아래가 비어 보이지 않게 채운다 */}
               <View className="absolute inset-x-0 top-full -mt-0.5 h-24 bg-card" />
             </Animated.View>
           </DragArea>
@@ -198,7 +179,6 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
   );
 }
 
-/** on일 때만 제스처를 붙인다 (같은 제스처를 두 곳에 붙일 수 없다) */
 function DragArea({
   on,
   gesture,
@@ -212,7 +192,6 @@ function DragArea({
   return <GestureDetector gesture={gesture}>{children}</GestureDetector>;
 }
 
-/** 토스트: 하단 탭 위에 잠깐 뜨는 한 줄. 표시 여부는 부르는 쪽이 정한다 */
 export function Toast({ message, bottom = 112 }: { message: string; bottom?: number }) {
   return (
     <Animated.View
@@ -230,7 +209,6 @@ export function Toast({ message, bottom = 112 }: { message: string; bottom?: num
   );
 }
 
-// Animated.View는 className을 받지 않아 위치만 style로 둔다
 const styles = StyleSheet.create({
   sheetPosition: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   toastPosition: {

@@ -8,7 +8,6 @@ export type FamilyRecipe = {
   body: string;
   ingredients: { name: string; quantity?: string | null }[];
   steps: string[];
-  /** 부모가 승인해야 가족에게 보인다 */
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   reviewedByMemberId?: number | null;
   createdAt: string;

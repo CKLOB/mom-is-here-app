@@ -6,7 +6,6 @@ import { Cta, Field, Sheet, Text } from '@/shared/ui';
 
 type Props = { visible: boolean; name: string; onClose: () => void };
 
-/** 가족에게 보이는 이름 바꾸기. 열 때마다 key를 바꿔 새로 시작한다 */
 export function NameSheet({ visible, name, onClose }: Props) {
   const showToast = useStore((s) => s.showToast);
   const update = useUpdateDisplayName();

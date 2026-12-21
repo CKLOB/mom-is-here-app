@@ -1,5 +1,3 @@
-// AI 서비스 /v1/calls WebSocket 메시지 규약 (mom-is-here-ai docs/api/calls-websocket.md)
-
 export const MAX_AUDIO_FRAME_BYTES = 16000;
 export const SAMPLE_RATE = 16000;
 
@@ -22,7 +20,6 @@ export type ServerMessage =
   | { type: 'summary'; summary: string; taskCandidates: TaskCandidate[] }
   | { type: 'error'; problem: Problem };
 
-/** 모르는 type이나 깨진 JSON은 null (규약상 무시) */
 export function parseServerMessage(text: string): ServerMessage | null {
   let raw: unknown;
   try {
@@ -57,12 +54,10 @@ export function parseServerMessage(text: string): ServerMessage | null {
   }
 }
 
-/** 닫기 코드 = 4000 + problem.status. 해당 없으면 null */
 export function closeCodeToStatus(code: number): number | null {
   return code >= 4000 && code < 5000 ? code - 4000 : null;
 }
 
-/** 4503/4504 제공자 장애는 재시도 안내 */
 export function isRetryableClose(code: number): boolean {
   return code === 4503 || code === 4504;
 }

@@ -10,7 +10,6 @@ import { Text } from './text';
 
 type IconDotProps = { name: IconName; size?: number; dim?: boolean };
 
-/** 무채색 아이콘 원 (리스트 행 왼쪽) */
 export function IconDot({ name, size = 40, dim }: IconDotProps) {
   return (
     <View
@@ -27,7 +26,6 @@ export function IconDot({ name, size = 40, dim }: IconDotProps) {
 
 type AvatarProps = { name: string; size?: number; ai?: boolean };
 
-/** 사람 아바타: 무채색 이니셜, 엄빠 AI만 캐릭터 이미지 + 강조색 */
 export function Avatar({ name, size = 40, ai }: AvatarProps) {
   const { font } = useTheme();
   const box = { width: size, height: size };
@@ -62,12 +60,10 @@ export function Avatar({ name, size = 40, ai }: AvatarProps) {
 
 type TagProps = {
   children: string;
-  /** fill = 채움(기록·공통), line = 강조 외곽선(추정·가족) */
   tone?: 'fill' | 'line';
   size?: 'sm' | 'md';
 };
 
-/** 작은 태그: 상태 구분을 색 대신 채움 vs 외곽선으로 */
 export function Tag({ children, tone = 'fill', size = 'sm' }: TagProps) {
   return (
     <View

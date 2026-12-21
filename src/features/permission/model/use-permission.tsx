@@ -12,12 +12,6 @@ const ALT: Record<PermKey, string> = {
 
 type Pending = { ok: () => void; alt?: () => void };
 
-/**
- * 휴대폰 권한 안내: 기능을 처음 쓰는 순간에 하나씩 묻는다.
- * ask → 왜 필요한지 + 허용 안 해도 되는 길 → (허용) 휴대폰 시스템 창
- * denied → 휴대폰 설정에서 켜는 법 + 대체 경로
- * 반환된 sheet를 화면 어딘가에 그려 둔다.
- */
 export function usePermission(k: PermKey) {
   const state = useStore((s) => s.perms[k]);
   const setPerm = useStore((s) => s.setPerm);
@@ -46,7 +40,6 @@ export function usePermission(k: PermKey) {
           <View className="mt-6 gap-2">
             <Cta
               onPress={() => {
-                // 실제 휴대폰 설정 화면을 연다. 켠 뒤 돌아오면 기능을 다시 눌러 쓴다
                 close();
                 Linking.openSettings().catch(() => showToast('설정을 열지 못했어요'));
               }}>
@@ -77,7 +70,6 @@ export function usePermission(k: PermKey) {
             <Cta
               tone="fill"
               onPress={() => {
-                // 안내만 보고 넘긴 것이라 휴대폰이 거절한 것은 아니다. 다음에 다시 안내한다
                 run(pending?.alt);
               }}>
               {ALT[k]}

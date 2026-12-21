@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { PersonaAvatar, usePersonas } from '@/entities/ai-persona';
@@ -43,16 +43,13 @@ const PERSONAS: readonly [Persona, string][] = [
   ['DAD', 'AI 아빠'],
 ];
 
-/** 통화할 상대. 기본 AI, 부모 클론, 내가 만든 AI 엄마 중 하나 */
 type Target = {
   key: string;
   label: string;
   body: StartAiCallBody;
-  /** 통화 화면 아바타용 AI 엄마 */
   personaId?: number;
 };
 
-/** 작업 후보를 등록하기 전에 사용자가 확인·수정하는 값 */
 type TaskDraft = {
   index: number;
   hint?: string | null;
@@ -71,7 +68,6 @@ const draftFrom = (index: number, c: TaskCandidate): TaskDraft => ({
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-/* AI 엄빠 통화 (AI-06): 엄마·아빠 선택 → 연결 → 통화(음소거·발화 중단·종료) → 요약과 작업 후보 확인 */
 export function AiCallPage() {
   const call = useAiCall();
   const showToast = useStore((s) => s.showToast);
@@ -80,7 +76,6 @@ export function AiCallPage() {
   const myPersonas = usePersonas().data;
   const targets: Target[] = [
     ...PERSONAS.map(([k, l]) => ({ key: k, label: l, body: { persona: k } })),
-    // 승인까지 끝난 부모 클론은 그 부모가 등록한 목소리로 말한다 (없으면 서버가 기본 음성으로 바꾼다)
     ...(clones ?? [])
       .filter((c) => c.status === 'ACTIVE')
       .map((c) => ({
@@ -96,7 +91,6 @@ export function AiCallPage() {
     })),
   ];
   const [picked, setPicked] = useState<string | null>(null);
-  // 엄빠 탭에서 클론이나 내 엄마와 대화하다 넘어오면 그 상대를 먼저 고른다
   const wanted = params.target
     ? targets.find((t) => t.key.startsWith(params.target as string))?.key
     : undefined;
@@ -123,9 +117,17 @@ export function AiCallPage() {
       setSaving(false);
     }
   };
-  // 안부 전화를 받아서 들어왔으면 그 요청을 함께 보내 서버가 수락으로 기록하게 한다
+  const parsedCheckIn = Number(params.checkInCallId);
+  const checkInCallId = Number.isInteger(parsedCheckIn) && parsedCheckIn > 0 ? parsedCheckIn : 0;
   const withCheckIn = (b: StartAiCallBody): StartAiCallBody =>
-    params.checkInCallId ? { ...b, checkInCallId: Number(params.checkInCallId) } : b;
+    checkInCallId ? { ...b, checkInCallId } : b;
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!checkInCallId || autoStarted.current || call.phase !== 'idle') return;
+    autoStarted.current = true;
+    void call.start(withCheckIn(target.body));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkInCallId]);
   const label = target.label;
   const chosenPersona = myPersonas?.find((p) => p.id === target.personaId);
 

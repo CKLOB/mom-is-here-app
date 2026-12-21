@@ -13,11 +13,9 @@ const REASONS = [
 
 type Props = { visible: boolean; onClose: () => void; onSend: () => void };
 
-/** AI 답변 신고: 이유 고르기 → 자세히(선택) → 보내기 */
 export function ReportSheet({ visible, onClose, onSend }: Props) {
   const [picked, setPicked] = useState<string[]>([]);
   const [note, setNote] = useState('');
-  // 웹은 열 때마다 새로 그려 비어 있다. 닫을 때 비워 다음에 열 때 같게 한다
   const done = (fn: () => void) => {
     setPicked([]);
     setNote('');

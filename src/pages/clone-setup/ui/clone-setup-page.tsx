@@ -44,7 +44,6 @@ const LABELS = [
   ['DAD', '아빠'],
 ] as const;
 
-/** 클론 요청: 부모 연결과 호칭(엄마/아빠)을 골라 보낸다. 호칭은 AI가 부모 발언의 출처를 밝힐 때 쓴다 */
 function RequestSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const showToast = useStore((s) => s.showToast);
   const { parents } = useParents();
@@ -108,7 +107,6 @@ function RequestSheet({ visible, onClose }: { visible: boolean; onClose: () => v
             onPress={async () => {
               if (!target) return;
               try {
-                // 서버가 요청 때 CLONE 동의를 확인하므로, 먼저 동의를 기록한다
                 if (!consented) {
                   await setConsent.mutateAsync({ type: 'CLONE', agreed: true });
                   useStore.getState().set({

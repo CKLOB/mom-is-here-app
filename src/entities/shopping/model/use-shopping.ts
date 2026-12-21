@@ -29,7 +29,6 @@ export function useShoppingActions() {
     qc.invalidateQueries({ queryKey: PANTRY_KEY });
   };
 
-  // 추가: 임시 id로 목록에 먼저 넣고, 응답이 오면 서버 항목으로 바꾼다. 실패하면 그 임시 항목만 뺀다
   const add = useMutation({
     mutationKey: ADD_KEY,
     mutationFn: addShoppingItem,
@@ -53,7 +52,6 @@ export function useShoppingActions() {
       ),
     onError: (_e, _b, ctx) =>
       qc.setQueryData<ShoppingItem[]>(KEY, (list) => list?.filter((i) => i.id !== ctx?.id)),
-    // 연달아 담는 중이면 마지막 요청이 끝난 뒤에만 다시 받는다. 중간에 받으면 응답 전인 임시 항목이 잠깐 사라진다
     onSettled: () => {
       if (qc.isMutating({ mutationKey: ADD_KEY }) === 1) refresh();
     },
@@ -69,7 +67,6 @@ export function useShoppingActions() {
     onError: (_e, _id, ctx) => ctx?.prev && qc.setQueryData(KEY, ctx.prev),
     onSettled: refresh,
   });
-  // 체크는 바로 반영하고, 실패하면 되돌린다
   const check = useMutation({
     mutationFn: ({ id, checked }: { id: number; checked: boolean }) =>
       setShoppingItemChecked(id, checked),

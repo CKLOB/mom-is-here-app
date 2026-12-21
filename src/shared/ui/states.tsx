@@ -22,7 +22,6 @@ type EmptyStateProps = {
   className?: string;
 };
 
-/** 빈 상태: 일러스트 → 제목 → 설명 → 행동 */
 export function EmptyState({ art, title, sub, children, className }: EmptyStateProps) {
   return (
     <View className={cn('items-center rounded-card bg-card px-6 pb-6 pt-8', className)}>
@@ -42,7 +41,6 @@ export function EmptyState({ art, title, sub, children, className }: EmptyStateP
 
 type ErrorStateProps = { title?: string; sub?: string; onRetry: () => void };
 
-/** 오류 상태: 무엇이 안 됐는지 + 다시 시도 */
 export function ErrorState({
   title = '연결이 잠깐 끊겼어요',
   sub = '인터넷 연결을 확인하고 다시 시도해 주세요.',
@@ -84,7 +82,6 @@ function Block({ w, h, round, className }: BlockProps) {
   );
 }
 
-/** 불러오는 중: 실제 배치와 같은 모양의 회색 블록 */
 export function Skeleton({ variant = 'feed' }: { variant?: 'feed' | 'tiles' | 'list' }) {
   return (
     <View className="gap-3" accessibilityLabel="불러오는 중" accessibilityState={{ busy: true }}>

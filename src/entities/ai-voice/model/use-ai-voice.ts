@@ -7,7 +7,6 @@ export const useTranscribe = () =>
     mutationFn: ({ uri, type }: { uri: string; type: string }) => transcribeAudio(uri, type),
   });
 
-/** 답변을 읽어 줄 음성을 만든다. ownerId가 있으면 그 사람이 등록한 목소리를 먼저 쓴다 */
 export const useSpeak = () =>
   useMutation({
     mutationFn: ({

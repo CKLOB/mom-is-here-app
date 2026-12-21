@@ -1,4 +1,3 @@
-/** 서버가 안부 전화를 걸 때 보내는 푸시 값 (docs/spec/check-in-call.md) */
 export type IncomingCall = { checkInCallId: number; callerName: string };
 
 const num = (v: unknown) => {
@@ -6,7 +5,6 @@ const num = (v: unknown) => {
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
-/** 푸시 페이로드가 안부 전화면 꺼낸다. 기기·상황마다 data가 한 겹 더 싸여 올 수 있어 여러 자리를 본다 */
 export function parseIncomingCall(raw: unknown): IncomingCall | null {
   const seen = new Set<unknown>();
   const walk = (v: unknown): IncomingCall | null => {

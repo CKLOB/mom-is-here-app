@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import { useGuide, useGuideRoutine, useSetGuideItem, type GuideItem } from '@/entities/guide';
 import { CYCLE_DAYS, DEFAULT_CYCLE_DAYS, ROUTINE_CATEGORIES, cycleLabel } from '@/entities/routine';
 import { useShoppingActions } from '@/entities/shopping';
 import { cn } from '@/shared/lib/cn';
+import { openExternalUrl } from '@/shared/lib/open-external-url';
 import {
   AppBar,
   BottomCTA,
@@ -66,7 +67,6 @@ function Items({
   );
 }
 
-/** 내가 받은 맞춤 가이드: 준비물 · 단계 · 마친 뒤 확인을 체크하며 따라 한다 */
 export function MyGuidePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const guideId = Number(id);
@@ -98,7 +98,6 @@ export function MyGuidePage() {
       { itemId: it.id, checked: !it.checked },
       { onError: () => showToast('저장하지 못했어요. 다시 시도해 주세요') },
     );
-  // 아직 체크하지 않은 준비물만 장보기에 담는다
   const need = g.supplies.filter((s) => !s.checked);
   const addSupplies = () => {
     need.forEach((s) =>
@@ -153,7 +152,7 @@ export function MyGuidePage() {
                   key={s.sourceUrl + i}
                   accessibilityRole="button"
                   onPress={() =>
-                    Linking.openURL(s.sourceUrl).catch(() => showToast('원문을 열지 못했어요'))
+                    openExternalUrl(s.sourceUrl).catch(() => showToast('원문을 열지 못했어요'))
                   }
                   className={cn(
                     'flex-row items-center gap-3 px-5 py-4 active:bg-inset',

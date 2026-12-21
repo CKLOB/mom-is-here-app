@@ -3,13 +3,10 @@ export type TabId = 'index' | 'parents' | 'knowhow' | 'family' | 'my';
 export type TutorialStep = {
   title: string;
   body: string;
-  /** 밝게 보여 줄 하단 탭. 없으면 화면 가운데 카드 */
   tab?: TabId;
-  /** true면 그 탭을 직접 눌러야 다음으로 간다. false면 "다음" 버튼 */
   tap?: boolean;
 };
 
-/** 엄마가 탭을 하나씩 짚어 준다. 말투는 엄빠 AI와 같은 반말 */
 export const STEPS: TutorialStep[] = [
   {
     title: '안녕, 나는 엄마야',

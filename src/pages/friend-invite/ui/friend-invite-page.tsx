@@ -26,7 +26,6 @@ const PERKS: [IconName, string, string][] = [
   ['send', '내 소식 공유 (선택)', '내가 고른 사람에게만, 원할 때만 올려요'],
 ];
 
-/* ── 형제자매 · 친구가 초대 링크를 열었을 때 (CON-01 수락 · 거절) ── */
 export function FriendInvitePage() {
   const { code } = useLocalSearchParams<{ code?: string }>();
   const onboarded = useStore((s) => s.onboarded);
@@ -34,7 +33,6 @@ export function FriendInvitePage() {
   const { accept, reject } = useInviteActions();
   const [ok, setOk] = useState(false);
   const [state, setState] = useState<'open' | 'done' | 'declined'>('open');
-  // 초대 코드가 있으면 서버에 수락·거절을 보낸다. 없으면 미리보기(데모)
   const fail = (e: unknown) => showToast(e instanceof Error ? e.message : '처리하지 못했어요');
   const decide = (kind: 'done' | 'declined') => {
     if (!code) return setState(kind);
@@ -71,7 +69,6 @@ export function FriendInvitePage() {
         footer={
           <BottomCTA>
             <View className="gap-2">
-              {/* 온보딩을 마친 상태면 온보딩 화면이 닫혀 있어 홈으로 보낸다 */}
               <Cta onPress={() => router.replace(onboarded ? '/' : '/onboarding')}>
                 나도 엄마왔다 시작하기
               </Cta>

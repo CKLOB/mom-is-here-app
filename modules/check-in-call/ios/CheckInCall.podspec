@@ -5,10 +5,11 @@ Pod::Spec.new do |s|
   s.description    = '서버가 보내는 VoIP 푸시를 받아 전화가 온 것처럼 시스템 수신 화면을 띄운다.'
   s.license        = 'MIT'
   s.author         = 'CKLOB'
-  s.homepage       = 'https://github.com/CKLOB/mom-is-here-app'
+  s.homepage       = 'https:
   s.platforms      = { :ios => '16.4' }
   s.source         = { git: '' }
   s.static_framework = true
+  s.swift_version  = '5.9'
 
   s.dependency 'ExpoModulesCore'
 
