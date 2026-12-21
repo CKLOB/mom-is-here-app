@@ -40,6 +40,8 @@ export type Store = {
   tutorialPending: boolean;
   /** 엄마 안부 전화 설정. 서버 API가 생기기 전까지 기기에 저장한다 (서버 이슈 #149) */
   checkIn: CheckInSetting;
+  /** 엄빠 탭에서 대화 중인 내가 만든 AI 엄마. 없으면 null */
+  personaId: number | null;
   /** 내가 받은 맞춤 가이드 ID. 서버에 목록이 없어 기기에 기록한다(최신순) */
   myGuideIds: number[];
   perms: Record<PermKey, Perm>;
@@ -88,6 +90,7 @@ const seed = () => ({
   region: '서울',
   tutorialPending: false,
   checkIn: { enabled: false, cycle: 'every2', slot: 'evening' } as CheckInSetting,
+  personaId: null as number | null,
   myGuideIds: [] as number[],
   perms: { mic: 'ask', calendar: 'granted', push: 'ask' } as Record<PermKey, Perm>,
 });
