@@ -99,7 +99,7 @@ export function OnboardingPage() {
         if (__DEV__) console.warn(`[login:${p}] cancelled`, e.original ?? '');
         return;
       }
-      console.warn(`[login:${p}]`, e);
+      if (__DEV__) console.warn(`[login:${p}]`, e);
       const reason = e instanceof Error ? e.message : String(e);
       showToast(
         e instanceof LoginUnavailable

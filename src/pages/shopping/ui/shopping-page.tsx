@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Linking, Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import { usePantrySuggestions, useShoppingActions, useShoppingItems } from '@/entities/shopping';
 import { cn } from '@/shared/lib/cn';
 import { isTempId } from '@/shared/lib/temp-id';
 import { useTheme } from '@/shared/lib/theme';
+import { openExternalUrl } from '@/shared/lib/open-external-url';
 import {
   AppBar,
   Check,
@@ -240,7 +241,7 @@ export function ShoppingPage() {
                             <Pressable
                               accessibilityRole="button"
                               accessibilityLabel="상품 검색"
-                              onPress={() => Linking.openURL(i.searchUrl).catch(onError)}
+                              onPress={() => openExternalUrl(i.searchUrl).catch(onError)}
                               hitSlop={6}
                               className="size-10 items-center justify-center active:opacity-70">
                               <Icon name="externalLink" size={18} className="text-text-3" />

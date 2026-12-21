@@ -1,8 +1,9 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { Linking, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import { KNOWLEDGE_LABEL, useKnowledgeDocs, type KnowledgeCategory } from '@/entities/knowledge';
+import { openExternalUrl } from '@/shared/lib/open-external-url';
 import {
   AppBar,
   ErrorState,
@@ -52,7 +53,7 @@ export function GuideDetailPage() {
 
   const paragraphs = g.body.split(/\n{2,}/).filter((p) => p.trim());
   const openSource = () =>
-    Linking.openURL(g.sourceUrl).catch(() => showToast('원문을 열지 못했어요'));
+    openExternalUrl(g.sourceUrl).catch(() => showToast('원문을 열지 못했어요'));
 
   return (
     <Screen

@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import { useGuide, useGuideRoutine, useSetGuideItem, type GuideItem } from '@/entities/guide';
 import { CYCLE_DAYS, DEFAULT_CYCLE_DAYS, ROUTINE_CATEGORIES, cycleLabel } from '@/entities/routine';
 import { useShoppingActions } from '@/entities/shopping';
 import { cn } from '@/shared/lib/cn';
+import { openExternalUrl } from '@/shared/lib/open-external-url';
 import {
   AppBar,
   BottomCTA,
@@ -153,7 +154,7 @@ export function MyGuidePage() {
                   key={s.sourceUrl + i}
                   accessibilityRole="button"
                   onPress={() =>
-                    Linking.openURL(s.sourceUrl).catch(() => showToast('원문을 열지 못했어요'))
+                    openExternalUrl(s.sourceUrl).catch(() => showToast('원문을 열지 못했어요'))
                   }
                   className={cn(
                     'flex-row items-center gap-3 px-5 py-4 active:bg-inset',

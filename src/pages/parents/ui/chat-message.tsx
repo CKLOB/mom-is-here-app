@@ -4,6 +4,7 @@ import { Linking, Pressable, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { SourceTag, useStore } from '@/entities/demo';
+import { openExternalUrl } from '@/shared/lib/open-external-url';
 import { Avatar, Icon, MiniBtn, RichText, Text } from '@/shared/ui';
 
 import type { ChatView } from '../model/chat-view';
@@ -105,7 +106,7 @@ export function ChatMessage({
                     accessibilityRole="link"
                     accessibilityLabel={`출처 ${s.source.label} 열기`}
                     onPress={() =>
-                      Linking.openURL(url).catch(() => showToast('출처를 열지 못했어요'))
+                      openExternalUrl(url).catch(() => showToast('출처를 열지 못했어요'))
                     }
                     className="max-w-full active:opacity-60">
                     <SourceTag source={s.source} />
