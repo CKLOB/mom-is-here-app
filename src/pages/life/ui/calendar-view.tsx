@@ -7,7 +7,7 @@ import type { CalEvent } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
 import { ErrorState, Icon, ListCard, SectionTitle, Skeleton, Text } from '@/shared/ui';
 
-import { EventRow } from './event-row';
+import { EventRow, useConfirmDeleteEvent } from './event-row';
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -24,6 +24,7 @@ export function CalendarView() {
   const [ym, setYm] = useState({ year: now.getFullYear(), month: now.getMonth() + 1 });
   const [sel, setSel] = useState(now.getDate());
   const query = useMonth(ym.year, ym.month);
+  const confirmDelete = useConfirmDeleteEvent();
 
   const todayKey = dateKey(now.getFullYear(), now.getMonth() + 1, now.getDate());
   const firstDow = new Date(ym.year, ym.month - 1, 1).getDay();
@@ -37,7 +38,7 @@ export function CalendarView() {
   const selKey = dateKey(ym.year, ym.month, Math.min(sel, lastDay));
   const selDay = byDate.get(selKey);
   const dayEvents: CalEvent[] = (selDay?.events ?? [])
-    .map((e) => ({ id: String(e.id), time: hm(e.startAt), title: e.title }))
+    .map((e) => ({ id: String(e.id), time: hm(e.startAt), title: e.title, manual: !e.externalId }))
     .sort((a, b) => a.time.localeCompare(b.time));
   const dayChores = selDay?.chores ?? [];
 
@@ -144,7 +145,7 @@ export function CalendarView() {
       ) : (
         <ListCard>
           {dayEvents.map((e) => (
-            <EventRow key={e.id} e={e} />
+            <EventRow key={e.id} e={e} onDelete={e.manual ? () => confirmDelete(e) : undefined} />
           ))}
           {dayChores.map((c) => (
             <View key={c.routineId} className="flex-row gap-4 px-5 py-4">
