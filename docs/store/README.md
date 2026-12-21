@@ -27,6 +27,7 @@ App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상
 - ✅ 계정 삭제: 앱 마이 페이지 "회원 탈퇴" + 웹 안내 페이지
 - ✅ Sign in with Apple 지원 (소셜 로그인을 제공하므로 Apple 요구사항 충족)
 - ✅ 권한 문구: 마이크, 사진 보관함(`app.json`), 캘린더 읽기(`app.config.ts`의 `expo-calendar` 플러그인). iOS `NSCalendarsUsageDescription`과 Android `READ_CALENDAR`만 쓰고, 쓰기 권한(`WRITE_CALENDAR`)은 막아 두었다. 카메라·위치·연락처는 쓰지 않는다
+- ⚠️ 백그라운드 모드 `voip`·`audio`·`remote-notification`(`app.json`): 안부 전화 수신(PushKit VoIP + CallKit)에 쓴다. Apple은 VoIP 푸시를 받으면 반드시 CallKit 수신 화면을 띄우게 하고, 통화 기능이 없는 앱의 `voip` 모드를 반려할 수 있다. 심사 메모에 "AI 엄빠가 설정한 주기에 사용자에게 안부 전화를 거는 기능이며, 사용자가 켠 경우에만 동작한다"고 적고, 데모 영상을 준비한다
 - ✅ 수출 규정: `ITSAppUsesNonExemptEncryption: false`
 
 ## 3. 스토어 등록 정보 초안 (한국어)
