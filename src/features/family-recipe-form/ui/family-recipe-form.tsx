@@ -11,14 +11,12 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 type Props = {
   title: string;
   cta: string;
-  /** 마지막 입력칸 이름 (선택) */
   memoLabel: string;
   footnote: string;
   successToast: string;
   onSaved: () => void;
 };
 
-/** 가족 레시피 등록 폼 (KNW-03). 부모 화면과 자녀 노하우 탭이 함께 쓴다 */
 export function FamilyRecipeForm({
   title: barTitle,
   cta,
@@ -41,7 +39,6 @@ export function FamilyRecipeForm({
       {
         kind: 'RECIPE',
         title: title.trim(),
-        // 서버 필드는 제목·본문·재료·순서뿐이라 조리 시간과 한마디는 본문에 적는다
         body:
           [memo.trim(), minutes ? `조리 시간 ${minutes}분` : ''].filter(Boolean).join('\n') ||
           title.trim(),

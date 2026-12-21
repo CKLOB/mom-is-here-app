@@ -11,18 +11,14 @@ import {
 } from '@/entities/calendar';
 import { useStore } from '@/entities/demo';
 
-/** 오늘부터 이 기간의 기기 일정을 서버에 전달한다 */
 const WINDOW_DAYS = 30;
-/** 한 번에 보내는 변경 수 상한. 넘치면 다음 동기화 때 이어서 맞춘다 */
 const MAX_OPS = 80;
-/** 앱을 오갈 때마다 돌지 않게 하는 최소 간격 */
 const MIN_GAP_MS = 60_000;
 
 const TITLE_MAX = 100;
 
 type DeviceEvent = { externalId: string; title: string; startAt: string; endAt: string };
 
-/** 같은 기기 일정은 늘 같은 값이어야 서버가 중복 없이 갱신한다. 반복 일정은 회차마다 시작 시각이 달라 구분된다 */
 const toExternalId = (id: string, start: Date) => `${id}@${start.getTime()}`;
 
 async function readDeviceEvents(from: Date, to: Date): Promise<DeviceEvent[]> {
@@ -49,7 +45,6 @@ async function readDeviceEvents(from: Date, to: Date): Promise<DeviceEvent[]> {
   return [...seen.values()];
 }
 
-/** 이 기간에 걸친 달의 서버 일정 */
 async function readServerEvents(from: Date, to: Date): Promise<CalendarEvent[]> {
   const months = new Map<string, [number, number]>();
   for (let t = new Date(from.getFullYear(), from.getMonth(), 1); t <= to;) {
@@ -60,7 +55,6 @@ async function readServerEvents(from: Date, to: Date): Promise<CalendarEvent[]> 
   return all.flatMap((m) => m.days.flatMap((d) => d.events));
 }
 
-/** 기기 일정과 서버 일정을 맞춘다. 바뀐 것이 있으면 true */
 async function syncOnce(alive: () => boolean): Promise<boolean> {
   const from = new Date();
   from.setHours(0, 0, 0, 0);
@@ -71,7 +65,6 @@ async function syncOnce(alive: () => boolean): Promise<boolean> {
     readServerEvents(from, to),
   ]);
   const onDevice = new Map(device.map((e) => [e.externalId, e]));
-  // 서버에 있는 기기 일정만 대상으로 한다. 앱에서 직접 넣은 일정(externalId 없음)은 건드리지 않는다
   const synced = server.filter((e) => !!e.externalId);
   const onServer = new Map(synced.map((e) => [e.externalId as string, e]));
 
@@ -84,7 +77,6 @@ async function syncOnce(alive: () => boolean): Promise<boolean> {
       new Date(s.endAt).getTime() !== new Date(e.endAt).getTime()
     );
   });
-  // 기기에서 지워졌거나 시각이 바뀌어 더는 없는 일정
   const removals = synced.filter((e) => {
     const start = new Date(e.startAt).getTime();
     return (
@@ -109,11 +101,6 @@ async function syncOnce(alive: () => boolean): Promise<boolean> {
   return changed;
 }
 
-/**
- * 연동이 켜져 있으면 기기 캘린더의 일정 제목·시간을 서버에 맞춘다.
- * 연동을 켤 때, 앱을 열 때, 앱으로 돌아올 때 돈다.
- * 휴대폰 캘린더 권한이 없으면 연동을 끄고 직접 넣는 길로 돌려보낸다.
- */
 export function useCalendarSync() {
   const linked = useStore((s) => s.calendarLinked);
   const refresh = useRefreshCalendar();
@@ -143,7 +130,6 @@ export function useCalendarSync() {
         if (await syncOnce(() => alive)) refresh();
         lastRun.current = Date.now();
       } catch {
-        // 네트워크나 일시 오류는 조용히 넘기고 다음에 다시 맞춘다
       } finally {
         running.current = false;
       }

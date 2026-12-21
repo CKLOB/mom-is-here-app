@@ -11,10 +11,8 @@ import { FAILURE_MESSAGE, type CallFailure, type TaskCandidate } from './protoco
 
 export type CallPhase = 'idle' | 'connecting' | 'live' | 'ending' | 'summary' | 'failed';
 
-/** server CreateRoutineReqDto.name 최대 길이 */
 export const TASK_NAME_MAX = 50;
 
-/** end 뒤 요약이 이 시간 안에 안 오면 연결을 끊는다 */
 const SUMMARY_WAIT_MS = 15_000;
 
 export type CallState = {
@@ -23,7 +21,6 @@ export type CallState = {
   muted: boolean;
   summary: string;
   candidates: TaskCandidate[];
-  /** 사용자가 끊지 않았는데 요약이 왔다 = 최대 통화 시간 */
   endedByLimit: boolean;
   error: string | null;
   retryable: boolean;
@@ -78,7 +75,6 @@ export function useAiCall() {
     }));
   }, []);
 
-  /** 연결이 끊기면 요약이 없어도 종료 API는 부른다 (안 부르면 server가 최대 시간 뒤 닫는다) */
   const endNative = useCallback(() => {
     if (checkIn.current === null) return;
     checkInCallNative?.endCall(checkIn.current);
@@ -103,7 +99,6 @@ export function useAiCall() {
       muted.current = false;
       gotSummary.current = false;
       try {
-        // 권한 팝업이 티켓 60초를 잡아먹지 않도록, 마이크를 먼저 준비하고 티켓을 받는다
         const device = createDeviceAudio((frame) => session.current?.sendAudio(frame));
         audio.current = device;
         await device.start();
@@ -149,7 +144,6 @@ export function useAiCall() {
         await cleanup();
         endNative();
         if (e instanceof MicPermissionError) fail('mic');
-        // 안부 전화를 늦게 받으면 서버가 이미 부재중으로 바꿨다
         else if (
           e instanceof ApiError &&
           (e.status === 409 || e.status === 404) &&
@@ -186,7 +180,6 @@ export function useAiCall() {
     summaryTimer.current = setTimeout(() => session.current?.abort(), SUMMARY_WAIT_MS);
   }, []);
 
-  /** 사용자가 이름·분야·주기를 확인한 후보만 server에 등록한다 */
   const registerTask = useCallback(
     async (index: number, body: CreateRoutineBody) => {
       const id = callId.current;

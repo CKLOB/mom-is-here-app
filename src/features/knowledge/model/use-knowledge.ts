@@ -4,7 +4,6 @@ import { useFamilyRecipes, type FamilyRecipe } from '@/entities/family-recipe';
 import type { Recipe, Tip } from '@/entities/demo';
 import { useSavedTips, useTips, type TipItem } from '@/entities/tip';
 
-/** 팁 분류와 출처는 서버에 'source' 한 칸뿐이라 '분류 · 출처'로 묶어 저장한다 */
 export const packTipSource = (category: string, source: string) => `${category} · ${source}`;
 const unpackCategory = (source?: string | null) => source?.split(' · ')[0] || '생활';
 
@@ -21,7 +20,6 @@ function toTip(t: TipItem, saved: Set<number>): Tip {
   };
 }
 
-/** 공개 팁 목록과 저장 여부. onlySaved면 저장한 팁만 */
 export function useTipFeed(keyword: string, onlySaved: boolean) {
   const all = useTips(keyword);
   const saved = useSavedTips();
@@ -52,7 +50,6 @@ const recipeOf = (r: FamilyRecipe): Recipe => ({
   source: { type: 'family', label: '가족 레시피' },
 });
 
-/** 승인된 가족 레시피(화면용)와 승인 대기 중인 것(원본) */
 export function useFamilyRecipeList() {
   const q = useFamilyRecipes();
   const { recipes, pending } = useMemo(() => {

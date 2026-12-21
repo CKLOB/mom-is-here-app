@@ -7,7 +7,6 @@ import type { OAuthLoginBody } from '../api/auth';
 
 export type SocialProvider = 'kakao' | 'google' | 'apple';
 
-/** 사용자가 로그인 창을 닫았다. 오류로 안내하지 않는다 */
 export class LoginCancelled extends Error {
   constructor(readonly original?: unknown) {
     super('login cancelled');
@@ -53,7 +52,6 @@ async function apple(): Promise<Credential> {
 let googleConfigured = false;
 async function google(): Promise<Credential> {
   if (!googleConfigured) {
-    // webClientId를 주면 ID 토큰의 aud가 웹 클라이언트 ID가 된다. server가 세 클라이언트 ID를 모두 받는다
     GoogleSignin.configure({
       webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
       iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
@@ -74,7 +72,6 @@ async function google(): Promise<Credential> {
 async function kakao(): Promise<Credential> {
   try {
     const r = await kakaoLogin();
-    // 카카오 개발자 콘솔에서 OpenID Connect를 켜야 idToken이 온다
     if (!r.idToken)
       throw new Error('카카오 ID 토큰이 없어요. OpenID Connect 설정을 확인해 주세요.');
     return { idToken: r.idToken };
@@ -89,7 +86,6 @@ export async function getCredential(provider: SocialProvider): Promise<OAuthLogi
   return { provider: provider.toUpperCase() as OAuthLoginBody['provider'], ...body };
 }
 
-/** 공급자 SDK 쪽 로그인 상태도 끊는다. 실패해도 앱 로그아웃은 막지 않는다 */
 export async function signOutProvider(provider: SocialProvider | null) {
   try {
     if (provider === 'google') await GoogleSignin.signOut();

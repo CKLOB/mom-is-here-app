@@ -6,11 +6,9 @@ export type Rect = { x: number; y: number; width: number; height: number };
 
 type Tutorial = {
   step: number;
-  /** 하단 탭 버튼의 화면 좌표 (탭 버튼이 그릴 때 알려 준다) */
   rects: Partial<Record<TabId, Rect>>;
   register: (id: TabId, rect: Rect) => void;
   next: () => void;
-  /** 가리키던 탭을 눌렀으면 다음 단계로 */
   tapped: (id: TabId) => void;
   reset: () => void;
 };
