@@ -1,24 +1,28 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { BackHandler, Platform, Pressable, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { useUpdateAiStyle } from '@/entities/ai-style';
-import { styles, useStore, type StyleId } from '@/entities/demo';
-import { completeOnboarding } from '@/entities/member';
+import { regions, styles, useStore } from '@/entities/demo';
+import { completeOnboarding, useMyProfile, useUpdateDisplayName } from '@/entities/member';
+import { useOnboardingDraft } from '../model/draft';
 import { InviteSheet } from '@/features/invite';
 import { LoginCancelled, LoginUnavailable, signIn } from '@/features/auth';
 import { toAiStyleCode } from '@/features/settings-sync';
 import { usePermission } from '@/features/permission';
+import { requestPushPermission } from '@/features/push-token';
 import { motion } from '@/shared/config';
 import { cn } from '@/shared/lib/cn';
 import {
   Avatar,
   BottomCTA,
   Cta,
+  Field,
   Icon,
   Illust,
   Logo,
+  NumberStepper,
   Pill,
   PressableScale,
   Screen,
@@ -27,12 +31,16 @@ import {
   type SocialProvider,
   StepBar,
   StepCard,
-  StepSwap,
   Text,
   type IllustName,
 } from '@/shared/ui';
 
 const AREAS = ['집안일', '요리', '장보기', '일정', '세탁', '청소', '돈 관리', '건강'];
+// 한 줄에 4개씩, 같은 너비로 채운다
+const AREA_ROWS = [AREAS.slice(0, 4), AREAS.slice(4)];
+// 빨래 주기는 1일부터 30일까지 고른다
+const LAUNDRY_MIN = 1;
+const LAUNDRY_MAX = 30;
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
 
 const INTRO: [string, string][] = [
@@ -42,6 +50,11 @@ const INTRO: [string, string][] = [
 ];
 
 const STEP: { art: IllustName; title: string; sub: string }[] = [
+  {
+    art: 'house',
+    title: '어떻게 불러드릴까요?',
+    sub: '가족에게 보이는 이름이에요. 날씨를 볼 지역도 골라 주세요',
+  },
   { art: 'list', title: '어떤 도움이 필요해요?', sub: '고른 것부터 먼저 챙길게요' },
   { art: 'bubble', title: '어떤 말투가 편해요?', sub: '비난하거나 창피 주는 말은 쓰지 않아요' },
   {
@@ -81,7 +94,11 @@ export function OnboardingPage() {
         router.replace('/');
       }
     } catch (e) {
-      if (e instanceof LoginCancelled) return;
+      // 취소로 분류된 오류도 개발 중에는 원인을 볼 수 있게 남긴다
+      if (e instanceof LoginCancelled) {
+        if (__DEV__) console.warn(`[login:${p}] cancelled`, e.original ?? '');
+        return;
+      }
       console.warn(`[login:${p}]`, e);
       const reason = e instanceof Error ? e.message : String(e);
       showToast(
@@ -95,35 +112,48 @@ export function OnboardingPage() {
       setBusy(false);
     }
   };
-  const [step, setStep] = useState(() => Number(params.step) || 0);
+  const step = Number(params.step) || 0;
   const [invite, setInvite] = useState<string | null>(null);
-  const [areas, setAreas] = useState(['집안일', '요리', '일정']);
-  const [style, setStyle] = useState<StyleId>('gentle');
-  const [laundry, setLaundry] = useState(7);
-  const [trash, setTrash] = useState(['화', '금']);
+  // 단계마다 화면이 따로라서 고른 값은 store에 둔다
+  const {
+    name,
+    region,
+    areas,
+    style,
+    laundry,
+    trash,
+    setName,
+    setRegion,
+    setAreas,
+    setStyle,
+    setLaundry,
+    setTrash,
+  } = useOnboardingDraft();
+  const profile = useMyProfile().data;
+  const updateName = useUpdateDisplayName();
   const push = usePermission('push');
   const putStyle = useUpdateAiStyle();
   const go = async () => {
-    // 홈으로 가면 서버 값을 먼저 불러오므로, 고른 말투를 서버에 먼저 저장한다
+    // 홈으로 가면 서버 값을 먼저 불러오므로, 고른 이름과 말투를 서버에 먼저 저장한다
+    if (name.trim() && name.trim() !== profile?.displayName)
+      await updateName.mutateAsync(name.trim()).catch(() => {});
+    set({ region });
     await putStyle.mutateAsync(toAiStyleCode(style)).catch(() => {});
     // 끝냈다고 서버에 남겨야 다른 기기·재설치 뒤에도 온보딩을 다시 하지 않는다
     await completeOnboarding().catch(() => {});
     finish(style, areas);
+    useOnboardingDraft.getState().reset();
     router.replace('/');
   };
-  const done = () => push.request(go, go);
-  const back = () => setStep((s) => Math.max(0, s - 1));
-
-  // 안드로이드 뒤로 버튼은 화면을 닫지 않고 이전 단계로
-  const first = step === 0;
-  useEffect(() => {
-    if (first) return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      setStep((s) => Math.max(0, s - 1));
-      return true;
-    });
-    return () => sub.remove();
-  }, [first]);
+  // "계속하기"를 누르면 홈으로 넘어가기 전에 휴대폰 알림 권한 창을 바로 띄운다
+  const done = () =>
+    push.request(async () => {
+      await requestPushPermission();
+      await go();
+    }, go);
+  // 약관 → 설문 1~4단계가 화면으로 쌓이므로 뒤로 가기·스와이프는 이전 화면으로 간다
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/auth'));
+  const next = () => router.push({ pathname: '/onboarding', params: { step: String(step + 1) } });
 
   if (step === 0)
     return (
@@ -170,6 +200,8 @@ export function OnboardingPage() {
 
   return (
     <Screen
+      // 이름·지역 단계는 키보드가 올라오고, 루틴·초대는 내용이 길 수 있다. 나머지는 한 화면에 들어간다
+      scroll={step === 1 || step > 3}
       header={
         <View className="h-14 flex-row items-center gap-2 px-1">
           <Pressable
@@ -180,7 +212,7 @@ export function OnboardingPage() {
             <Icon name="chevronLeft" size={24} />
           </Pressable>
           <View className="mr-5 flex-1 flex-row gap-1">
-            {[1, 2, 3, 4].map((i) => (
+            {[1, 2, 3, 4, 5].map((i) => (
               <StepBar key={i} on={i <= step} />
             ))}
           </View>
@@ -188,8 +220,10 @@ export function OnboardingPage() {
       }
       footer={
         <BottomCTA>
-          {step < 4 ? (
-            <Cta disabled={step === 1 && !areas.length} onPress={() => setStep(step + 1)}>
+          {step < 5 ? (
+            <Cta
+              disabled={(step === 1 && !name.trim()) || (step === 2 && !areas.length)}
+              onPress={next}>
               다음
             </Cta>
           ) : (
@@ -202,24 +236,52 @@ export function OnboardingPage() {
           )}
         </BottomCTA>
       }>
-      <StepSwap step={step}>
+      <>
         <StepCard art={cur.art} title={cur.title} sub={cur.sub}>
           {step === 1 && (
-            <View className="flex-row flex-wrap gap-2">
-              {AREAS.map((a) => (
-                <Pill
-                  key={a}
-                  size="md"
-                  on={areas.includes(a)}
-                  onPress={() => setAreas(toggle(areas, a))}>
-                  {a}
-                </Pill>
-              ))}
+            <View>
+              <Field
+                label="이름"
+                value={name}
+                onChangeText={setName}
+                maxLength={50}
+                placeholder="이름"
+                returnKeyType="done"
+              />
+              <Text variant="meta" tone="text3" className="mb-2 mt-5">
+                날씨 볼 지역
+              </Text>
+              <View className="flex-row flex-wrap gap-2">
+                {regions.map((d) => (
+                  <Pill key={d} size="md" on={region === d} onPress={() => setRegion(d)}>
+                    {d}
+                  </Pill>
+                ))}
+              </View>
             </View>
           )}
 
           {step === 2 && (
             <View className="gap-2">
+              {AREA_ROWS.map((row) => (
+                <View key={row[0]} className="flex-row gap-2">
+                  {row.map((a) => (
+                    <Pill
+                      key={a}
+                      size="md"
+                      fill
+                      on={areas.includes(a)}
+                      onPress={() => setAreas(toggle(areas, a))}>
+                      {a}
+                    </Pill>
+                  ))}
+                </View>
+              ))}
+            </View>
+          )}
+
+          {step === 3 && (
+            <View className="gap-2.5">
               {styles.map((st) => {
                 const on = style === st.id;
                 return (
@@ -229,30 +291,31 @@ export function OnboardingPage() {
                     scaleTo={0.98}
                     accessibilityState={{ selected: on }}
                     onPress={() => setStyle(st.id)}
-                    className={cn(
-                      // ds-ok: 선택 상태 외곽선 (웹 inset 1.5px), 안 고른 칸도 같은 두께로 자리를 잡아 둔다
-                      'w-full rounded-inset border-[1.5px] bg-inset px-4 py-3.5',
-                      on ? 'border-text-1' : 'border-transparent',
-                    )}>
-                    <View className="flex-row items-center justify-between">
-                      <Text weight="medium">{st.name}</Text>
-                      <Text variant="meta" tone="text3">
-                        {st.desc}
-                      </Text>
+                    className={cn('w-full rounded-inset px-4 py-3.5', on ? 'bg-fill' : 'bg-inset')}>
+                    <View className="flex-row items-center gap-3">
+                      <View className="flex-1">
+                        <Text weight="semibold">{st.name}</Text>
+                        <Text variant="sub" tone="text3" className="mt-0.5">
+                          {st.desc}
+                        </Text>
+                      </View>
+                      <View
+                        className={cn(
+                          'size-6 items-center justify-center rounded-chip',
+                          // ds-ok: 라디오 원 외곽선 (Check와 같은 모양)
+                          on ? 'bg-accent' : 'border-2 border-control',
+                        )}>
+                        {on && <Icon name="checkThick" size={16} className="text-on-accent" />}
+                      </View>
                     </View>
                     {on && (
-                      <Animated.View
-                        entering={FadeInDown.duration(motion.rise)}
-                        style={{
-                          marginTop: 12,
-                          flexDirection: 'row',
-                          alignItems: 'flex-start',
-                          gap: 8,
-                        }}>
-                        <Avatar name="엄빠" ai size={24} />
-                        <Text variant="sub" tone="text2" className="flex-1">
-                          {st.sample}
-                        </Text>
+                      <Animated.View entering={FadeInDown.duration(motion.rise)}>
+                        <View className="mt-3 flex-row items-start gap-2 rounded-card bg-card px-3 py-2.5">
+                          <Avatar name="엄빠" ai size={24} />
+                          <Text variant="sub" tone="text2" className="flex-1">
+                            {st.sample}
+                          </Text>
+                        </View>
                       </Animated.View>
                     )}
                   </PressableScale>
@@ -261,18 +324,23 @@ export function OnboardingPage() {
             </View>
           )}
 
-          {step === 3 && (
+          {step === 4 && (
             <View className="gap-5">
               <View>
                 <Text variant="meta" tone="text3">
                   빨래는 며칠에 한 번?
                 </Text>
-                <View className="mt-2 flex-row gap-1.5">
-                  {[3, 5, 7, 10, 14].map((d) => (
-                    <Cell key={d} on={laundry === d} onPress={() => setLaundry(d)}>
-                      {`${d}일`}
-                    </Cell>
-                  ))}
+                <View className="mt-2">
+                  <NumberStepper
+                    value={laundry}
+                    onChange={setLaundry}
+                    min={LAUNDRY_MIN}
+                    max={LAUNDRY_MAX}
+                    unit="일"
+                    caption="에 한 번"
+                    decLabel="하루 줄이기"
+                    incLabel="하루 늘리기"
+                  />
                 </View>
               </View>
               <View>
@@ -290,29 +358,27 @@ export function OnboardingPage() {
             </View>
           )}
 
-          {step === 4 && (
+          {step === 5 && (
             <View className="gap-2">
               {['부모님', '형제자매', '친구'].map((t) => (
-                <View
+                <Pressable
                   key={t}
-                  className="flex-row items-center justify-between rounded-inset bg-inset px-4 py-3">
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t} 초대`}
+                  onPress={() => setInvite(t)}
+                  className="flex-row items-center justify-between rounded-inset bg-inset px-4 py-3 active:opacity-70">
                   <Text weight="medium">{t}</Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`${t} 초대`}
-                    onPress={() => setInvite(t)}
-                    hitSlop={8}
-                    className="h-9 items-center justify-center rounded-chip bg-accent-soft px-4 active:opacity-70">
+                  <View className="h-9 items-center justify-center rounded-chip bg-accent-soft px-4">
                     <Text variant="sub" weight="medium" tone="accentInk">
                       초대
                     </Text>
-                  </Pressable>
-                </View>
+                  </View>
+                </Pressable>
               ))}
             </View>
           )}
         </StepCard>
-      </StepSwap>
+      </>
 
       <InviteSheet who={invite} onClose={() => setInvite(null)} />
       {push.sheet}

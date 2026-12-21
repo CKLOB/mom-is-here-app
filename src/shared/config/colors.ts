@@ -68,7 +68,7 @@ const light = {
 
   /**
    * 소셜 로그인 버튼 전용 브랜드 색. 공급자 가이드가 정한 색이라 다른 곳에 쓰지 않는다 (SocialButton만).
-   * 카카오: 노랑 바탕 + 85% 검정 글자, Apple: 검정 바탕(다크는 흰 바탕), Google: 흰 바탕(다크는 카드색 바탕). 외곽선 없이 페이지 면과의 톤 차이로 구분
+   * 카카오: 노랑 바탕 + 85% 검정 글자, Apple: 검정 바탕, Google: 흰 바탕 (둘 다 다크에서도 같다). 외곽선 없이 페이지 면과의 톤 차이로 구분
    */
   kakao: '#fee500',
   onKakao: '#262200',
@@ -105,10 +105,10 @@ const dark: ThemeColors = {
   scrim: 'rgba(0, 0, 0, 0.55)',
   kakao: '#fee500',
   onKakao: '#262200',
-  apple: palette.white,
-  onApple: palette.black,
-  google: '#1b1f25',
-  onGoogle: '#e3e3e3',
+  apple: palette.black,
+  onApple: palette.white,
+  google: palette.white,
+  onGoogle: '#1f1f1f',
 };
 
 export const Colors = { light, dark } as const;

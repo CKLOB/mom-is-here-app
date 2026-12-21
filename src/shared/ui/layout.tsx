@@ -1,4 +1,4 @@
-import { useSegments } from 'expo-router';
+import { router, useSegments } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
@@ -100,7 +100,15 @@ type BrandHeaderProps = {
 export function BrandHeader({ unread = 0, onPressBell, right }: BrandHeaderProps) {
   return (
     <View className="h-14 flex-row items-center justify-between px-5">
-      <Logo />
+      {/* 로고를 누르면 홈(생활 탭)으로 */}
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel="홈으로"
+        onPress={() => router.navigate('/')}
+        hitSlop={8}
+        className="active:opacity-70">
+        <Logo />
+      </Pressable>
       <View className="-mr-2 flex-row items-center gap-1">
         {right}
         <Pressable

@@ -66,7 +66,7 @@
 | 메인 탭 골격                        | `BrandHeader` → `TopTabs` → `Chips` → `Banner` → `Hero` → `TileGrid` + `Tile`       |
 | 상세 화면 골격                      | `AppBar` → `StepCard` 또는 `Hero` → `SectionTitle` + `ListCard`/`Row` → `BottomCTA` |
 | 단계형 흐름 (가입·인터뷰·촬영·완료) | `StepCard` (일러스트 96 → Title → 설명 → 카드 안 조작)                              |
-| 입력                                | `Field`, `TextArea` (inset 면, 포커스 = 진한 1.5 외곽선)                            |
+| 입력                                | `Field`, `TextArea` (inset 면, 포커스 외곽선 없음, 오류일 때만 빨간 외곽선)         |
 | 선택 칩                             | `Pill`, `Chips` (선택 = 진한 채움, 나머지 = 1px 외곽선)                             |
 | 주 행동 / 보조 버튼                 | `Cta` (전체 폭) · `Cta tone="fill"` · `MiniBtn` (카드 안)                           |
 | 체크·스위치·진행률                  | `Check`, `Toggle`, `Progress`                                                       |

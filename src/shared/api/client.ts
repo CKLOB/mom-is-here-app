@@ -85,6 +85,8 @@ export function createApiClient({ baseUrl, onSessionExpired, fetchImpl = fetch }
       const body = (await res.json()) as { message?: string };
       if (body.message) message = body.message;
     } catch {}
+    // 개발 중에는 실패한 요청의 주소와 상태를 Metro에서 볼 수 있게 한다 (화면에는 일반 문구만 나오는 곳이 많다)
+    if (__DEV__) console.warn(`[api] ${res.status} ${res.url} ${message}`);
     return new ApiError(res.status, message);
   }
 

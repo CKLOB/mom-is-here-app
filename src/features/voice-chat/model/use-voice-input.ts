@@ -12,6 +12,10 @@ const MAX_SECONDS = 240;
 /** 이보다 짧으면 말하지 않은 것으로 보고 서버에 보내지 않는다 */
 const MIN_SECONDS = 0.4;
 
+/** 안내 시트에서 "계속하기"를 누른 자리에서 휴대폰 마이크 권한 창을 띄운다. 허용했으면 true */
+export const requestMicPermission = async () =>
+  (await AudioManager.requestRecordingPermissions()) === 'Granted';
+
 export class VoiceMicDenied extends Error {
   constructor() {
     super('마이크 권한이 필요해요.');

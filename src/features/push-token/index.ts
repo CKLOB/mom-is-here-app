@@ -1,1 +1,1 @@
-export { usePushRegistration } from './model/use-push-registration';
+export { requestPushPermission, usePushRegistration } from './model/use-push-registration';

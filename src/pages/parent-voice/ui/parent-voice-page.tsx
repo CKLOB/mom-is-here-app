@@ -8,7 +8,12 @@ import { useRegisterVoice } from '@/entities/voice-clone';
 import { LoginCancelled, reauthenticate } from '@/features/auth';
 import { useMyParentName } from '@/features/parent-clone';
 import { usePermission } from '@/features/permission';
-import { MicDenied, SAMPLE_TYPE, useSampleRecorder } from '@/features/voice-sample';
+import {
+  MicDenied,
+  requestMicPermission,
+  SAMPLE_TYPE,
+  useSampleRecorder,
+} from '@/features/voice-sample';
 import { cn } from '@/shared/lib/cn';
 import { withGa } from '@/shared/lib/josa';
 import {
@@ -99,7 +104,13 @@ export function ParentVoicePage() {
     consent.mutate(
       { type: 'VOICE_CLONE', agreed: true },
       {
-        onSuccess: () => mic.request(() => setStep('record'), goHome),
+        onSuccess: () =>
+          // "계속하기"를 누르면 휴대폰 마이크 권한 창을 바로 띄우고, 허용했을 때만 녹음 단계로 간다
+          mic.request(async () => {
+            if (await requestMicPermission()) return setStep('record');
+            useStore.getState().setPerm('mic', 'denied');
+            showToast('마이크를 허용하지 않아 목소리를 녹음할 수 없어요');
+          }, goHome),
         onError: () => showToast('동의를 저장하지 못했어요. 다시 시도해 주세요'),
       },
     );

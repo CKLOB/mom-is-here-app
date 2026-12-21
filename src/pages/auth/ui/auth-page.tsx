@@ -2,26 +2,15 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { terms, useStore } from '@/entities/demo';
+import { terms } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
 import { openWebDoc } from '@/shared/lib/open-web-doc';
-import {
-  BottomCTA,
-  Check,
-  Cta,
-  Icon,
-  Screen,
-  Sheet,
-  SOCIAL_LABEL,
-  StepCard,
-  Text,
-} from '@/shared/ui';
+import { BottomCTA, Check, Cta, Icon, Screen, Sheet, StepCard, Text } from '@/shared/ui';
 
 /* 가입: 소셜 로그인(온보딩 첫 화면) → 처음이면 약관 동의 → 온보딩 설문. 이미 가입한 계정은 바로 홈으로 */
 const back = () => (router.canGoBack() ? router.back() : router.replace('/onboarding'));
 
 export function AuthPage() {
-  const provider = useStore((s) => s.loginProvider);
   const header = (
     <View className="h-14 flex-row items-center px-1">
       <Pressable
@@ -36,12 +25,8 @@ export function AuthPage() {
   return (
     <TermsStep
       header={header}
-      sub={
-        provider
-          ? `${SOCIAL_LABEL[provider]} 계정으로 가입해요. 필수 항목에 동의하면 바로 시작할 수 있어요`
-          : '필수 항목에 동의하면 바로 시작할 수 있어요'
-      }
-      onNext={() => router.replace('/onboarding?step=1')}
+      sub="필수 항목에 동의하면 바로 시작할 수 있어요"
+      onNext={() => router.push('/onboarding?step=1')}
     />
   );
 }

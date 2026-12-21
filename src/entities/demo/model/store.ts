@@ -36,6 +36,10 @@ export type Store = {
   fontScale: FontScale;
   feedback: Record<string, 'up' | 'down'>;
   region: string;
+  /** 가입을 막 마쳐 홈에서 튜토리얼을 보여줄 차례 */
+  tutorialPending: boolean;
+  /** 엄마 안부 전화 설정. 서버 API가 생기기 전까지 기기에 저장한다 (서버 이슈 #149) */
+  checkIn: CheckInSetting;
   /** 내가 받은 맞춤 가이드 ID. 서버에 목록이 없어 기기에 기록한다(최신순) */
   myGuideIds: number[];
   perms: Record<PermKey, Perm>;
@@ -54,6 +58,10 @@ export type Store = {
   addMyGuide: (id: number) => void;
   setPerm: (k: PermKey, v: Perm) => void;
 };
+
+export type CheckInCycle = 'daily' | 'every2' | 'weekly';
+export type CheckInSlot = 'morning' | 'afternoon' | 'evening';
+export type CheckInSetting = { enabled: boolean; cycle: CheckInCycle; slot: CheckInSlot };
 
 const seed = () => ({
   onboarded: false,
@@ -77,7 +85,9 @@ const seed = () => ({
   theme: 'system' as Theme,
   fontScale: 'md' as FontScale,
   feedback: {} as Record<string, 'up' | 'down'>,
-  region: '서울 마포구',
+  region: '서울',
+  tutorialPending: false,
+  checkIn: { enabled: false, cycle: 'every2', slot: 'evening' } as CheckInSetting,
   myGuideIds: [] as number[],
   perms: { mic: 'ask', calendar: 'granted', push: 'ask' } as Record<PermKey, Perm>,
 });
@@ -117,7 +127,8 @@ export const useStore = create<Store>()(
   persist(
     (set, get) => ({
       ...seed(),
-      finishOnboarding: (style, helpAreas) => set({ onboarded: true, style, helpAreas }),
+      finishOnboarding: (style, helpAreas) =>
+        set({ onboarded: true, style, helpAreas, tutorialPending: true }),
       setStyle: (style) => set({ style }),
       set: (p) => set(p),
       toggleConsent: (k) => set((s) => ({ consents: { ...s.consents, [k]: !s.consents[k] } })),

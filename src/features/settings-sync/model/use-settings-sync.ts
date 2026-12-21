@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useAiStyle, useUpdateAiStyle, type AiStyleCode } from '@/entities/ai-style';
 import { useCalendarSetting, useUpdateCalendarSetting } from '@/entities/calendar-setting';
 import { useConsents, useUpdateConsent, type ConsentType } from '@/entities/consent';
-import { useStore, type StyleId } from '@/entities/demo';
+import { toRegion, useStore, type StyleId } from '@/entities/demo';
 
 const STYLE_TO_CODE: Record<StyleId, AiStyleCode> = {
   gentle: 'GENTLE',
@@ -84,7 +84,9 @@ export function useSettingsSync() {
   );
 
   useTwoWay(
-    calendar ? { enabled: calendar.enabled, region: calendar.regionCode ?? region } : undefined,
+    calendar
+      ? { enabled: calendar.enabled, region: toRegion(calendar.regionCode ?? region) }
+      : undefined,
     { enabled: calendarLinked, region },
     (v) => set({ calendarLinked: v.enabled, region: v.region }),
     (v) => putCalendar.mutate({ enabled: v.enabled, regionCode: v.region }, { onError: failed }),

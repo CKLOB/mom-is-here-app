@@ -4,7 +4,7 @@ import { Linking, Pressable, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { SourceTag, useStore } from '@/entities/demo';
-import { Avatar, Icon, MiniBtn, Text } from '@/shared/ui';
+import { Avatar, Icon, MiniBtn, RichText, Text } from '@/shared/ui';
 
 import type { ChatView } from '../model/chat-view';
 
@@ -91,7 +91,7 @@ export function ChatMessage({
       <Avatar name="엄빠" ai size={32} />
       <View className="min-w-0 max-w-[82%] shrink">
         <View className="rounded-card rounded-tl-tag bg-card px-4 py-3.5">
-          <Text>{m.text}</Text>
+          <RichText>{m.text}</RichText>
           {m.sources.length > 0 && (
             <View className="mt-3 flex-row flex-wrap gap-1.5">
               {m.sources.map((s) => {

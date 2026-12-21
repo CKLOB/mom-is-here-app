@@ -22,9 +22,16 @@ import {
 import { quickAsks, useStore } from '@/entities/demo';
 import { MainHeader } from '@/features/main-header';
 import { usePermission } from '@/features/permission';
-import { useSpeechPlayer, useVoiceInput, VOICE_TYPE, VoiceMicDenied } from '@/features/voice-chat';
+import {
+  requestMicPermission,
+  useSpeechPlayer,
+  useVoiceInput,
+  VOICE_TYPE,
+  VoiceMicDenied,
+} from '@/features/voice-chat';
 import { ApiError } from '@/shared/api';
 import { cn } from '@/shared/lib/cn';
+import { stripMarkdown } from '@/shared/lib/markdown';
 import { useTheme } from '@/shared/lib/theme';
 import {
   Avatar,
@@ -59,6 +66,7 @@ export function ParentsPage() {
   const consents = useStore((s) => s.consents);
   const toggleConsent = useStore((s) => s.toggleConsent);
   const showToast = useStore((s) => s.showToast);
+  const setMicPerm = (v: 'denied') => useStore.getState().setPerm('mic', v);
   const setFeedback = useStore((s) => s.setFeedback);
   const clones = useClones();
   // 승인까지 끝나 켜진 클론. 없으면 기본 엄빠 AI로 답한다
@@ -68,7 +76,13 @@ export function ParentsPage() {
   const [report, setReport] = useState<string | null>(null);
   const [perm, setPerm] = useState(false);
   const mic = usePermission('mic');
-  const openVoice = () => mic.request(() => setVoice(true));
+  // "계속하기"를 누르면 휴대폰 마이크 권한 창을 바로 띄우고, 허용했을 때만 음성 질문을 연다
+  const openVoice = () =>
+    mic.request(async () => {
+      if (await requestMicPermission()) return setVoice(true);
+      setMicPerm('denied');
+      showToast('마이크를 허용하지 않아 음성 질문을 쓸 수 없어요');
+    });
   const [persona, setPersona] = useState<Persona>('basic');
   const ai = useAiChat({ cloneId: persona === 'mom' ? activeClone?.id : undefined });
   const chat = toChatViews(ai.messages, ai.pending);
@@ -110,7 +124,7 @@ export function ParentsPage() {
     // 부모 클론과 대화 중이면 그 부모가 등록한 목소리를 먼저 쓴다. 없으면 서버가 기본 음성으로 바꾼다
     const ownerId = persona === 'mom' ? activeClone?.parentMemberId : undefined;
     speakAnswer.mutate(
-      { text: answer.content, messageId: answer.id, ownerId },
+      { text: stripMarkdown(answer.content), messageId: answer.id, ownerId },
       {
         onSuccess: (r) => {
           setSpeakingLabel(
@@ -198,7 +212,7 @@ export function ParentsPage() {
         <ScrollView
           ref={scroll}
           className="flex-1"
-          contentContainerClassName="gap-5 px-4 py-5"
+          contentContainerClassName="gap-5 px-4 pb-5 pt-4"
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"

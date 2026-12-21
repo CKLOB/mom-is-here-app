@@ -46,6 +46,9 @@ const warn = (e: unknown) => {
   if (__DEV__) console.warn('[push-token]', e);
 };
 
+/** 안내 시트에서 "계속하기"를 누른 바로 그 자리에서 휴대폰 알림 권한 창을 띄우고 토큰을 등록한다. 끝나면(허용·거절 모두) 돌아온다 */
+export const requestPushPermission = () => register().catch(warn);
+
 /** 앱 안에서 알림을 켠 상태(perms.push)일 때 토큰을 등록한다 */
 export function usePushRegistration() {
   const granted = useStore((s) => s.perms.push === 'granted');

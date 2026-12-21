@@ -9,7 +9,7 @@ export type SocialProvider = 'kakao' | 'google' | 'apple';
 
 /** 사용자가 로그인 창을 닫았다. 오류로 안내하지 않는다 */
 export class LoginCancelled extends Error {
-  constructor() {
+  constructor(readonly original?: unknown) {
     super('login cancelled');
   }
 }
@@ -79,7 +79,7 @@ async function kakao(): Promise<Credential> {
       throw new Error('카카오 ID 토큰이 없어요. OpenID Connect 설정을 확인해 주세요.');
     return { idToken: r.idToken };
   } catch (e) {
-    throw isCancel(e) ? new LoginCancelled() : e;
+    throw isCancel(e) ? new LoginCancelled(e) : e;
   }
 }
 

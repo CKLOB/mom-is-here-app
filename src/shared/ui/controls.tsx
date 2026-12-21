@@ -106,19 +106,24 @@ type PillProps = {
   onPress: () => void;
   children: string;
   size?: 'sm' | 'md';
+  /** 줄 안에서 같은 너비로 나눠 채운다 (같은 줄의 Pill에 모두 준다) */
+  fill?: boolean;
 };
 
 /** 알약 선택 칩 하나: 선택 = 진한 채움, 나머지 = 1px 외곽선 */
-export function Pill({ on, onPress, children, size = 'sm' }: PillProps) {
+export function Pill({ on, onPress, children, size = 'sm', fill }: PillProps) {
   return (
     <PressableScale
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       onPress={onPress}
       scaleTo={0.93}
+      wrapStyle={fill ? { flex: 1 } : undefined}
       className={cn(
         'shrink-0 items-center justify-center rounded-chip',
-        size === 'md' ? 'h-10 px-4' : 'h-8 px-3.5',
+        fill && 'w-full px-1',
+        !fill && (size === 'md' ? 'h-10 px-4' : 'h-8 px-3.5'),
+        fill && (size === 'md' ? 'h-10' : 'h-8'),
         on ? 'bg-chip-on' : 'border border-hairline',
       )}>
       <Text

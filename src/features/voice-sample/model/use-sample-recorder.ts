@@ -8,6 +8,10 @@ import { floatToPcm16, pcm16ToWav } from '@/shared/lib/wav';
 const SAMPLE_RATE = 16000;
 export const SAMPLE_TYPE = 'audio/wav';
 
+/** 안내 시트에서 "계속하기"를 누른 자리에서 휴대폰 마이크 권한 창을 띄운다. 허용했으면 true */
+export const requestMicPermission = async () =>
+  (await AudioManager.requestRecordingPermissions()) === 'Granted';
+
 export class MicDenied extends Error {
   constructor() {
     super('마이크 권한이 필요해요.');
