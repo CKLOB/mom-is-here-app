@@ -21,9 +21,9 @@ App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상
 - ✅ **지원 이메일**: teamcklob@gmail.com (웹 지원·방침 페이지에 반영)
 - ⬜ **약관·개인정보처리방침 법무 검토** 후 시행일 확정
 - ⬜ **심사용 로그인 계정**: 로그인이 카카오·구글·애플뿐이라 심사관이 쓸 계정이 필요하다. 테스트 계정(비밀번호 포함)을 만들어 두고, 심사 메모에 적는다 (Google 계정은 2단계 인증을 꺼 둔다)
-- ⬜ **앱 아이콘 1024×1024** (투명·모서리 둥글림 없음). 현재 `assets/images/icon.png` 확인
+- ❌ **앱 아이콘·스플래시가 Expo 기본 템플릿 그대로다** (2026-12-22 확인). `icon.png`, `android-icon-foreground.png`, `splash-icon.png`이 모두 Expo 로고다. 그대로 제출하면 Apple 2.3.8(자리표시 아이콘)과 Google 메타데이터 정책으로 반려된다. 앱 안 마스코트(`assets/images/brand/mom-mascot.png`)는 256px라 아이콘으로 키우면 흐리다. 디자이너에게 **1024×1024 원본**(투명 배경 마스코트 1장과 배경색)을 받아 아이콘·적응형 아이콘·스플래시를 한 번에 바꾼다
 - ⬜ **스크린샷**: iOS 6.9"(1320×2868)와 6.5" 또는 5.5"(Apple 요구 크기), Android 휴대폰 최소 2장(권장 4~8장). 실기기 검증 때 함께 찍는다
-- ⬜ **로그인 버튼 로고**: `src/shared/ui/icon/brand-mark.tsx`의 `TODO(출시 전)`. 현재 표준 글리프를 쓰고 있어 공식 리소스와 대조 필요
+- ✅ **로그인 버튼 로고**: `src/shared/ui/icon/brand-mark.tsx`. Google은 공식 4색 G, 카카오는 말풍선 심볼, Apple은 사과 로고로 각 브랜드 가이드 모양과 같다 (2026-12-22 대조)
 - ✅ 계정 삭제: 앱 마이 페이지 "회원 탈퇴" + 웹 안내 페이지
 - ✅ Sign in with Apple 지원 (소셜 로그인을 제공하므로 Apple 요구사항 충족)
 - ✅ 권한 문구: 마이크, 사진 보관함(`app.json`), 캘린더 읽기(`app.config.ts`의 `expo-calendar` 플러그인). iOS `NSCalendarsUsageDescription`과 Android `READ_CALENDAR`만 쓰고, 쓰기 권한(`WRITE_CALENDAR`)은 막아 두었다. 카메라·위치·연락처는 쓰지 않는다
@@ -79,13 +79,62 @@ App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상
 - 사용자 생성 콘텐츠: 노하우 글은 운영자 검토 후 게시되고 신고 기능이 있다. AI 답변도 신고할 수 있다
 - ❓ **차단 기능이 없다.** Apple 1.2는 신고·필터·차단·연락처를 요구한다. 노하우가 운영자 검토 후 공개되는 구조라 대체로 통과하지만, 심사에서 지적되면 작성자 숨기기를 추가한다
 
+### 5-1. App Store 심사 메모 초안 (App Review Information → Notes)
+
+심사관이 읽으므로 영어로 쓴다. `<…>`는 제출 직전에 채운다.
+
+```text
+Sign-in
+- The app supports Sign in with Apple, Google and Kakao only (no email/password).
+- Demo account (Google): <cklobtest@gmail.com> / <password>. 2-step verification is off.
+- After sign-in, accept the terms and finish the short onboarding.
+
+Core features that work with one account
+- Today: chores, routines and schedule. Shopping: list and recipe suggestions.
+- "Mom AI": ask a question by text or voice (microphone permission).
+
+Background mode "voip" (PushKit + CallKit)
+- Feature: "Check-in call". When the user turns it on (My tab > 엄마 안부 전화, OFF by default),
+  the AI "mom" calls the user at most once a day, inside the time window the user chooses.
+- Every VoIP push immediately reports an incoming call to CallKit. Answering opens a live
+  voice conversation with the AI; declining or not answering within 60 seconds ends it.
+- The call is a real two-way audio call, so the "audio" background mode is used during the call.
+- Demo video: <link>. To try it, turn the feature on and set the time window to the current hour.
+
+Family features (need two accounts)
+- A parent account can be invited by link to share recipes and tips and to record an
+  interview. Second demo account (already connected): <id> / <password>.
+- A parent's voice is cloned only after the parent consents, confirms they are 19 or older,
+  and signs in again. Synthetic voice answers are labeled in the app.
+
+User-generated content
+- Public tips are reviewed by an operator before they are published.
+- Tips and AI answers have a Report button. Reported content is removed and repeat
+  offenders are restricted (Terms, section 6).
+
+Account deletion: My tab > 설정 (Settings) > 회원 탈퇴 (Delete account) (also https://mom-is-here-web.vercel.app/delete-account).
+Data sent to third-party AI: question text to AI Hub, voice to ElevenLabs. Users agree to this
+on the sign-up consent screen, and it is listed in the privacy policy.
+```
+
+### 5-2. 안부 전화 데모 영상 (30~60초, 실기기 화면 녹화)
+
+1. 마이 → 엄마 안부 전화: 켜기, 주기 "매일", 시간대를 지금 시각이 들어가게 설정
+2. 앱을 완전히 종료하고 잠금 화면으로 간다
+3. CallKit 수신 화면이 뜨면 받기 → AI 엄마와 두세 마디 대화 → 끊기
+4. 다시 걸려 오게 한 뒤 거절 (부재중 처리 확인)
+5. 안부 전화 끄기를 보여 주며 끝낸다
+
+Play Console 앱 액세스에도 같은 데모 계정과 "로그인 → 약관 동의 → 온보딩" 순서를 적는다.
+
 ## 6. 코드 쪽 남은 점검
 
 - ⬜ `preview`·`production` EAS 환경변수: `EXPO_PUBLIC_API_URL`, `KAKAO_NATIVE_APP_KEY`, `GOOGLE_IOS_URL_SCHEME`, 구글·카카오 클라이언트 ID, `GOOGLE_SERVICES_JSON`(운영 Firebase 프로젝트의 파일)
 - ⬜ 운영 API 주소 확정 (지금은 개발 서버 주소)
 - ⬜ 운영용 Firebase 프로젝트 + APNs 키 + `GoogleService-Info.plist`
-- ⬜ Android: Play 앱 서명 SHA-1·SHA-256을 구글·카카오 콘솔과 서버 `APP_LINK_ANDROID_SHA256_FINGERPRINTS`에 등록 (유니버설 링크 `autoVerify`)
-- ⬜ iOS: 서버 `APP_LINK_IOS_TEAM_ID`, `APP_LINK_IOS_BUNDLE_ID`; Apple 로그인 서버 검증용 Team ID·Key ID·`.p8`
+- ⬜ Android: Play 앱 서명 SHA-1·SHA-256을 구글·카카오 콘솔과 서버 `APP_LINK_ANDROID_SHA256_FINGERPRINTS`에 등록 (유니버설 링크 `autoVerify`). 개발 키스토어 SHA-256은 2026-12-22 개발 서버에 넣어 `assetlinks.json` 200을 확인했다. Play 지문은 쉼표로 이어 붙인다
+- ✅ iOS: AASA 200(서버·웹). Apple 로그인 탈퇴 철회용 `APPLE_TEAM_ID`·`APPLE_KEY_ID`·`APPLE_PRIVATE_KEY`·`APPLE_REFRESH_TOKEN_KEY`를 2026-12-22 개발 서버에 넣었다. 운영 서버를 따로 띄우면 `APPLE_REFRESH_TOKEN_KEY`는 새로 만든다
+- ⬜ APNs: 개발 서버는 VoIP 발송기 초기화를 확인했다(`production=false`). TestFlight·App Store 빌드와 EAS `preview`(ad hoc) 빌드는 운영 APNs로 서명되므로 그 빌드를 받는 서버는 `APNS_PRODUCTION=true`여야 한다
 - ⬜ Google OAuth 동의 화면 "테스트" → 게시 (개인정보처리방침 URL 필요)
 - ⬜ 로컬 `.jks` 삭제, 프로필별 키스토어 지문 확인
 - ⬜ 서버 `APP_LINK_*_STORE_URL`: 스토어 등록 후 URL 입력, 웹 홈의 "출시 준비 중" 버튼 교체
@@ -100,23 +149,23 @@ App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상
 
 빌드와 제출은 EAS 쿼터와 계정에 영향을 주므로 실행 전에 사용자에게 확인한다.
 
-## 8. 위험 정리 (2026-12-21)
+## 8. 위험 정리 (2026-12-22)
 
 심각도 순. "막힘"은 이것이 풀려야 다음 단계로 갈 수 있다는 뜻이다.
 
 | #   | 위험                                  | 심각도 | 내용과 대응                                                                                                                                                                                                                |
 | --- | ------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | 개발 서버가 옛 이미지                 | 막힘   | 서버는 `develop-smoke` 이미지(12-18)로 떠 있고 CD는 `main` 병합 때만 게시한다. 알림함·재료 후보·초대 링크·내가 쓴 팁 API가 개발 서버에 없다. 서버 #129, #130 참고. 대응: 최신 `develop`으로 재배포                         |
+| 1   | 앱 아이콘·스플래시가 Expo 기본값      | 막힘   | 아이콘·적응형 아이콘·스플래시가 모두 Expo 템플릿 로고다. 그대로면 양쪽 스토어에서 반려된다. 디자이너에게 1024×1024 마스코트 원본을 받아 교체한다 (2장 참고). 옛 1번(개발 서버 옛 이미지)은 서버 PR #154 배포로 해결        |
 | 2   | AI Hub 데이터 처리 방침 미검토        | 높음   | 서버 보고서에 "개인정보 및 AI Hub 데이터 처리 정책 검토 전까지 합성 데이터만 보냈다"고 적혀 있다. 실제 사용자 대화를 보내기 전에 보관 기간·학습 사용·재전송 여부를 확인하고 개인정보처리방침의 위탁 목록에 맞춘다          |
 | 3   | 제3자 AI 데이터 공유 고지             | 높음   | 최근 Apple 심사 지침(5.1.2(i))이 제3자 AI에 개인정보를 보낼 때 명시 고지와 동의를 요구하는 것으로 알고 있다. 제출 전 최신 지침으로 확인하고, 가입 약관의 AI 안내에 "대화 내용이 AI 서비스 업체로 전달된다"를 분명히 적는다 |
 | 4   | 음성 기능 미검증                      | 높음   | 앱 녹음·재생과 서버 ElevenLabs 경로(STT·TTS·클로닝·통화)가 모두 실기기·실계정으로 검증되지 않았다. 서버 보고서도 이 부분을 미검증으로 적었다. 실기기 검증의 첫 항목                                                        |
 | 5   | 사용자 차단 기능 없음                 | 중간   | Apple 1.2(사용자 생성 콘텐츠)는 신고·차단·연락처를 요구한다. 노하우 글은 운영자 검토 후 게시되고 신고가 있어 통과 가능성이 크다. 지적되면 작성자 숨기기를 추가한다                                                         |
 | 6   | Google 개인 계정의 비공개 테스트 요건 | 중간   | 2023-11 이후 만든 **개인** 개발자 계정은 프로덕션 출시 전에 테스터 12명 이상이 14일 이상 비공개 테스트를 해야 한다. 조직 계정이면 해당 없음. 계정 종류를 확인하고, 개인이면 테스터 모집을 지금 시작한다                    |
 | 7   | 소셜 로그인 외부 승인                 | 중간   | 구글 OAuth 동의 화면 "테스트" → 게시, 카카오 동의항목(이메일 등)·앱 검수. 심사관이 쓸 계정이 로그인 가능해야 한다 (테스트 사용자 등록 또는 게시)                                                                           |
-| 8   | Apple 탈퇴 시 토큰 철회               | 중간   | Apple 로그인 사용자는 탈퇴 때 Apple 쪽 연결도 끊어야 한다. 서버에 Apple Team ID·Key ID·`.p8`이 필요하다 (서버 문서 `oauth-login.md`)                                                                                       |
+| 8   | Apple 탈퇴 시 토큰 철회               | 낮음   | 개발 서버에 Apple 키 4개를 넣었다(2026-12-22). iPhone에서 Apple 로그인 → 탈퇴 → 설정의 "Apple로 로그인" 목록에서 앱이 사라지는지만 확인하면 된다                                                                           |
 | 9   | 운영 환경 미구성                      | 중간   | 운영 API 주소, 운영 Firebase·APNs, EAS `production` 환경변수가 없다. 현재는 개발 서버 기준                                                                                                                                 |
 | 10  | 약관·방침 법무 검토                   | 중간   | 초안 상태. 시행일과 위탁 업체, 국외 이전(ElevenLabs, Google) 문구 확정 필요                                                                                                                                                |
 | 11  | 푸시·유니버설 링크 미검증             | 낮음   | 설정만 끝났다. 서버 #129, #130 해결 후 새 빌드로 검증                                                                                                                                                                      |
-| 12  | 로그인 로고 공식 리소스 대조          | 낮음   | 표준 글리프를 쓰고 있다. 공식 가이드와 비교만 하면 된다                                                                                                                                                                    |
+| 12  | 로그인 로고 공식 리소스 대조          | 해결   | 공식 모양과 같음을 확인했다 (2026-12-22)                                                                                                                                                                                   |
 | 13  | EAS 소유자가 개인 계정                | 낮음   | `@koreahghg/ummawatda`. 팀 조직으로 옮기면 빌드·제출 권한 관리가 쉽다                                                                                                                                                      |
 | 14  | 링크 도메인이 `.vercel.app`           | 낮음   | 심사에는 문제없다. 도메인을 바꾸면 앱을 다시 빌드해야 하므로 바꿀 계획이면 출시 전에 바꾼다                                                                                                                                |
