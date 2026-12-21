@@ -19,7 +19,6 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export function TipWritePage() {
   const showToast = useStore((s) => s.showToast);
-  const addMyTip = useStore((s) => s.addMyTip);
   const create = useCreateTip();
   const { type, font, colors } = useTheme();
   const [cat, setCat] = useState('요리');
@@ -44,8 +43,6 @@ export function TipWritePage() {
                   },
                   {
                     onSuccess: () => {
-                      // 서버에는 '내가 쓴 팁' 목록이 없어 기기에도 기록해 둔다
-                      addMyTip({ title: title.trim(), body: body.trim(), category: cat });
                       showToast('검토를 요청했어요');
                       router.replace({
                         pathname: '/knowhow',

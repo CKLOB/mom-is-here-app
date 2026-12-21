@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { SocialProvider } from '@/shared/ui';
-import { type MyTip, type Perm, type PermKey, type StyleId } from './mock';
+import { type Perm, type PermKey, type StyleId } from './mock';
 
 type NagLevel = 1 | 2 | 3;
 export type DemoState = 'normal' | 'empty' | 'loading' | 'error';
@@ -36,7 +36,6 @@ export type Store = {
   fontScale: FontScale;
   feedback: Record<string, 'up' | 'down'>;
   region: string;
-  myTips: MyTip[];
   /** 내가 받은 맞춤 가이드 ID. 서버에 목록이 없어 기기에 기록한다(최신순) */
   myGuideIds: number[];
   perms: Record<PermKey, Perm>;
@@ -52,7 +51,6 @@ export type Store = {
   setDemoState: (d: DemoState) => void;
   setFeedback: (id: string, v: 'up' | 'down' | null) => void;
   reset: () => void;
-  addMyTip: (t: Pick<MyTip, 'title' | 'body' | 'category'>) => void;
   addMyGuide: (id: number) => void;
   setPerm: (k: PermKey, v: Perm) => void;
 };
@@ -80,7 +78,6 @@ const seed = () => ({
   fontScale: 'md' as FontScale,
   feedback: {} as Record<string, 'up' | 'down'>,
   region: '서울 마포구',
-  myTips: [] as MyTip[],
   myGuideIds: [] as number[],
   perms: { mic: 'ask', calendar: 'granted', push: 'ask' } as Record<PermKey, Perm>,
 });
@@ -93,6 +90,7 @@ const REMOVED = [
   'parentVoice',
   'readNotis',
   'pendingOnboarding',
+  'myTips',
   'phone',
   'chat',
   'nagMax',
@@ -137,10 +135,6 @@ export const useStore = create<Store>()(
           return { feedback: f };
         }),
       reset: () => set(seed()),
-      addMyTip: (t) =>
-        set((s) => ({
-          myTips: [{ ...t, id: 'mt' + Date.now(), status: 'review', when: '방금' }, ...s.myTips],
-        })),
       addMyGuide: (id) =>
         set((s) => ({ myGuideIds: [id, ...s.myGuideIds.filter((x) => x !== id)].slice(0, 20) })),
       setPerm: (k, v) => set((s) => ({ perms: { ...s.perms, [k]: v } })),
@@ -148,7 +142,7 @@ export const useStore = create<Store>()(
     {
       name: 'ummawatda-demo',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 15,
+      version: 16,
       partialize: ({ toast: _t, demoState: _d, ...rest }) => rest,
       // v2: 목데이터 이름 변경 — 저장된 글·대화를 새 시드로 교체(온보딩 상태는 유지)
       // v3: 기획서 18개 기능에 맞춤 — 통화·카메라 권한 제거, 가족 노하우 저장 요청 상태 추가
@@ -164,13 +158,12 @@ export const useStore = create<Store>()(
       // v13: 부모 음성 등록 여부(parentVoice) 제거 — 서버의 음색 등록 상태를 쓴다
       // v14: 음성 기록·보관·목소리 선택(voiceLogs·voiceKeep·ttsVoice) 제거 — 서버는 음성을 저장하지 않는다
       // v15: 내가 쓴 팁에 들어 있던 예시 3개(mt1~mt3) 제거
+      // v16: 내가 쓴 팁(myTips) 제거 — 서버의 내가 쓴 팁 목록을 쓴다
       migrate: (old, version) => {
         const s = seed();
         const o = Object.fromEntries(
           Object.entries(old as Record<string, unknown>).filter(([k]) => !REMOVED.includes(k)),
         ) as Store;
-        // 처음부터 들어 있던 예시 팁은 내가 쓴 것이 아니다
-        o.myTips = (o.myTips ?? []).filter((t) => !/^mt[1-3]$/.test(t.id));
         const { camera: _c, ...perms } = (o.perms ?? s.perms) as Store['perms'] & {
           camera?: unknown;
         };

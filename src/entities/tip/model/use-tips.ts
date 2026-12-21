@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   createTip,
+  deleteTip,
+  fetchMyTips,
   fetchSavedTips,
   fetchTips,
   reportTip,
@@ -11,13 +13,32 @@ import {
 } from '../api/tip';
 
 const SAVED = ['tips', 'saved'] as const;
+const MINE = ['tips', 'mine'] as const;
 
 export const useTips = (keyword: string) =>
   useQuery({ queryKey: ['tips', 'list', keyword.trim()], queryFn: () => fetchTips(keyword) });
 
 export const useSavedTips = () => useQuery({ queryKey: SAVED, queryFn: fetchSavedTips });
 
-export const useCreateTip = () => useMutation({ mutationFn: createTip });
+export const useMyTips = () => useQuery({ queryKey: MINE, queryFn: fetchMyTips });
+
+/** 팁을 보내면 내가 쓴 팁 목록을 다시 받는다 */
+export function useCreateTip() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: createTip,
+    onSuccess: () => qc.invalidateQueries({ queryKey: MINE }),
+  });
+}
+
+/** 내가 쓴 팁 삭제. 저장한 팁 목록에서도 사라질 수 있어 함께 다시 받는다 */
+export function useDeleteTip() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: deleteTip,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['tips'] }),
+  });
+}
 
 export const useReportTip = () =>
   useMutation({
