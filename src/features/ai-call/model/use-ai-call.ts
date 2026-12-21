@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useRefreshRoutines, type CreateRoutineBody } from '@/entities/routine';
-import { request } from '@/shared/api';
+import { ApiError, request } from '@/shared/api';
+import { checkInCallNative } from '@/shared/lib/check-in-call-native';
 
 import { endAiCall, registerAiCallTask, startAiCall, type StartAiCallBody } from '../api/ai-calls';
 import { createDeviceAudio, MicPermissionError, type DeviceAudio } from '../lib/device-audio';
@@ -50,6 +51,7 @@ export function useAiCall() {
   const audio = useRef<DeviceAudio | null>(null);
   const callId = useRef<number | null>(null);
   const userEnded = useRef(false);
+  const checkIn = useRef<number | null>(null);
   const muted = useRef(false);
   const gotSummary = useRef(false);
   const summaryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -78,12 +80,15 @@ export function useAiCall() {
   /** 연결이 끊기면 요약이 없어도 종료 API는 부른다 (안 부르면 server가 최대 시간 뒤 닫는다) */
   const finish = useCallback(async (id: number, stats: CallStats) => {
     await endAiCall(request, id, stats).catch(() => {});
+    // 안부 전화로 시작했으면 iOS 시스템 통화 화면도 함께 끝낸다
+    if (checkIn.current !== null) checkInCallNative?.endCall(checkIn.current);
   }, []);
 
   const start = useCallback(
     async (body: StartAiCallBody) => {
       setState({ ...INITIAL, phase: 'connecting' });
       userEnded.current = false;
+      checkIn.current = body.checkInCallId ?? null;
       muted.current = false;
       gotSummary.current = false;
       try {
@@ -121,6 +126,17 @@ export function useAiCall() {
       } catch (e) {
         await cleanup();
         if (e instanceof MicPermissionError) fail('mic');
+        // 안부 전화를 늦게 받으면 서버가 이미 부재중으로 바꿨다
+        else if (
+          e instanceof ApiError &&
+          (e.status === 409 || e.status === 404) &&
+          body.checkInCallId
+        )
+          patch({
+            phase: 'failed',
+            error: '이미 지난 전화예요. 다음 전화를 기다려 주세요.',
+            retryable: false,
+          });
         else
           patch({
             phase: 'failed',
