@@ -1,8 +1,5 @@
 import type { TextStyle } from 'react-native';
 
-/* SUIT는 같은 숫자에서 가늘어 보여 굵기를 한 단계씩 올려 쓴다
- * (normal Medium · medium SemiBold · semibold Bold · bold ExtraBold · extrabold Heavy).
- * fontWeight는 지정하지 않는다. 굵기는 fontFamily로 고른다. */
 export const fonts = {
   normal: 'SUIT-Medium',
   medium: 'SUIT-SemiBold',
@@ -13,7 +10,6 @@ export const fonts = {
 
 export type FontWeightName = keyof typeof fonts;
 
-/** 폰트 로딩이 실패하면 시스템 폰트를 같은 굵기 단계로 쓴다 */
 const systemWeights = {
   normal: '500',
   medium: '600',
@@ -29,18 +25,16 @@ export function fontStyle(weight: FontWeightName, loaded = true): TextStyle {
 export type TypeVariant = 'display' | 'title' | 'head' | 'body' | 'sub' | 'meta' | 'tiny';
 type TypeStep = { fontSize: number; lineHeight: number };
 
-/** 기본 자간 -0.015em, 큰 글자는 굵기·자간을 토큰에 내장 */
 const typeExtras: Record<TypeVariant, { em: number; weight?: FontWeightName }> = {
-  display: { em: -0.025, weight: 'extrabold' }, // Typography 2: 첫 온보딩
-  title: { em: -0.02, weight: 'bold' }, // Typography 4: 히어로·페이지 제목
-  head: { em: -0.01, weight: 'bold' }, // Typography 5: 섹션 제목, 워드마크
-  body: { em: -0.015 }, // Typography 6: 본문
-  sub: { em: -0.015 }, // Typography 7: 보조
-  meta: { em: -0.015 }, // sub 12: 날짜·라벨
-  tiny: { em: -0.015 }, // sub 13: 하단 탭
+  display: { em: -0.025, weight: 'extrabold' },
+  title: { em: -0.02, weight: 'bold' },
+  head: { em: -0.01, weight: 'bold' },
+  body: { em: -0.015 },
+  sub: { em: -0.015 },
+  meta: { em: -0.015 },
+  tiny: { em: -0.015 },
 };
 
-/** 글자 크기 설정: 텍스트 토큰만 키워 레이아웃 구조는 그대로 */
 export const typeScales = {
   md: {
     display: { fontSize: 26, lineHeight: 35 },

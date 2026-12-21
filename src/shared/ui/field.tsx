@@ -9,7 +9,6 @@ import { Icon } from './icon';
 import { PressableScale } from './motion';
 import { Text, TextOrNode } from './text';
 
-/** 카드 안 입력칸 공통: inset 면. 포커스 외곽선은 없고, 오류일 때만 빨간 외곽선 */
 function useField(error: string | undefined, props: TextInputProps, multiline = false) {
   const { colors, type, font } = useTheme();
   return {
@@ -17,12 +16,10 @@ function useField(error: string | undefined, props: TextInputProps, multiline = 
       'w-full rounded-inset border-[1.5px] bg-inset px-4 text-text-1',
       error ? 'border-danger' : 'border-transparent',
     ),
-    // 한 줄 입력칸에 lineHeight를 주면 iOS에서 글자가 아래로 밀린다
     style: [
       multiline
         ? type.body
         : { fontSize: type.body.fontSize, letterSpacing: type.body.letterSpacing },
-      // 글꼴에 모양이 없는 글자(예: "묹")를 치면 시스템 글꼴로 바꿔 보이게 한다
       typeof props.value === 'string' && hasBlankGlyph(props.value)
         ? systemFontFallback(font('medium').fontFamily)
         : font('medium'),
@@ -40,7 +37,6 @@ type FieldProps = Omit<TextInputProps, 'style'> & {
   className?: string;
 };
 
-/** 한 줄 입력칸 */
 export function Field({ label, error, hint, className, ...props }: FieldProps) {
   const f = useField(error, props);
   return (
@@ -76,7 +72,6 @@ export function Field({ label, error, hint, className, ...props }: FieldProps) {
 
 type TextAreaProps = Omit<TextInputProps, 'style'> & { className?: string };
 
-/** 여러 줄 입력칸 */
 export function TextArea({ className, ...props }: TextAreaProps) {
   const f = useField(undefined, props, true);
   return (
@@ -98,15 +93,12 @@ type NumberStepperProps = {
   onChange: (v: number) => void;
   min: number;
   max: number;
-  /** 숫자 뒤에 붙는 단위 (예: 일) */
   unit: string;
-  /** 숫자 아래 보조 문구 */
   caption?: string;
   decLabel: string;
   incLabel: string;
 };
 
-/** 숫자 고르기: − 숫자 + . 버튼으로 1씩 바꾸고, 숫자를 눌러 직접 입력해도 된다 */
 export function NumberStepper({
   value,
   onChange,
@@ -119,7 +111,6 @@ export function NumberStepper({
 }: NumberStepperProps) {
   const { type, font } = useTheme();
   const [text, setText] = useState(String(value));
-  // 버튼이나 범위 보정으로 값이 바뀌면 입력칸도 맞춘다
   const [seen, setSeen] = useState(value);
   if (seen !== value) {
     setSeen(value);
@@ -147,14 +138,12 @@ export function NumberStepper({
               setText(digits);
               if (digits) onChange(clamp(Number(digits)));
             }}
-            // 비워 두고 나가면 원래 값으로 돌린다
             onBlur={() => setText(String(value))}
             className="py-0 text-center text-text-1"
             style={[
               {
                 fontSize: type.title.fontSize,
                 letterSpacing: type.title.letterSpacing,
-                // 자릿수만큼만 차지해서 뒤의 단위가 숫자에 붙어 보이게 한다
                 width: Math.max(1, text.length) * type.title.fontSize * 0.62 + 6,
               },
               font('bold'),

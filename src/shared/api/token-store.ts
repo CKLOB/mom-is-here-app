@@ -10,7 +10,6 @@ const isWeb = Platform.OS === 'web';
 let cache: Tokens | null = null;
 let loaded = false;
 
-// 네이티브는 Keychain/Keystore(SecureStore), 웹은 SecureStore가 없어 AsyncStorage로 대신한다
 const read = () => (isWeb ? AsyncStorage.getItem(KEY) : SecureStore.getItemAsync(KEY));
 const write = (v: string) =>
   isWeb ? AsyncStorage.setItem(KEY, v) : SecureStore.setItemAsync(KEY, v);

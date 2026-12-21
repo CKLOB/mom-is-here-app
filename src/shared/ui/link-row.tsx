@@ -9,12 +9,10 @@ type LinkRowProps = {
   title: string;
   sub?: string;
   onPress: () => void;
-  /** 첫 행이 아니면 위에 구분선 */
   divider?: boolean;
   danger?: boolean;
 };
 
-/** 눌러서 다른 화면·시트로 가는 목록 행 */
 export function LinkRow({ title, sub, onPress, divider, danger }: LinkRowProps) {
   return (
     <Pressable

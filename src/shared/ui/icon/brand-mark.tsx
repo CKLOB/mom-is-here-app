@@ -3,16 +3,10 @@ import Svg, { Path } from 'react-native-svg';
 
 export type SocialProvider = 'kakao' | 'google' | 'apple';
 
-// className의 글자색(text-*)을 Svg color로 넘긴다 (Icon과 같다)
 cssInterop(Svg, {
   className: { target: 'style', nativeStyleToProp: { color: true } },
 });
 
-/**
- * 소셜 로그인 공급자 로고. Wanted DS 아이콘이 아니라 공급자 가이드가 정한 브랜드 마크라 따로 둔다.
- * 카카오·Apple은 한 색(currentColor, 글자색 클래스로), Google은 정해진 네 색이다.
- * TODO(출시 전): 공급자 공식 리소스(카카오 디자인 가이드, Google 브랜딩 가이드, Apple HIG)의 SVG로 바꾼다.
- */
 export function BrandMark({
   provider,
   size = 20,
