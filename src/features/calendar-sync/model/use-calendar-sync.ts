@@ -61,7 +61,7 @@ async function readServerEvents(from: Date, to: Date): Promise<CalendarEvent[]> 
 }
 
 /** 기기 일정과 서버 일정을 맞춘다. 바뀐 것이 있으면 true */
-async function syncOnce(): Promise<boolean> {
+async function syncOnce(alive: () => boolean): Promise<boolean> {
   const from = new Date();
   from.setHours(0, 0, 0, 0);
   const to = new Date(from.getTime() + WINDOW_DAYS * 24 * 60 * 60 * 1000);
@@ -93,15 +93,20 @@ async function syncOnce(): Promise<boolean> {
   });
 
   let ops = 0;
+  let changed = false;
   for (const e of removals) {
-    if (ops++ >= MAX_OPS) break;
-    await deleteCalendarEvent(e.id).catch(() => undefined);
+    if (ops++ >= MAX_OPS || !alive()) break;
+    await deleteCalendarEvent(e.id)
+      .then(() => (changed = true))
+      .catch(() => undefined);
   }
   for (const e of upserts) {
-    if (ops++ >= MAX_OPS) break;
-    await createCalendarEvent(e);
+    if (ops++ >= MAX_OPS || !alive()) break;
+    await createCalendarEvent(e)
+      .then(() => (changed = true))
+      .catch(() => undefined);
   }
-  return upserts.length + removals.length > 0;
+  return changed;
 }
 
 /**
@@ -135,7 +140,7 @@ export function useCalendarSync() {
           return;
         }
         useStore.getState().setPerm('calendar', 'granted');
-        if (await syncOnce()) refresh();
+        if (await syncOnce(() => alive)) refresh();
         lastRun.current = Date.now();
       } catch {
         // 네트워크나 일시 오류는 조용히 넘기고 다음에 다시 맞춘다
