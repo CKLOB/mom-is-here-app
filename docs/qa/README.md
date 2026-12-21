@@ -175,7 +175,7 @@ QA 취합 이슈에 댓글로 남긴다. 한 가지 문제에 댓글 하나.
 
 - 통화 화면 (#32 진행 중)
 - iOS 전부
-- 앱이 아닌 웹으로 초대 링크가 열리는 것 (서버 이슈 #129·#142가 끝나 Android 서명 값·iOS Team ID가 등록되기 전까지 Android·iOS 모두)
+- 앱이 아닌 웹으로 초대 링크가 열리는 것: iOS는 서버·웹의 `apple-app-site-association`이 준비됐다(앱 재설치 뒤 확인). **Android는 `assetlinks.json`이 아직 404**라서 서명 SHA-256이 서버 `APP_LINK_ANDROID_SHA256_FINGERPRINTS`에 등록되기 전까지 웹으로 열린다
 - **iOS에서 푸시 알림이 안 오는 것** (iOS 푸시 설정 전. 푸시는 Android에서만 확인한다)
 - 개발 서버가 꺼지거나 PC 와이파이가 바뀌어 앱이 멈추는 것
 - 개발 서버가 느리거나 가끔 AI 응답이 없는 것 (AI 서비스 호출 한도가 작다)
