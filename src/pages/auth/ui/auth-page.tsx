@@ -92,24 +92,22 @@ function TermsStep({
           </View>
           <Text weight="semibold">모두 동의하기</Text>
         </Pressable>
-        <View className="mt-1">
+        <View className="mt-2 px-1">
           {terms.map((t, i) => (
             <View
               key={t.id}
               className={cn(
-                'flex-row items-center gap-3.5 py-1 pl-4',
+                'flex-row items-center gap-3 px-3',
                 i > 0 && 'border-t border-divider', // ds-ok: 리스트 행 구분선
               )}>
               <Check on={agreed.includes(t.id)} onPress={() => toggle(t.id)} label={t.label} />
               <Pressable
                 accessibilityRole="button"
                 onPress={() => toggle(t.id)}
-                className="flex-1 py-2.5 active:opacity-70">
-                <Text>
-                  <Text variant="sub" weight="medium" tone="text3">
-                    {t.required ? '필수' : '선택'}
-                  </Text>{' '}
-                  {t.label}
+                className="flex-1 flex-row items-center gap-2 py-4 active:opacity-70">
+                <Text className="shrink">{t.label}</Text>
+                <Text variant="sub" weight="medium" tone="text3">
+                  {t.required ? '필수' : '선택'}
                 </Text>
               </Pressable>
               <Pressable
@@ -120,7 +118,7 @@ function TermsStep({
                   setShown(true);
                 }}
                 hitSlop={6}
-                className="-mr-2 size-10 items-center justify-center active:opacity-60">
+                className="size-9 items-center justify-center active:opacity-60">
                 <Icon name="chevronRight" size={20} className="text-text-off" />
               </Pressable>
             </View>
