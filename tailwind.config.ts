@@ -15,6 +15,8 @@ for (const k of classColorKeys) {
 }
 
 export default {
+  // 웹 미리보기에서 media 모드면 css-interop이 오류를 낸다. 색은 CSS 변수라 dark: 변형을 쓰지 않아 영향이 없다
+  darkMode: 'class',
   content: ['./app/**/*.{ts,tsx}', './src/**/*.{ts,tsx}'],
   presets: [require('nativewind/preset')],
   theme: {
