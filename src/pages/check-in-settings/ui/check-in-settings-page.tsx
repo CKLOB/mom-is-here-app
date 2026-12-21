@@ -72,7 +72,7 @@ export function CheckInSettingsPage() {
       </View>
 
       <Note>
-        안부 전화는 준비 중이에요. 지금 고른 설정은 기기에 저장되고, 전화가 시작되면 그대로 써요.
+        설정은 서버에 저장돼요. 전화 수신 화면은 준비 중이라 아직 실제 전화는 오지 않아요.
       </Note>
     </Screen>
   );
