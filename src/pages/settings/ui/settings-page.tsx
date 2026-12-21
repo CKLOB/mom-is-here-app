@@ -3,6 +3,7 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
+import { useConversation } from '@/entities/ai-chat';
 import { permInfo, terms, useStore, type PermKey } from '@/entities/demo';
 import { deleteAccount, signOut } from '@/features/auth';
 import { cn } from '@/shared/lib/cn';
@@ -164,6 +165,9 @@ export function SettingsPage() {
             router.navigate('/');
           }}
         />
+        <LinkRow title="고객 지원 · 문의" onPress={() => openWebDoc('support')} divider />
+        <LinkRow title="개인정보처리방침" onPress={() => openWebDoc('privacy')} divider />
+        <LinkRow title="이용약관" onPress={() => openWebDoc('terms')} divider />
       </ListCard>
 
       <SectionTitle>계정</SectionTitle>
@@ -186,48 +190,57 @@ export function SettingsPage() {
         ))}
       </ListCard>
 
-      <SectionTitle>데모 · 화면 미리보기</SectionTitle>
-      <View className="rounded-card bg-card pb-2">
-        <Text variant="sub" tone="text2" className="px-5 pt-4">
-          탭 화면을 다른 상태로 바꿔 봐요
-        </Text>
-        <Chips
-          items={DEMO_STATES}
-          value={s.demoState}
-          onChange={(v) => {
-            s.setDemoState(v);
-            s.showToast(
-              v === 'normal'
-                ? '평소 화면으로 돌아왔어요'
-                : '생활 · 엄빠 · 노하우 · 가족 · 장보기 · 알림에 적용돼요',
-            );
-          }}
-        />
-      </View>
-      <ListCard className="mt-3">
-        <LinkRow title="초대받은 부모님 화면" sub="아빠" onPress={() => go('/invite/dad')} />
-        <LinkRow title="부모님 홈 · 답장하기" sub="아빠" onPress={() => go('/parent')} divider />
-        <LinkRow
-          title="초대받은 친구 화면"
-          sub="친구"
-          onPress={() => go('/invite/friend')}
-          divider
-        />
-      </ListCard>
+      {__DEV__ && (
+        <>
+          <SectionTitle>데모 · 화면 미리보기</SectionTitle>
+          <View className="rounded-card bg-card pb-2">
+            <Text variant="sub" tone="text2" className="px-5 pt-4">
+              탭 화면을 다른 상태로 바꿔 봐요
+            </Text>
+            <Chips
+              items={DEMO_STATES}
+              value={s.demoState}
+              onChange={(v) => {
+                s.setDemoState(v);
+                s.showToast(
+                  v === 'normal'
+                    ? '평소 화면으로 돌아왔어요'
+                    : '생활 · 엄빠 · 노하우 · 가족 · 장보기 · 알림에 적용돼요',
+                );
+              }}
+            />
+          </View>
+          <ListCard className="mt-3">
+            <LinkRow title="초대받은 부모님 화면" sub="아빠" onPress={() => go('/invite/dad')} />
+            <LinkRow
+              title="부모님 홈 · 답장하기"
+              sub="아빠"
+              onPress={() => go('/parent')}
+              divider
+            />
+            <LinkRow
+              title="초대받은 친구 화면"
+              sub="친구"
+              onPress={() => go('/invite/friend')}
+              divider
+            />
+          </ListCard>
 
-      <View className="mt-6 flex-row justify-center gap-6">
-        <Pressable accessibilityRole="button" onPress={() => go('/design-system')}>
-          <Text variant="sub" tone="text3">
-            디자인 시스템
-          </Text>
-        </Pressable>
-        {/* 온보딩 여부가 바뀌면 루트 Stack.Protected가 온보딩으로 보낸다 */}
-        <Pressable accessibilityRole="button" onPress={() => s.reset()}>
-          <Text variant="sub" tone="text3">
-            데모 처음부터
-          </Text>
-        </Pressable>
-      </View>
+          <View className="mt-6 flex-row justify-center gap-6">
+            <Pressable accessibilityRole="button" onPress={() => go('/design-system')}>
+              <Text variant="sub" tone="text3">
+                디자인 시스템
+              </Text>
+            </Pressable>
+            {/* 온보딩 여부가 바뀌면 루트 Stack.Protected가 온보딩으로 보낸다 */}
+            <Pressable accessibilityRole="button" onPress={() => s.reset()}>
+              <Text variant="sub" tone="text3">
+                데모 처음부터
+              </Text>
+            </Pressable>
+          </View>
+        </>
+      )}
 
       <Sheet visible={sheet === 'logout'} onClose={close}>
         <Text variant="head">로그아웃할까요?</Text>
@@ -243,8 +256,9 @@ export function SettingsPage() {
             onPress={async () => {
               close();
               await signOut(s.loginProvider);
-              queryClient.clear(); // 다음 계정에 이 계정의 서버 값이 보이지 않게
-              s.set({ onboarded: false });
+              queryClient.clear();
+              useConversation.getState().setConversationId(null);
+              s.clearAccount();
             }}>
             로그아웃
           </Cta>
@@ -290,7 +304,8 @@ export function SettingsPage() {
               }
               close();
               queryClient.clear();
-              s.reset();
+              useConversation.getState().setConversationId(null);
+              s.clearAccount();
               s.showToast('탈퇴했어요. 그동안 고마웠어요');
             }}>
             탈퇴하기

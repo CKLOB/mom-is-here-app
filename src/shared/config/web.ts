@@ -2,4 +2,4 @@
 export const WEB_BASE_URL = 'https://mom-is-here-web.vercel.app';
 
 /** 웹에 전문이 있는 문서의 경로 */
-export type WebDoc = 'terms' | 'privacy' | 'ai-notice';
+export type WebDoc = 'terms' | 'privacy' | 'ai-notice' | 'support';

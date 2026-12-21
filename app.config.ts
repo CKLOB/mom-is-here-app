@@ -30,6 +30,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-calendar',
       {
+        remindersPermission: false,
         calendarPermission:
           '오늘 일정과 준비물을 챙겨 드리려고 캘린더의 일정 제목과 시간을 읽어요.',
       },

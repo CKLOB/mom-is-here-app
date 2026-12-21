@@ -57,6 +57,7 @@ export type Store = {
   setDemoState: (d: DemoState) => void;
   setFeedback: (id: string, v: 'up' | 'down' | null) => void;
   reset: () => void;
+  clearAccount: () => void;
   addMyGuide: (id: number) => void;
   setPerm: (k: PermKey, v: Perm) => void;
 };
@@ -149,6 +150,8 @@ export const useStore = create<Store>()(
           return { feedback: f };
         }),
       reset: () => set(seed()),
+      clearAccount: () =>
+        set((s) => ({ ...seed(), theme: s.theme, fontScale: s.fontScale, perms: s.perms })),
       addMyGuide: (id) =>
         set((s) => ({ myGuideIds: [id, ...s.myGuideIds.filter((x) => x !== id)].slice(0, 20) })),
       setPerm: (k, v) => set((s) => ({ perms: { ...s.perms, [k]: v } })),
