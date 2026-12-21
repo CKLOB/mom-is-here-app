@@ -43,12 +43,14 @@ import {
   KeyboardAvoid,
   Note,
   PressableScale,
+  Pill,
   Sheet,
   Skeleton,
   Text,
   TopTabs,
 } from '@/shared/ui';
 
+import { PersonaAvatar, usePersonas } from '@/entities/ai-persona';
 import { toChatViews } from '../model/chat-view';
 import { ChatMessage, Rise } from './chat-message';
 import { ReportSheet } from './report-sheet';
@@ -57,6 +59,7 @@ import { WaveBar } from './wave-bar';
 const PERSONAS = [
   ['basic', '기본 엄빠 AI'],
   ['mom', '부모 클론'],
+  ['custom', '내 엄마'],
 ] as const;
 type Persona = (typeof PERSONAS)[number][0];
 
@@ -84,7 +87,18 @@ export function ParentsPage() {
       showToast('마이크를 허용하지 않아 음성 질문을 쓸 수 없어요');
     });
   const [persona, setPersona] = useState<Persona>('basic');
-  const ai = useAiChat({ cloneId: persona === 'mom' ? activeClone?.id : undefined });
+  // 내가 만든 AI 엄마. 고른 적이 없거나 지웠으면 첫 번째로 대화한다
+  const myPersonas = usePersonas().data;
+  const personaId = useStore((s) => s.personaId);
+  const mine =
+    persona === 'custom'
+      ? (myPersonas?.find((p) => p.id === personaId) ?? myPersonas?.[0])
+      : undefined;
+  const aiAvatar = mine ? <PersonaAvatar persona={mine} size={32} /> : undefined;
+  const ai = useAiChat({
+    cloneId: persona === 'mom' ? activeClone?.id : undefined,
+    personaId: mine?.id,
+  });
   const chat = toChatViews(ai.messages, ai.pending);
   const typing = ai.sending;
   const [text, setText] = useState('');
@@ -206,6 +220,29 @@ export function ParentsPage() {
         }
       />
       <TopTabs items={personas} value={persona} onChange={setPersona} />
+      {persona === 'custom' && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          className="max-h-14 grow-0"
+          contentContainerClassName="items-center gap-2 px-4 py-2">
+          {myPersonas?.map((p) => (
+            <Pill
+              key={p.id}
+              size="sm"
+              on={mine?.id === p.id}
+              onPress={() => useStore.getState().set({ personaId: p.id })}>
+              {p.name}
+            </Pill>
+          ))}
+          <Pill
+            size="sm"
+            on={false}
+            onPress={() => router.push(myPersonas?.length ? '/my/personas' : '/my/persona-edit')}>
+            {myPersonas?.length ? '관리' : '+ AI 엄마 만들기'}
+          </Pill>
+        </ScrollView>
+      )}
 
       {/* 키보드가 올라오는 만큼 대화와 입력칸을 같은 프레임에 올린다 (하단 탭 높이는 KeyboardAvoid가 뺀다) */}
       <KeyboardAvoid>
@@ -291,6 +328,7 @@ export function ParentsPage() {
               speaking={speaking === m.key}
               speakingLabel={speakingLabel}
               onStopSpeaking={stopSpeaking}
+              aiAvatar={aiAvatar}
               onReport={() => setReport(m.key)}
               onRetry={() => {
                 if (m.kind === 'failed') ai.retry(m.pendingKey)?.then(speak);
@@ -302,7 +340,7 @@ export function ParentsPage() {
           ))}
           {typing && (
             <View className="flex-row items-center gap-2.5">
-              <Avatar name="엄빠" ai size={32} />
+              {aiAvatar ?? <Avatar name="엄빠" ai size={32} />}
               <View className="flex-row gap-1 rounded-card bg-card p-4">
                 {[0, 1, 2].map((i) => (
                   <WaveBar key={i} delay={i * 150} className="size-1.5 rounded-chip bg-text-off" />
