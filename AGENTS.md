@@ -75,4 +75,5 @@ Conventional Commits with a required FSD scope, enforced by commitlint (`commitl
 - `docs/plan/` — 제품 기획서. 기능·범위를 판단하기 전에 `docs/plan/README.md` 목차를 보고 필요한 파일만 읽는다 (기능 목록·V1 범위는 `03`, 화면 구성은 `08`). 기준 문서는 docx이고 md는 변환본이다. 에이전트는 기획서를 수정하지 않는다.
 - `docs/design/` — 디자인 시스템 규칙(토큰·컴포넌트·아이콘·금지 사항). 화면을 만들거나 스타일을 바꾸기 전에 읽는다.
 - `docs/adr/` — Architecture Decision Record. 되돌리기 어려운 기술 결정(스택, 아키텍처, 외부 서비스, 데이터 모델, 레포 간 API 계약)을 내릴 때 `0000-template.md`를 복사해 다음 번호로 `NNNN-kebab-title.md`를 만든다. 승인된 ADR은 고치지 않는다. 결정이 바뀌면 새 ADR을 만들고 이전 ADR 상태를 `Superseded by`로 바꾼다.
+- `docs/store/` — 앱스토어·플레이스토어 제출 체크리스트, 등록 정보 초안, 개인정보 라벨 답변. 스토어에 영향이 있는 설정(권한, 수집 항목, 로그인 방식)을 바꾸면 함께 고친다.
 - 다른 종류의 문서가 필요하면 `docs/<kind>/`를 만들고 이 목록에 한 줄 추가한다.
