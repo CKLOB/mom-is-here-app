@@ -26,7 +26,7 @@ App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상
 - ⬜ **로그인 버튼 로고**: `src/shared/ui/icon/brand-mark.tsx`의 `TODO(출시 전)`. 현재 표준 글리프를 쓰고 있어 공식 리소스와 대조 필요
 - ✅ 계정 삭제: 앱 마이 페이지 "회원 탈퇴" + 웹 안내 페이지
 - ✅ Sign in with Apple 지원 (소셜 로그인을 제공하므로 Apple 요구사항 충족)
-- ✅ 권한 문구: 마이크, 사진 보관함(`app.json`). 카메라·위치·연락처·캘린더는 쓰지 않는다
+- ✅ 권한 문구: 마이크, 사진 보관함(`app.json`), 캘린더 읽기(`app.config.ts`의 `expo-calendar` 플러그인). iOS `NSCalendarsUsageDescription`과 Android `READ_CALENDAR`만 쓰고, 쓰기 권한(`WRITE_CALENDAR`)은 막아 두었다. 카메라·위치·연락처는 쓰지 않는다
 - ✅ 수출 규정: `ITSAppUsesNonExemptEncryption: false`
 
 ## 3. 스토어 등록 정보 초안 (한국어)
@@ -62,6 +62,7 @@ App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상
 | 대략적 위치(선택한 지역, GPS 아님)                   | 날씨               | 예                                                | 기상청                      | 선택           |
 | 생년월일                                             | 연령 확인(만 19세) | 저장하지 않음                                     | 아니요                      | 목소리 등록 시 |
 
+- 캘린더: 사용자가 연동을 켠 경우에만 기기 일정의 **제목·시작·종료 시각**을 오늘부터 30일 치 서버에 전달한다(장소·참석자·메모는 읽지 않음). 연동을 끄면 서버가 지운다. 위 "사용자 콘텐츠: 일정"에 해당한다.
 - 추적(광고) 없음, 광고 SDK 없음. Apple "추적" 질문은 "아니요".
 - 전송 중 암호화: 예(HTTPS). 삭제 요청: 예(앱 탈퇴, 웹 안내).
 - 서버 명세(`docs/spec/voice-clone.md`) 기준으로 원본 샘플과 생년월일은 저장하지 않는다. 확인 완료.
