@@ -150,14 +150,29 @@ export const terms = [
   },
 ] as const;
 
-export const districts = [
-  '서울 마포구',
-  '서울 서대문구',
-  '서울 은평구',
-  '서울 관악구',
-  '경기 고양시',
-  '광주 광산구',
-];
+/** 날씨 지역. 서버가 날씨를 찾을 수 있는 시·도 이름만 둔다 (구·동은 서버가 아직 몰라요) */
+export const regions = [
+  '서울',
+  '부산',
+  '대구',
+  '인천',
+  '광주',
+  '대전',
+  '울산',
+  '세종',
+  '경기',
+  '강원',
+  '충북',
+  '충남',
+  '전북',
+  '전남',
+  '경북',
+  '경남',
+  '제주',
+] as const;
+
+/** 예전에 "서울 마포구"처럼 저장된 값에서 시·도만 뽑는다. 못 찾으면 그대로 */
+export const toRegion = (v: string): string => regions.find((r) => v.startsWith(r)) ?? v;
 
 /** 휴대폰 권한: 필요한 순간에 하나씩 요청, 거절해도 대체 경로가 있음 */
 export type Perm = 'ask' | 'granted' | 'denied';

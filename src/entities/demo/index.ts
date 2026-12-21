@@ -1,6 +1,9 @@
 export * from './model/mock';
 export {
   useStore,
+  type CheckInCycle,
+  type CheckInSetting,
+  type CheckInSlot,
   type DemoState,
   type FontScale,
   type Store,
