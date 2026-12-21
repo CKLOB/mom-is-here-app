@@ -32,17 +32,16 @@ const sendVoipToken = (token: string) =>
  * 안부 전화가 오면 받기·거절을 이어 준다.
  * - Android: 푸시(data-only)를 받는 작업을 등록하고, 알림의 받기·거절·탭을 처리한다
  * - iOS: 네이티브 CallKit 화면의 받기·거절과 VoIP 토큰을 이어 준다
- * 알림 권한을 켠 상태에서만 동작한다.
+ * Android는 알림 권한을 켠 상태에서만 동작하고, iOS의 VoIP(PushKit)는 알림 권한과 무관하다.
  */
 export function useIncomingCall() {
   const granted = useStore((s) => s.perms.push === 'granted');
 
   useEffect(() => {
-    if (!granted) return;
     const subs: { remove: () => void }[] = [];
     let cancelled = false;
 
-    if (Platform.OS === 'android') {
+    if (Platform.OS === 'android' && granted) {
       registerCallTask().catch(warn);
       // 푸시 네이티브 모듈이 없는 빌드에서는 expo-notifications를 불러오지 않는다
       if (requireOptionalNativeModule('ExpoPushTokenManager')) {
@@ -52,6 +51,9 @@ export function useIncomingCall() {
             const handle = (res: { actionIdentifier: string; notification: unknown }) => {
               const call = parseIncomingCall(res.notification);
               if (!call || !once(`${res.actionIdentifier}-${call.checkInCallId}`)) return;
+              Notifications.dismissNotificationAsync(`check-in-call-${call.checkInCallId}`).catch(
+                warn,
+              );
               if (res.actionIdentifier === DECLINE) {
                 declineCheckInCall(call.checkInCallId).catch(warn);
                 return;

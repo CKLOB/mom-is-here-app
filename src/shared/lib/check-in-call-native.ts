@@ -8,7 +8,7 @@ type Native = {
   takePending(): { action: 'answer' | 'decline'; checkInCallId: number }[];
   endCall(checkInCallId: number): void;
   addListener(
-    name: 'onVoipToken' | 'onAnswer' | 'onDecline',
+    name: 'onVoipToken' | 'onAnswer' | 'onDecline' | 'onEnd',
     cb: (e: { token?: string; checkInCallId?: number }) => void,
   ): { remove: () => void };
 };

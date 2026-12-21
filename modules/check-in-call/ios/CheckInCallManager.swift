@@ -22,6 +22,7 @@ public final class CheckInCallManager: NSObject, CXProviderDelegate {
   public var onToken: ((String) -> Void)?
   public var onAnswer: ((Int) -> Void)?
   public var onDecline: ((Int) -> Void)?
+  public var onEnd: ((Int) -> Void)?
 
   private override init() {
     let config = CXProviderConfiguration()
@@ -30,7 +31,7 @@ public final class CheckInCallManager: NSObject, CXProviderDelegate {
     config.supportedHandleTypes = [.generic]
     provider = CXProvider(configuration: config)
     super.init()
-    provider.setDelegate(self, queue: nil)
+    provider.setDelegate(self, queue: .main)
   }
 
   // MARK: 토큰
@@ -80,16 +81,24 @@ public final class CheckInCallManager: NSObject, CXProviderDelegate {
 
   /// 앱이 통화를 마쳤을 때 CallKit 통화도 끝낸다
   public func end(checkInCallId: Int) {
-    for (uuid, id) in calls where id == checkInCallId {
-      provider.reportCall(with: uuid, endedAt: Date(), reason: .remoteEnded)
-      forget(uuid)
+    onMain {
+      for (uuid, id) in self.calls where id == checkInCallId {
+        self.provider.reportCall(with: uuid, endedAt: Date(), reason: .remoteEnded)
+        self.forget(uuid)
+      }
     }
   }
 
   public func takePending() -> [[String: Any]] {
-    let out = pending
-    pending = []
-    return out
+    onMain { () -> [[String: Any]] in
+      let out = self.pending
+      self.pending = []
+      return out
+    }
+  }
+
+  private func onMain<T>(_ work: () -> T) -> T {
+    Thread.isMainThread ? work() : DispatchQueue.main.sync(execute: work)
   }
 
   private func forget(_ uuid: UUID) {
@@ -130,7 +139,9 @@ public final class CheckInCallManager: NSObject, CXProviderDelegate {
   public func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
     if let id = calls[action.callUUID] {
       // 받기 전에 끊으면 거절. 통화 중에 끊는 것은 앱의 통화 종료가 처리한다
-      if !answered.contains(action.callUUID) {
+      if answered.contains(action.callUUID) {
+        onEnd?(id)
+      } else {
         deliver(action: "decline", id: id)
       }
       forget(action.callUUID)

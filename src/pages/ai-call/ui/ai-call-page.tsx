@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { PersonaAvatar, usePersonas } from '@/entities/ai-persona';
@@ -123,9 +123,18 @@ export function AiCallPage() {
       setSaving(false);
     }
   };
+  const parsedCheckIn = Number(params.checkInCallId);
+  const checkInCallId = Number.isInteger(parsedCheckIn) && parsedCheckIn > 0 ? parsedCheckIn : 0;
   // 안부 전화를 받아서 들어왔으면 그 요청을 함께 보내 서버가 수락으로 기록하게 한다
   const withCheckIn = (b: StartAiCallBody): StartAiCallBody =>
-    params.checkInCallId ? { ...b, checkInCallId: Number(params.checkInCallId) } : b;
+    checkInCallId ? { ...b, checkInCallId } : b;
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!checkInCallId || autoStarted.current || call.phase !== 'idle') return;
+    autoStarted.current = true;
+    void call.start(withCheckIn(target.body));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkInCallId]);
   const label = target.label;
   const chosenPersona = myPersonas?.find((p) => p.id === target.personaId);
 

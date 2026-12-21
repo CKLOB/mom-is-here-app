@@ -52,6 +52,7 @@ export function useAiCall() {
   const callId = useRef<number | null>(null);
   const userEnded = useRef(false);
   const checkIn = useRef<number | null>(null);
+  const startSeq = useRef(0);
   const muted = useRef(false);
   const gotSummary = useRef(false);
   const summaryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -78,15 +79,25 @@ export function useAiCall() {
   }, []);
 
   /** 연결이 끊기면 요약이 없어도 종료 API는 부른다 (안 부르면 server가 최대 시간 뒤 닫는다) */
-  const finish = useCallback(async (id: number, stats: CallStats) => {
-    await endAiCall(request, id, stats).catch(() => {});
-    // 안부 전화로 시작했으면 iOS 시스템 통화 화면도 함께 끝낸다
-    if (checkIn.current !== null) checkInCallNative?.endCall(checkIn.current);
+  const endNative = useCallback(() => {
+    if (checkIn.current === null) return;
+    checkInCallNative?.endCall(checkIn.current);
+    checkIn.current = null;
   }, []);
+
+  const finish = useCallback(
+    async (id: number, stats: CallStats) => {
+      await endAiCall(request, id, stats).catch(() => {});
+      endNative();
+    },
+    [endNative],
+  );
 
   const start = useCallback(
     async (body: StartAiCallBody) => {
       setState({ ...INITIAL, phase: 'connecting' });
+      const token = ++startSeq.current;
+      const cancelled = () => startSeq.current !== token;
       userEnded.current = false;
       checkIn.current = body.checkInCallId ?? null;
       muted.current = false;
@@ -96,8 +107,19 @@ export function useAiCall() {
         const device = createDeviceAudio((frame) => session.current?.sendAudio(frame));
         audio.current = device;
         await device.start();
+        if (cancelled()) {
+          await cleanup();
+          endNative();
+          return;
+        }
 
         const res = await startAiCall(request, body);
+        if (cancelled()) {
+          void endAiCall(request, res.callId, { latenciesMs: [], bargeInCount: 0 }).catch(() => {});
+          await cleanup();
+          endNative();
+          return;
+        }
         callId.current = res.callId;
         patch({ notice: res.notice });
 
@@ -125,6 +147,7 @@ export function useAiCall() {
         s.connect();
       } catch (e) {
         await cleanup();
+        endNative();
         if (e instanceof MicPermissionError) fail('mic');
         // 안부 전화를 늦게 받으면 서버가 이미 부재중으로 바꿨다
         else if (
@@ -145,7 +168,7 @@ export function useAiCall() {
           });
       }
     },
-    [cleanup, fail, finish],
+    [cleanup, endNative, fail, finish],
   );
 
   const toggleMute = useCallback(() => {
@@ -181,13 +204,25 @@ export function useAiCall() {
 
   const reset = useCallback(() => setState(INITIAL), []);
 
-  // 화면을 떠나면 통화를 끊는다
+  useEffect(() => {
+    const native = checkInCallNative;
+    if (!native) return;
+    const sub = native.addListener('onEnd', (e) => {
+      if (e.checkInCallId !== checkIn.current) return;
+      if (session.current) end();
+      else startSeq.current++;
+    });
+    return () => sub.remove();
+  }, [end]);
+
   useEffect(
     () => () => {
+      startSeq.current++;
       session.current?.abort();
       void cleanup();
+      endNative();
     },
-    [cleanup],
+    [cleanup, endNative],
   );
 
   return { ...state, start, toggleMute, interrupt, end, registerTask, reset };
