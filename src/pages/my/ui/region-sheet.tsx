@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { districts, useStore } from '@/entities/demo';
+import { regions, toRegion, useStore } from '@/entities/demo';
 import { Cta, Field, Pill, Sheet, Text } from '@/shared/ui';
 
 type Props = { visible: boolean; onClose: () => void };
@@ -12,8 +12,8 @@ export function RegionSheet({ visible, onClose }: Props) {
   const set = useStore((s) => s.set);
   const showToast = useStore((s) => s.showToast);
   const [q, setQ] = useState('');
-  const [pick, setPick] = useState(region);
-  const list = districts.filter((d) => d.includes(q.trim()));
+  const [pick, setPick] = useState(toRegion(region));
+  const list = regions.filter((d) => d.includes(q.trim()));
   return (
     <Sheet visible={visible} onClose={onClose}>
       <Text variant="head">날씨 볼 지역</Text>
@@ -21,7 +21,7 @@ export function RegionSheet({ visible, onClose }: Props) {
         위치 권한 없이 고른 지역의 날씨로 챙겨요.
       </Text>
       <View className="mt-4">
-        <Field value={q} onChangeText={setQ} placeholder="구 · 시 이름으로 찾기" />
+        <Field value={q} onChangeText={setQ} placeholder="시 · 도 이름으로 찾기" />
       </View>
       <View className="mt-3 flex-row flex-wrap gap-2">
         {list.map((d) => (
