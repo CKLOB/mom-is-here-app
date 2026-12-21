@@ -5,7 +5,9 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { StateGate, useStore } from '@/entities/demo';
 import { MainHeader } from '@/features/main-header';
+import { useFamilyRecipeActions } from '@/entities/family-recipe';
 import { useGuide } from '@/entities/guide';
+import { useMyProfile } from '@/entities/member';
 import { KNOWLEDGE_LABEL, useKnowledgeDocs, type KnowledgeCategory } from '@/entities/knowledge';
 import { toMyTipView, useDeleteTip, useMyTips, useReportTip, useTipSave } from '@/entities/tip';
 import { useFamilyRecipeList, useTipFeed } from '@/features/knowledge';
@@ -18,8 +20,11 @@ import {
   ErrorState,
   Icon,
   Illust,
+  ListCard,
   MiniBtn,
+  Row,
   Screen,
+  SectionTitle,
   Skeleton,
   Text,
   Tile,
@@ -95,6 +100,9 @@ export function KnowhowPage() {
   const tipSave = useTipSave();
   const report = useReportTip();
   const familyRecipes = familyList.recipes;
+  const pendingRecipes = familyList.pending;
+  const myId = useMyProfile().data?.id;
+  const { approve, reject } = useFamilyRecipeActions();
   const myTipsQuery = useMyTips();
   const deleteTip = useDeleteTip();
   const myTips = (myTipsQuery.data ?? []).map(toMyTipView);
@@ -177,7 +185,8 @@ export function KnowhowPage() {
   );
 
   return (
-    <Screen header={header}>
+    // 탭 바로 아래 간격은 16px로 통일한다. 칩이 있는 탭은 칩 줄(위아래 16px)이 그 간격을 이미 만든다
+    <Screen header={header} contentClassName={tab === 'recipe' ? 'pt-4' : undefined}>
       <StateGate skeleton="tiles" className="">
         {tab === 'guide' && (
           <View className="mb-3 gap-2.5">
@@ -215,13 +224,60 @@ export function KnowhowPage() {
           ))}
 
         {tab === 'recipe' && (
-          <View className="mb-3">
+          <View className="mb-3 gap-2.5">
+            <Banner
+              icon="write"
+              title="우리 집 레시피 적기"
+              sub="가족이 확인하면 가족 레시피에 올라와요"
+              onPress={() => router.push('/knowhow/recipe-write')}
+            />
             <Banner
               icon="sparkleFill"
               title="가진 재료로 요리 추천받기"
               sub="가족 레시피를 먼저, 없으면 AI가 제안해요"
               onPress={() => router.push('/knowhow/recommend')}
             />
+          </View>
+        )}
+        {tab === 'recipe' && pendingRecipes.length > 0 && (
+          <View className="mb-3">
+            <SectionTitle>승인을 기다리는 레시피</SectionTitle>
+            <ListCard>
+              {pendingRecipes.map((r, i) => {
+                const mine = r.authorMemberId === myId;
+                const fail = () => showToast('처리하지 못했어요. 다시 시도해 주세요');
+                return (
+                  <Row
+                    key={r.id}
+                    divider={i > 0}
+                    title={r.title}
+                    sub={mine ? '가족이 확인하면 올라와요' : '승인하면 가족 레시피에 올라가요'}
+                    right={
+                      mine ? (
+                        <Text variant="sub" weight="medium" tone="text3">
+                          대기 중
+                        </Text>
+                      ) : (
+                        <View className="flex-row gap-2">
+                          <MiniBtn onPress={() => reject.mutate(r.id, { onError: fail })}>
+                            거절
+                          </MiniBtn>
+                          <MiniBtn
+                            onPress={() =>
+                              approve.mutate(r.id, {
+                                onSuccess: () => showToast('승인했어요'),
+                                onError: fail,
+                              })
+                            }>
+                            승인
+                          </MiniBtn>
+                        </View>
+                      )
+                    }
+                  />
+                );
+              })}
+            </ListCard>
           </View>
         )}
         {tab === 'recipe' &&
