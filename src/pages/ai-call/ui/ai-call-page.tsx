@@ -1,7 +1,9 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { PersonaAvatar, usePersonas } from '@/entities/ai-persona';
+import { parentName, useClones } from '@/entities/clone';
 import { useStore } from '@/entities/demo';
 import {
   CYCLE_DAYS,
@@ -10,7 +12,13 @@ import {
   cycleLabel,
   type RoutineCategory,
 } from '@/entities/routine';
-import { TASK_NAME_MAX, useAiCall, type Persona, type TaskCandidate } from '@/features/ai-call';
+import {
+  TASK_NAME_MAX,
+  useAiCall,
+  type Persona,
+  type StartAiCallBody,
+  type TaskCandidate,
+} from '@/features/ai-call';
 import {
   AppBar,
   Avatar,
@@ -35,6 +43,15 @@ const PERSONAS: readonly [Persona, string][] = [
   ['DAD', 'AI 아빠'],
 ];
 
+/** 통화할 상대. 기본 AI, 부모 클론, 내가 만든 AI 엄마 중 하나 */
+type Target = {
+  key: string;
+  label: string;
+  body: StartAiCallBody;
+  /** 통화 화면 아바타용 AI 엄마 */
+  personaId?: number;
+};
+
 /** 작업 후보를 등록하기 전에 사용자가 확인·수정하는 값 */
 type TaskDraft = {
   index: number;
@@ -58,7 +75,32 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 export function AiCallPage() {
   const call = useAiCall();
   const showToast = useStore((s) => s.showToast);
-  const [persona, setPersona] = useState<Persona>('MOM');
+  const params = useLocalSearchParams<{ target?: string; checkInCallId?: string }>();
+  const clones = useClones().data;
+  const myPersonas = usePersonas().data;
+  const targets: Target[] = [
+    ...PERSONAS.map(([k, l]) => ({ key: k, label: l, body: { persona: k } })),
+    // 승인까지 끝난 부모 클론은 그 부모가 등록한 목소리로 말한다 (없으면 서버가 기본 음성으로 바꾼다)
+    ...(clones ?? [])
+      .filter((c) => c.status === 'ACTIVE')
+      .map((c) => ({
+        key: `clone-${c.id}`,
+        label: `${parentName(c.parentLabel)} 클론`,
+        body: { persona: c.parentLabel, cloneId: c.id, voiceOwnerId: c.parentMemberId },
+      })),
+    ...(myPersonas ?? []).map((p) => ({
+      key: `persona-${p.id}`,
+      label: p.name,
+      body: { persona: 'MOM' as Persona, personaId: p.id },
+      personaId: p.id,
+    })),
+  ];
+  const [picked, setPicked] = useState<string | null>(null);
+  // 엄빠 탭에서 클론이나 내 엄마와 대화하다 넘어오면 그 상대를 먼저 고른다
+  const wanted = params.target
+    ? targets.find((t) => t.key.startsWith(params.target as string))?.key
+    : undefined;
+  const target = targets.find((t) => t.key === (picked ?? wanted)) ?? targets[0];
   const [draft, setDraft] = useState<TaskDraft | null>(null);
   const [saving, setSaving] = useState(false);
   const edit = (p: Partial<TaskDraft>) => setDraft((d) => (d ? { ...d, ...p } : d));
@@ -81,7 +123,11 @@ export function AiCallPage() {
       setSaving(false);
     }
   };
-  const label = PERSONAS.find(([k]) => k === persona)![1];
+  // 안부 전화를 받아서 들어왔으면 그 요청을 함께 보내 서버가 수락으로 기록하게 한다
+  const withCheckIn = (b: StartAiCallBody): StartAiCallBody =>
+    params.checkInCallId ? { ...b, checkInCallId: Number(params.checkInCallId) } : b;
+  const label = target.label;
+  const chosenPersona = myPersonas?.find((p) => p.id === target.personaId);
 
   const header = <AppBar title="AI 엄빠 통화" onBack={goBack} />;
 
@@ -91,7 +137,7 @@ export function AiCallPage() {
         header={header}
         footer={
           <BottomCTA>
-            <Cta icon="phoneFill" onPress={() => call.start(persona)}>
+            <Cta icon="phoneFill" onPress={() => call.start(withCheckIn(target.body))}>
               {`${label}에게 전화하기`}
             </Cta>
           </BottomCTA>
@@ -100,10 +146,14 @@ export function AiCallPage() {
           art="bubble"
           title="AI 엄빠와 통화해요"
           sub="물어보고 싶은 걸 말로 편하게 이야기해요. 통화는 녹음하지 않아요.">
-          <View className="flex-row gap-2">
-            {PERSONAS.map(([k, l]) => (
-              <Pill key={k} on={persona === k} onPress={() => setPersona(k)} size="md">
-                {l}
+          <View className="flex-row flex-wrap gap-2">
+            {targets.map((t) => (
+              <Pill
+                key={t.key}
+                on={target.key === t.key}
+                onPress={() => setPicked(t.key)}
+                size="md">
+                {t.label}
               </Pill>
             ))}
           </View>
@@ -128,7 +178,7 @@ export function AiCallPage() {
         <ErrorState
           title="통화를 이어가지 못했어요"
           sub={call.error ?? undefined}
-          onRetry={call.retryable ? () => call.start(persona) : call.reset}
+          onRetry={call.retryable ? () => call.start(withCheckIn(target.body)) : call.reset}
         />
       </Screen>
     );
@@ -272,7 +322,11 @@ export function AiCallPage() {
       <View accessibilityLiveRegion="polite">
         <StepCard art="bubble" title={label} sub={status}>
           <View className="items-center">
-            <Avatar name={label} size={64} ai />
+            {chosenPersona ? (
+              <PersonaAvatar persona={chosenPersona} size={64} />
+            ) : (
+              <Avatar name={label} size={64} ai />
+            )}
           </View>
           {!!call.notice && (
             <Note className="mt-4">

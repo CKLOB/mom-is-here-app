@@ -203,7 +203,18 @@ export function ParentsPage() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="AI 엄빠와 통화"
-              onPress={() => router.push('/ai-call')}
+              onPress={() =>
+                router.push({
+                  pathname: '/ai-call',
+                  // 지금 대화 중인 상대와 그대로 통화한다
+                  params:
+                    persona === 'mom'
+                      ? { target: 'clone' }
+                      : persona === 'custom' && mine
+                        ? { target: `persona-${mine.id}` }
+                        : {},
+                })
+              }
               hitSlop={6}
               className="size-10 items-center justify-center">
               <Icon name="phoneFill" size={24} className="text-text-off" />
