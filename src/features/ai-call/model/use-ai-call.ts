@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRefreshRoutines, type CreateRoutineBody } from '@/entities/routine';
 import { request } from '@/shared/api';
 
-import { endAiCall, registerAiCallTask, startAiCall, type Persona } from '../api/ai-calls';
+import { endAiCall, registerAiCallTask, startAiCall, type StartAiCallBody } from '../api/ai-calls';
 import { createDeviceAudio, MicPermissionError, type DeviceAudio } from '../lib/device-audio';
 import { AiCallSession, type CallStats } from './call-session';
 import { FAILURE_MESSAGE, type CallFailure, type TaskCandidate } from './protocol';
@@ -81,7 +81,7 @@ export function useAiCall() {
   }, []);
 
   const start = useCallback(
-    async (persona: Persona) => {
+    async (body: StartAiCallBody) => {
       setState({ ...INITIAL, phase: 'connecting' });
       userEnded.current = false;
       muted.current = false;
@@ -92,7 +92,7 @@ export function useAiCall() {
         audio.current = device;
         await device.start();
 
-        const res = await startAiCall(request, { persona });
+        const res = await startAiCall(request, body);
         callId.current = res.callId;
         patch({ notice: res.notice });
 

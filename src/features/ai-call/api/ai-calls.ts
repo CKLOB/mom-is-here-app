@@ -7,6 +7,10 @@ export type StartAiCallBody = {
   persona: Persona;
   cloneId?: number;
   voiceOwnerId?: number;
+  /** 내가 만든 AI 엄마 */
+  personaId?: number;
+  /** 안부 전화를 받아서 시작할 때 그 요청 ID */
+  checkInCallId?: number;
 };
 
 export type StartAiCallResponse = {
