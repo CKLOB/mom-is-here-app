@@ -26,6 +26,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       { android: { extraMavenRepos: ['https://devrepo.kakao.com/nexus/content/groups/public/'] } },
     ],
     ['@react-native-seoul/kakao-login', { kakaoAppKey: KAKAO_NATIVE_APP_KEY ?? 'missing' }],
+    // SDK 58 AppDelegate에는 카카오 라이브러리 플러그인이 끼워 넣을 함수가 없어서, 카카오톡 로그인 콜백을 직접 연결한다
+    './plugins/with-kakao-open-url',
     // iosUrlScheme = iOS 클라이언트 ID를 뒤집은 값 (com.googleusercontent.apps.xxx)
     [
       '@react-native-google-signin/google-signin',
