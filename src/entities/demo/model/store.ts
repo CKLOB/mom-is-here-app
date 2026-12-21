@@ -38,7 +38,7 @@ export type Store = {
   region: string;
   /** 가입을 막 마쳐 홈에서 튜토리얼을 보여줄 차례 */
   tutorialPending: boolean;
-  /** 엄마 안부 전화 설정. 서버 API가 생기기 전까지 기기에 저장한다 (서버 이슈 #149) */
+  /** 엄마 안부 전화 설정. 서버 설정과 맞추며(settings-sync) 화면은 이 값을 바로 읽는다 */
   checkIn: CheckInSetting;
   /** 엄빠 탭에서 대화 중인 내가 만든 AI 엄마. 없으면 null */
   personaId: number | null;
