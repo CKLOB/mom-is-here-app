@@ -35,6 +35,8 @@ export type CalEvent = {
   title: string;
   place?: string;
   note?: string;
+  /** 앱에서 직접 넣은 일정. 기기 캘린더에서 가져온 일정은 거기서 지운다 */
+  manual?: boolean;
 };
 
 export type Basis = 'observed' | 'estimated';

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { createCalendarEvent, fetchMonth, fetchToday } from '../api/calendar';
+import { createCalendarEvent, deleteCalendarEvent, fetchMonth, fetchToday } from '../api/calendar';
 
 const KEY = ['calendar-today'] as const;
 
@@ -9,15 +9,22 @@ export const useMonth = (year: number, month: number) =>
 
 export const useToday = () => useQuery({ queryKey: KEY, queryFn: fetchToday });
 
-export function useCreateEvent() {
+/** 일정이 바뀌면 오늘·월간 목록과 오늘 브리핑을 다시 받는다 */
+export function useRefreshCalendar() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: createCalendarEvent,
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: KEY });
-      qc.invalidateQueries({ queryKey: ['calendar-month'] });
-      // 일정이 바뀌면 오늘 브리핑에도 영향을 줄 수 있다
-      qc.invalidateQueries({ queryKey: ['briefing-today'] });
-    },
-  });
+  return () => {
+    qc.invalidateQueries({ queryKey: KEY });
+    qc.invalidateQueries({ queryKey: ['calendar-month'] });
+    qc.invalidateQueries({ queryKey: ['briefing-today'] });
+  };
+}
+
+export function useCreateEvent() {
+  const refresh = useRefreshCalendar();
+  return useMutation({ mutationFn: createCalendarEvent, onSuccess: refresh });
+}
+
+export function useDeleteEvent() {
+  const refresh = useRefreshCalendar();
+  return useMutation({ mutationFn: deleteCalendarEvent, onSuccess: refresh });
 }

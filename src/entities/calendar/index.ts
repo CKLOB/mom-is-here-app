@@ -1,9 +1,19 @@
 export {
+  createCalendarEvent,
+  deleteCalendarEvent,
+  fetchMonth,
   type CalendarChore,
   type CalendarDay,
   type CalendarEvent,
+  type CalendarEventBody,
   type CalendarMonth,
   type TodaySnapshot,
   type Weather,
 } from './api/calendar';
-export { useCreateEvent, useMonth, useToday } from './model/use-calendar';
+export {
+  useCreateEvent,
+  useDeleteEvent,
+  useMonth,
+  useRefreshCalendar,
+  useToday,
+} from './model/use-calendar';
