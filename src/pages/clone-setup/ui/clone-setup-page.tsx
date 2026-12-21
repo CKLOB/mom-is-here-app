@@ -165,9 +165,12 @@ export function CloneSetupPage() {
         </Text>
       </View>
       {clones.isPending ? (
-        <Skeleton variant="list" />
+        <View className="mt-4">
+          <Skeleton variant="list" />
+        </View>
       ) : list.length === 0 ? (
         <EmptyState
+          className="mt-4"
           art="bubble"
           title="아직 요청한 클론이 없어요"
           sub={'부모님께 요청하면 인터뷰를 거쳐\n승인한 내용만 답변에 써요'}>

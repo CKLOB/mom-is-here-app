@@ -71,7 +71,9 @@ export function FamilyPage() {
             onChange={(k) => router.setParams({ tab: k === 'feed' ? 'feed' : undefined })}
           />
         </>
-      }>
+      }
+      // 탭 바로 아래 간격은 16px로 통일한다
+      contentClassName="pt-4">
       <StateGate skeleton={tab === 'letters' ? 'feed' : 'list'} empty={<NoFamily />}>
         {tab === 'letters' ? <Letters /> : <Feed />}
       </StateGate>
