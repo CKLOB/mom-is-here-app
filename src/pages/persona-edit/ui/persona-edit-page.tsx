@@ -71,7 +71,7 @@ function saveError(e: unknown) {
 export function PersonaEditPage() {
   const params = useLocalSearchParams<{ id?: string }>();
   const id = params.id ? Number(params.id) : null;
-  const { persona, isPending, isError, refetch } = usePersona(id);
+  const { persona, isPending, refetch } = usePersona(id);
   const list = usePersonas();
 
   if (id != null && isPending) {
@@ -81,7 +81,7 @@ export function PersonaEditPage() {
       </Screen>
     );
   }
-  if (id != null && (isError || !persona)) {
+  if (id != null && !persona) {
     return (
       <Screen header={<AppBar title="AI 엄마 수정" onBack={back} />}>
         <ErrorState onRetry={() => refetch()} />
@@ -103,6 +103,7 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
   const [tone, setTone] = useState(toneId(persona?.tonePreset ?? null));
   const [photo, setPhoto] = useState<PhotoDraft>({ kind: 'keep' });
   const [saving, setSaving] = useState(false);
+  const [createdId, setCreatedId] = useState<number | null>(null);
 
   const editing = !!persona;
   const valid = !!name.trim() && !!relation.trim() && !full;
@@ -140,11 +141,19 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
         traits: traits.trim(),
         tonePreset: tone === 'none' ? undefined : TONE_OF[tone],
       };
-      const saved = editing
-        ? await update.mutateAsync({ id: persona.id, body })
-        : await create.mutateAsync(body);
-      if (photo.kind === 'new') await uploadPhoto.mutateAsync({ id: saved.id, file: photo.file });
-      if (photo.kind === 'remove' && persona?.hasPhoto) await deletePhoto.mutateAsync(saved.id);
+      const existingId = persona?.id ?? createdId;
+      const saved =
+        existingId != null
+          ? await update.mutateAsync({ id: existingId, body })
+          : await create.mutateAsync(body);
+      setCreatedId(saved.id);
+      try {
+        if (photo.kind === 'new') await uploadPhoto.mutateAsync({ id: saved.id, file: photo.file });
+        if (photo.kind === 'remove' && persona?.hasPhoto) await deletePhoto.mutateAsync(saved.id);
+      } catch (e) {
+        showToast(`저장은 됐지만 ${saveError(e)}`);
+        return;
+      }
       showToast(editing ? '저장했어요' : `${saved.name}을(를) 만들었어요`);
       back();
     } catch (e) {

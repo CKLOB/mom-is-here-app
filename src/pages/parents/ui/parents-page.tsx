@@ -186,7 +186,7 @@ export function ParentsPage() {
     setText('');
     ai.ask(q).then(speak);
   };
-  const canSend = !!text.trim() && !typing;
+  const canSend = !!text.trim() && !typing && (persona !== 'custom' || !!mine);
 
   const momOff = !activeClone;
   const personas = PERSONAS.map(([k, l]) =>

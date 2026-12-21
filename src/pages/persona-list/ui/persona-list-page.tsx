@@ -63,7 +63,7 @@ export function PersonaListPage() {
       )}
       {data && count > 0 && (
         <ListCard>
-          {data.map((p, i) => (
+          {data.map((p) => (
             <Row key={p.id} p={p} active={selected === p.id} />
           ))}
         </ListCard>
