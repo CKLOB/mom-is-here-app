@@ -23,6 +23,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     blockedPermissions: ['android.permission.WRITE_CALENDAR'],
   },
   plugins: [
+    // 플러그인은 나중에 등록된 것부터 실행되므로, 가장 먼저 등록해야 image-picker가 지운 마이크 권한을 마지막에 되살린다
+    './plugins/with-keep-record-audio',
     ...(config.plugins ?? []),
     // 기기 캘린더는 일정 제목·시각을 읽기만 한다. 쓰기 권한은 받지 않는다
     [
