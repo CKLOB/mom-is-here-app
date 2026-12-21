@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
@@ -7,7 +7,11 @@ import { useBriefingActions, useTodayBriefing, type BriefingItem } from '@/entit
 import { useToday } from '@/entities/calendar';
 import { parentName, useClones } from '@/entities/clone';
 import { BasisTag, styles, useStore, type CalEvent } from '@/entities/demo';
-import { minutesUntilMidnight, useSnoozeNotifications } from '@/entities/notification';
+import {
+  minutesUntilMidnight,
+  useNotificationSetting,
+  useSnoozeNotifications,
+} from '@/entities/notification';
 import { useShoppingItems } from '@/entities/shopping';
 import { usePermission } from '@/features/permission';
 import { cn } from '@/shared/lib/cn';
@@ -81,10 +85,27 @@ export function Today({ onListLayout, onScrollToList }: Props) {
     (c) => c.status === 'INVITED' || c.status === 'CONSENTED' || c.status === 'INTERVIEWING',
   );
   const snooze = useSnoozeNotifications();
+  // 미루기 중이면 한마디 카드가 쉬는 상태로 바뀐다
+  const snoozeUntil = useNotificationSetting().data?.snoozeUntil;
+  const [now, setNow] = useState(() => Date.now());
+  const [resumed, setResumed] = useState<string | null>(null);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  const snoozedUntil =
+    snoozeUntil && snoozeUntil !== resumed && new Date(snoozeUntil).getTime() > now
+      ? new Date(snoozeUntil)
+      : null;
   // 서버는 알림 하나가 아니라 잔소리 전체를 정한 시각까지 멈춘다
   const pause = (minutes: number, done: string) =>
     snooze.mutate(minutes, {
-      onSuccess: () => s.showToast(done),
+      onSuccess: (setting) => {
+        setNow(Date.now());
+        // 서버에 미루기를 취소하는 API가 없어 1분만 미루고, 그 값은 쉬는 중으로 치지 않는다
+        setResumed(minutes === 1 ? (setting.snoozeUntil ?? null) : null);
+        s.showToast(done);
+      },
       onError: failed,
     });
 
@@ -221,22 +242,32 @@ export function Today({ onListLayout, onScrollToList }: Props) {
           </View>
         </View>
         <View className="mt-4 rounded-inset bg-inset px-4 py-3.5">
-          <Text>{NAGS[s.style]}</Text>
+          <Text>
+            {snoozedUntil ? `${hm(snoozedUntil.toISOString())}까지 잔소리를 쉴게요` : NAGS[s.style]}
+          </Text>
         </View>
-        <View className="mt-3 flex-row gap-2">
-          <View className="flex-1">
-            <MiniBtn icon="clock" onPress={() => pause(60, '1시간 뒤에 다시 알려줄게요')}>
-              1시간 뒤에
+        {snoozedUntil ? (
+          <View className="mt-3">
+            <MiniBtn icon="clock" onPress={() => pause(1, '다시 알려줄게요')}>
+              다시 받을래요
             </MiniBtn>
           </View>
-          <View className="flex-1">
-            <MiniBtn
-              icon="moon"
-              onPress={() => pause(minutesUntilMidnight(), '오늘은 잔소리를 그만할게요')}>
-              오늘 그만
-            </MiniBtn>
+        ) : (
+          <View className="mt-3 flex-row gap-2">
+            <View className="flex-1">
+              <MiniBtn icon="clock" onPress={() => pause(60, '1시간 뒤에 다시 알려줄게요')}>
+                1시간 뒤에
+              </MiniBtn>
+            </View>
+            <View className="flex-1">
+              <MiniBtn
+                icon="moon"
+                onPress={() => pause(minutesUntilMidnight(), '오늘은 잔소리를 그만할게요')}>
+                오늘 그만
+              </MiniBtn>
+            </View>
           </View>
-        </View>
+        )}
       </View>
 
       <SectionTitle
