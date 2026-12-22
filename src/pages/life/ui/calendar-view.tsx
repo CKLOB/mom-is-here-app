@@ -5,11 +5,11 @@ import { Pressable, View } from 'react-native';
 import { useMonth, type CalendarDay } from '@/entities/calendar';
 import type { CalEvent } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import { ErrorState, Icon, ListCard, SectionTitle, Skeleton, Text } from '@/shared/ui';
 
 import { EventRow, useConfirmDeleteEvent } from './event-row';
-
-const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+import { messages } from './messages';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const dateKey = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
@@ -19,6 +19,7 @@ const hm = (iso: string) => {
 };
 
 export function CalendarView() {
+  const t = useT(messages);
   const now = new Date();
   const [ym, setYm] = useState({ year: now.getFullYear(), month: now.getMonth() + 1 });
   const [sel, setSel] = useState(now.getDate());
@@ -51,15 +52,13 @@ export function CalendarView() {
     <View>
       <View className="rounded-card bg-card px-3 pb-3 pt-5">
         <View className="flex-row items-center justify-between px-2">
-          <Text variant="head">
-            {ym.year}년 {ym.month}월
-          </Text>
+          <Text variant="head">{t.monthTitle(ym.year, ym.month)}</Text>
           <View className="flex-row items-center gap-1">
             {([-1, 1] as const).map((delta) => (
               <Pressable
                 key={delta}
                 accessibilityRole="button"
-                accessibilityLabel={delta < 0 ? '이전 달' : '다음 달'}
+                accessibilityLabel={delta < 0 ? t.prevMonth : t.nextMonth}
                 hitSlop={8}
                 onPress={() => move(delta)}
                 className="size-9 items-center justify-center rounded-inset active:bg-inset">
@@ -73,7 +72,7 @@ export function CalendarView() {
           </View>
         </View>
         <View className="mt-4 flex-row">
-          {WEEK.map((w) => (
+          {t.week.map((w) => (
             <Text key={w} variant="meta" tone="text3" className="flex-1 pb-2 text-center">
               {w}
             </Text>
@@ -123,11 +122,11 @@ export function CalendarView() {
             className="flex-row items-center gap-1 active:opacity-60">
             <Icon name="plus" size={14} className="text-text-3" />
             <Text variant="sub" tone="text3">
-              일정 넣기
+              {t.addEvent}
             </Text>
           </Pressable>
         }>
-        {ym.month}월 {Math.min(sel, lastDay)}일
+        {t.dayTitle(ym.month, Math.min(sel, lastDay))}
       </SectionTitle>
       {query.isPending ? (
         <Skeleton variant="list" />
@@ -136,9 +135,7 @@ export function CalendarView() {
       ) : dayEvents.length + dayChores.length === 0 ? (
         <View className="rounded-card bg-card py-10">
           <Text variant="sub" tone="text3" className="text-center">
-            {query.data?.calendarIntegrated === false
-              ? '캘린더 연동을 켜면 일정도 보여요'
-              : '비어 있는 날이에요'}
+            {query.data?.calendarIntegrated === false ? t.calendarOffHint : t.emptyDay}
           </Text>
         </View>
       ) : (
@@ -149,7 +146,7 @@ export function CalendarView() {
           {dayChores.map((c) => (
             <View key={c.routineId} className="flex-row gap-4 px-5 py-4">
               <Text variant="sub" weight="medium" tone="text3" className="w-11 shrink-0">
-                할 일
+                {t.task}
               </Text>
               <Text weight="medium">{c.title}</Text>
             </View>
