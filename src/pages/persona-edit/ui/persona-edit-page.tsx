@@ -66,6 +66,15 @@ function saveError(e: unknown) {
   return '저장하지 못했어요. 다시 시도해 주세요';
 }
 
+function photoError(e: unknown) {
+  if (e instanceof ApiError) {
+    if (e.status === 413) return '사진이 너무 커서 올리지 못했어요. 2MB 이하로 다시 올려 주세요';
+    if (e.status === 400 && e.message) return `사진을 올리지 못했어요. ${e.message}`;
+    return `사진을 올리지 못했어요 (${e.status}). 수정에서 다시 올려 주세요`;
+  }
+  return '사진을 올리지 못했어요. 인터넷 연결을 확인하고 수정에서 다시 올려 주세요';
+}
+
 export function PersonaEditPage() {
   const params = useLocalSearchParams<{ id?: string }>();
   const id = params.id ? Number(params.id) : null;
@@ -145,7 +154,8 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
         if (photo.kind === 'new') await uploadPhoto.mutateAsync({ id: saved.id, file: photo.file });
         if (photo.kind === 'remove' && persona?.hasPhoto) await deletePhoto.mutateAsync(saved.id);
       } catch (e) {
-        showToast(`저장은 됐지만 ${saveError(e)}`);
+        showToast(`${editing ? '저장했지만' : `${saved.name}을(를) 만들었지만`} ${photoError(e)}`);
+        back();
         return;
       }
       showToast(editing ? '저장했어요' : `${saved.name}을(를) 만들었어요`);
