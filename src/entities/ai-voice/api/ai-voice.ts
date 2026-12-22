@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 
+import { filePart } from '@/shared/lib/file-part';
 import { request, requestRaw } from '@/shared/api';
 
 export async function transcribeAudio(uri: string, type: string): Promise<string> {
@@ -8,7 +9,7 @@ export async function transcribeAudio(uri: string, type: string): Promise<string
   if (Platform.OS === 'web') {
     form.append('audio', await (await fetch(uri)).blob(), name);
   } else {
-    form.append('audio', { uri, name, type } as unknown as Blob);
+    form.append('audio', filePart(uri, name, type));
   }
   const r = await request<{ text: string }>('/v1/ai-voice/transcriptions', {
     method: 'POST',

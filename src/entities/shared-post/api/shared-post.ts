@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 
+import { filePart } from '@/shared/lib/file-part';
 import { apiUrl, request } from '@/shared/api';
 
 export type SharedPost = {
@@ -35,7 +36,7 @@ export async function attachPostImage(id: number, file: PostImageFile) {
   if (Platform.OS === 'web') {
     form.append('image', await (await fetch(file.uri)).blob(), name);
   } else {
-    form.append('image', { uri: file.uri, name, type } as unknown as Blob);
+    form.append('image', filePart(file.uri, name, type));
   }
   return request<SharedPost>(`/v1/shares/${id}/image`, { method: 'PUT', body: form });
 }
