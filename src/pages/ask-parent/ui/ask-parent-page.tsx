@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { useStore } from '@/entities/demo';
 import { useAskParent } from '@/entities/parent-question';
 import { useParents } from '@/features/family';
+import { InviteSheet } from '@/features/invite';
 import { cn } from '@/shared/lib/cn';
 import {
   AppBar,
@@ -30,6 +31,7 @@ export function AskParentPage() {
   const ask = useAskParent();
   const { parents, isPending } = useParents();
   const [picked, setPicked] = useState<number | null>(null);
+  const [invite, setInvite] = useState(false);
   const [text, setText] = useState(params.question ?? '');
   const target = parents.find((x) => x.memberId === picked) ?? parents[0];
   const to = target?.name ?? '부모님';
@@ -94,7 +96,15 @@ export function AskParentPage() {
             })}
           </View>
           {!isPending && parents.length === 0 && (
-            <Note className="mt-3">연결된 부모님이 없어요. 먼저 부모님을 초대해 주세요.</Note>
+            <>
+              <Note className="mt-3">
+                부모님으로 연결된 사람이 없어요. 가족으로 연결했다면 연결을 끊고 부모님으로 다시
+                초대해 주세요.
+              </Note>
+              <Cta tone="fill" className="mt-3" onPress={() => setInvite(true)}>
+                부모님 초대하기
+              </Cta>
+            </>
           )}
           {!!params.reason && <Note className="mt-3">{params.reason}</Note>}
           <TextArea
@@ -107,6 +117,7 @@ export function AskParentPage() {
           />
         </View>
       </Screen>
+      <InviteSheet who={invite ? '부모님' : null} onClose={() => setInvite(false)} />
     </>
   );
 }
