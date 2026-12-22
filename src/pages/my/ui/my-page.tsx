@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { usePersonas } from '@/entities/ai-persona';
-import { styles, useStore } from '@/entities/demo';
+import { useRegionLabel, useStore, useStyles } from '@/entities/demo';
 import { useMyProfile } from '@/entities/member';
 import { dailyLimit, useNotificationSetting } from '@/entities/notification';
 import { usePermission } from '@/features/permission';
+import { useT } from '@/shared/lib/i18n';
 import {
   Avatar,
   Chips,
@@ -19,6 +20,7 @@ import {
   Toggle,
 } from '@/shared/ui';
 
+import { messages } from './messages';
 import { NameSheet } from './name-sheet';
 import { RegionSheet } from './region-sheet';
 
@@ -26,18 +28,21 @@ type SheetKind = 'region' | 'name';
 
 export function MyPage() {
   const s = useStore();
+  const t = useT(messages);
+  const styles = useStyles();
+  const regionLabel = useRegionLabel();
   const notif = useNotificationSetting().data;
   const nagSub = !notif
-    ? '잔소리 강도 · 조용한 시간'
+    ? t.nagDefault
     : notif.enabled
-      ? `하루 최대 ${dailyLimit(notif.intensity)}회`
-      : '꺼져 있어요';
+      ? t.nagLimit(dailyLimit(notif.intensity))
+      : t.off;
   const [sheet, setSheet] = useState<SheetKind | null>(null);
   const [regionKey, setRegionKey] = useState(0);
   const [nameKey, setNameKey] = useState(0);
   const profile = useMyProfile().data;
   const personas = usePersonas();
-  const myName = profile?.displayName ?? '내 계정';
+  const myName = profile?.displayName ?? t.myAccount;
   const calendar = usePermission('calendar');
   const close = () => {
     setSheet(null);
@@ -49,13 +54,13 @@ export function MyPage() {
       header={
         <View className="h-14 justify-center px-5">
           <Text variant="title" accessibilityRole="header">
-            마이
+            {t.title}
           </Text>
         </View>
       }>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="가족에게 보이는 이름 바꾸기"
+        accessibilityLabel={t.editName}
         disabled={!profile}
         onPress={() => {
           setNameKey((k) => k + 1);
@@ -68,13 +73,13 @@ export function MyPage() {
             {myName}
           </Text>
           <Text variant="sub" tone="text3">
-            {s.region}
+            {regionLabel(s.region)}
           </Text>
         </View>
         {!!profile && <Icon name="chevronRight" size={20} className="text-text-off" />}
       </Pressable>
 
-      <SectionTitle>엄빠 AI 말투</SectionTitle>
+      <SectionTitle>{t.styleSection}</SectionTitle>
       <View className="rounded-card bg-card pb-5">
         <Chips
           items={styles.map((x) => [x.id, x.name] as const)}
@@ -82,44 +87,44 @@ export function MyPage() {
           onChange={s.setStyle}
         />
         <View className="mx-5 flex-row items-start gap-3 rounded-inset bg-inset p-4">
-          <Avatar name="엄빠" ai size={28} />
+          <Avatar name={t.momDad} ai size={28} />
           <Text className="flex-1">{styles.find((x) => x.id === s.style)?.sample}</Text>
         </View>
       </View>
 
-      <SectionTitle>생활 케어</SectionTitle>
+      <SectionTitle>{t.careSection}</SectionTitle>
       <ListCard>
-        <LinkRow title="잔소리 · 알림" sub={nagSub} onPress={() => go('/my/nag')} />
+        <LinkRow title={t.nag} sub={nagSub} onPress={() => go('/my/nag')} />
         <LinkRow
-          title="내 AI 가족"
-          sub={personas.data ? `${personas.data.length}명` : undefined}
+          title={t.myAiFamily}
+          sub={personas.data ? t.personaCount(personas.data.length) : undefined}
           onPress={() => go('/my/personas')}
           divider
         />
         <LinkRow
-          title="엄마 안부 전화"
-          sub={s.checkIn.enabled ? '켜짐' : '꺼짐'}
+          title={t.checkIn}
+          sub={s.checkIn.enabled ? t.on : t.offShort}
           onPress={() => go('/my/check-in')}
           divider
         />
         <LinkRow
-          title="짐작한 생활 패턴"
-          sub="확인 2개"
+          title={t.patterns}
+          sub={t.patternsSub}
           onPress={() => go('/my/patterns')}
           divider
         />
         {/* ds-ok: 리스트 행 구분선 */}
         <View className="flex-row items-center gap-3 border-t border-divider px-5 py-4">
           <Text weight="medium" className="flex-1">
-            캘린더 연동
+            {t.calendar}
           </Text>
           <Toggle
-            label="캘린더 연동"
+            label={t.calendar}
             on={s.calendarLinked}
             onChange={() => {
               if (s.calendarLinked) {
                 s.set({ calendarLinked: false });
-                s.showToast('연동을 껐어요. 앱에 넣어둔 일정도 함께 지워졌어요');
+                s.showToast(t.calendarOff);
               } else {
                 calendar.request(
                   () => s.set({ calendarLinked: true }),
@@ -130,8 +135,8 @@ export function MyPage() {
           />
         </View>
         <LinkRow
-          title="날씨 지역"
-          sub={s.region}
+          title={t.weatherRegion}
+          sub={regionLabel(s.region)}
           onPress={() => {
             setRegionKey((k) => k + 1);
             setSheet('region');
@@ -141,7 +146,7 @@ export function MyPage() {
       </ListCard>
 
       <ListCard className="mt-6">
-        <LinkRow title="설정" sub="동의 · 권한 · 화면 · 계정" onPress={() => go('/my/settings')} />
+        <LinkRow title={t.settings} sub={t.settingsSub} onPress={() => go('/my/settings')} />
       </ListCard>
 
       {calendar.sheet}

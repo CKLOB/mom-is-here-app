@@ -1,2 +1,2 @@
 export { type KnowledgeCategory, type KnowledgeDoc } from './api/knowledge';
-export { KNOWLEDGE_LABEL, useKnowledgeDocs } from './model/use-knowledge-docs';
+export { useKnowledgeDocs, useKnowledgeLabel } from './model/use-knowledge-docs';

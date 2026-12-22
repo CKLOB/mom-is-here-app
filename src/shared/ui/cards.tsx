@@ -3,11 +3,13 @@ import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import { useTheme } from '@/shared/lib/theme';
 
 import { Cta } from './controls';
 import { Icon, type IconName } from './icon';
 import { Illust, type IllustName } from './illust';
+import { uiMessages } from './messages';
 import { PressableScale, usePressScale } from './motion';
 import { Text, TextOrNode } from './text';
 
@@ -87,11 +89,12 @@ export function Tile({
   onPress,
   onMore,
   moreIcon = 'moreHorizontal',
-  moreLabel = '더보기',
+  moreLabel,
   badge,
   dim,
 }: TileProps) {
   const { type } = useTheme();
+  const t = useT(uiMessages);
   const press = usePressScale(0.96);
   return (
     <Animated.View style={press.style}>
@@ -125,7 +128,7 @@ export function Tile({
         {onMore && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={moreLabel}
+            accessibilityLabel={moreLabel ?? t.more}
             onPress={onMore}
             hitSlop={4}
             className="absolute right-1 top-1 size-11 items-center justify-center rounded-chip active:bg-inset">

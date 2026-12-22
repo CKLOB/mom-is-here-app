@@ -1,14 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { fetchKnowledge, type KnowledgeCategory } from '../api/knowledge';
+import { useT } from '@/shared/lib/i18n';
 
-export const KNOWLEDGE_LABEL: Record<KnowledgeCategory, string> = {
-  COOKING: '요리',
-  LAUNDRY: '세탁',
-  CLEANING: '청소',
-  HOUSING: '주거',
-  GROCERY: '장보기',
-};
+import { fetchKnowledge, type KnowledgeCategory } from '../api/knowledge';
+import { messages } from './messages';
+
+export const useKnowledgeLabel = (): Record<KnowledgeCategory, string> => useT(messages).category;
 
 export const useKnowledgeDocs = (category: KnowledgeCategory | undefined, keyword = '') =>
   useQuery({

@@ -11,6 +11,7 @@ import {
 import { useShoppingActions } from '@/entities/shopping';
 import { ApiError } from '@/shared/api';
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import {
   AppBar,
   BottomCTA,
@@ -25,9 +26,12 @@ import {
   Text,
 } from '@/shared/ui';
 
+import { messages } from './messages';
+
 const back = () => (router.canGoBack() ? router.back() : router.replace('/knowhow?tab=recipe'));
 
 function Result({ r }: { r: RecipeRecommendation }) {
+  const t = useT(messages);
   const showToast = useStore((s) => s.showToast);
   const { fromRecipe } = useShoppingActions();
   const family = r.source === 'FAMILY';
@@ -35,7 +39,7 @@ function Result({ r }: { r: RecipeRecommendation }) {
     <View className="gap-3 rounded-card bg-card px-5 py-5">
       <View>
         <Text variant="meta" tone={family ? 'accent' : 'text3'}>
-          {family ? '가족 레시피' : 'AI가 제안한 일반 요리'}
+          {family ? t.family : t.ai}
         </Text>
         <Text variant="head" className="mt-0.5">
           {r.title}
@@ -43,7 +47,7 @@ function Result({ r }: { r: RecipeRecommendation }) {
       </View>
       <View>
         <Text variant="meta" tone="text3">
-          재료
+          {t.ingredients}
         </Text>
         <Text variant="sub" className="mt-0.5">
           {r.ingredients.map(amountLabel).join(', ')}
@@ -52,7 +56,7 @@ function Result({ r }: { r: RecipeRecommendation }) {
       {r.missingIngredients.length > 0 && (
         <View>
           <Text variant="meta" tone="accent">
-            부족한 재료
+            {t.missing}
           </Text>
           <Text variant="sub" className="mt-0.5">
             {r.missingIngredients.map(amountLabel).join(', ')}
@@ -61,7 +65,7 @@ function Result({ r }: { r: RecipeRecommendation }) {
       )}
       <View className="gap-1.5">
         <Text variant="meta" tone="text3">
-          만드는 법
+          {t.steps}
         </Text>
         {r.steps.map((s, i) => (
           <Text key={i} variant="sub">
@@ -78,16 +82,12 @@ function Result({ r }: { r: RecipeRecommendation }) {
               { recipeName: r.title, ingredients: r.missingIngredients.map((m) => m.name) },
               {
                 onSuccess: (added) =>
-                  showToast(
-                    added.length
-                      ? `재료 ${added.length}개를 담았어요`
-                      : '필요한 재료가 이미 장보기에 있어요',
-                  ),
-                onError: () => showToast('잠깐 문제가 생겼어요. 다시 시도해 주세요'),
+                  showToast(added.length ? t.added(added.length) : t.alreadyInCart),
+                onError: () => showToast(t.failed),
               },
             )
           }>
-          부족한 재료 장보기에 담기
+          {t.addMissing}
         </Cta>
       )}
     </View>
@@ -95,6 +95,7 @@ function Result({ r }: { r: RecipeRecommendation }) {
 }
 
 export function RecipeRecommendPage() {
+  const t = useT(messages);
   const recommend = useRecommendRecipes();
   const [input, setInput] = useState('');
   const [items, setItems] = useState<string[]>([]);
@@ -106,20 +107,20 @@ export function RecipeRecommendPage() {
   };
   const error =
     recommend.error instanceof ApiError && recommend.error.status === 503
-      ? 'AI 서비스를 지금은 쓸 수 없어요. 잠시 뒤에 다시 해 주세요.'
+      ? t.unavailable
       : recommend.isError
-        ? '추천을 받지 못했어요. 다시 시도해 주세요.'
+        ? t.error
         : null;
 
   return (
     <Screen
-      header={<AppBar title="재료로 요리 추천" onBack={back} />}
+      header={<AppBar title={t.title} onBack={back} />}
       footer={
         <BottomCTA>
           <Cta
             disabled={items.length === 0 || recommend.isPending}
             onPress={() => recommend.mutate(items)}>
-            {recommend.isPending ? '찾는 중…' : '요리 추천받기'}
+            {recommend.isPending ? t.searching : t.recommend}
           </Cta>
         </BottomCTA>
       }>
@@ -127,18 +128,18 @@ export function RecipeRecommendPage() {
         <View className="flex-row items-end gap-2">
           <View className="flex-1">
             <Field
-              label="집에 있는 재료"
+              label={t.atHome}
               value={input}
               onChangeText={setInput}
               onSubmitEditing={add}
               returnKeyType="done"
-              placeholder="예: 계란, 두부, 대파"
+              placeholder={t.placeholder}
               maxLength={50}
             />
           </View>
           <View className="w-20">
             <Cta tone="fill" disabled={!input.trim()} onPress={add}>
-              추가
+              {t.add}
             </Cta>
           </View>
         </View>
@@ -148,7 +149,7 @@ export function RecipeRecommendPage() {
               <Pressable
                 key={it}
                 accessibilityRole="button"
-                accessibilityLabel={`${it} 빼기`}
+                accessibilityLabel={t.remove(it)}
                 onPress={() => setItems(items.filter((x) => x !== it))}
                 className="h-9 flex-row items-center gap-1 rounded-chip bg-fill px-3.5 active:opacity-60">
                 <Text variant="sub" weight="medium">
@@ -169,14 +170,10 @@ export function RecipeRecommendPage() {
       )}
       {recommend.data &&
         (recommend.data.length === 0 ? (
-          <EmptyState
-            art="pot"
-            title="만들 만한 요리를 못 찾았어요"
-            sub="재료를 더 적어 보면 찾을 수 있어요"
-          />
+          <EmptyState art="pot" title={t.emptyTitle} sub={t.emptySub} />
         ) : (
           <>
-            <SectionTitle>추천 요리</SectionTitle>
+            <SectionTitle>{t.results}</SectionTitle>
             <View className={cn('gap-3')}>
               {recommend.data.map((r, i) => (
                 <Result key={`${r.source}-${r.title}-${i}`} r={r} />

@@ -3,33 +3,41 @@ import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
-import { useCreateTip } from '@/entities/tip';
+import { TIP_CATEGORIES, useCreateTip, useTipCategoryLabel } from '@/entities/tip';
 import { packTipSource } from '@/features/knowledge';
+import { useT } from '@/shared/lib/i18n';
 import { useTheme } from '@/shared/lib/theme';
 import { AppBar, BottomCTA, Chips, Cta, Screen, Text, TextArea } from '@/shared/ui';
 
-const CATEGORIES = ['요리', '세탁', '청소', '주거', '장보기'].map((c) => [c, c] as const);
-const SOURCES = [
-  ['direct', '직접 해봄'],
-  ['family', '가족에게 배움'],
-  ['article', '책 · 기사'],
-] as const;
+import { messages } from './messages';
+
+const SOURCES = {
+  direct: '직접 해봄',
+  family: '가족에게 배움',
+  article: '책 · 기사',
+} as const;
+type Source = keyof typeof SOURCES;
+const SOURCE_KEYS = Object.keys(SOURCES) as Source[];
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export function TipWritePage() {
+  const t = useT(messages);
+  const categoryLabel = useTipCategoryLabel();
+  const categories = TIP_CATEGORIES.map((c) => [c, categoryLabel(c)] as const);
+  const sources = SOURCE_KEYS.map((k) => [k, t.sources[k]] as const);
   const showToast = useStore((s) => s.showToast);
   const create = useCreateTip();
   const { type, font, colors } = useTheme();
-  const [cat, setCat] = useState('요리');
+  const [cat, setCat] = useState<(typeof TIP_CATEGORIES)[number]>('요리');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [src, setSrc] = useState<(typeof SOURCES)[number][0]>('direct');
+  const [src, setSrc] = useState<Source>('direct');
 
   return (
     <>
       <Screen
-        header={<AppBar title="생활 팁 공유" onBack={back} />}
+        header={<AppBar title={t.title} onBack={back} />}
         footer={
           <BottomCTA>
             <Cta
@@ -39,38 +47,38 @@ export function TipWritePage() {
                   {
                     title: title.trim(),
                     body: body.trim(),
-                    source: packTipSource(cat, SOURCES.find((s) => s[0] === src)?.[1] ?? ''),
+                    source: packTipSource(cat, SOURCES[src]),
                   },
                   {
                     onSuccess: () => {
-                      showToast('검토를 요청했어요');
+                      showToast(t.requested);
                       router.replace({
                         pathname: '/knowhow',
                         params: { tab: 'tips', mine: '1' },
                       });
                     },
-                    onError: () => showToast('팁을 보내지 못했어요. 다시 시도해 주세요'),
+                    onError: () => showToast(t.failed),
                   },
                 )
               }>
-              검토 요청하기
+              {t.submit}
             </Cta>
           </BottomCTA>
         }>
         <View className="gap-3">
           <View className="rounded-card bg-card pb-1">
             <Text variant="meta" tone="text3" className="px-5 pt-5">
-              분류
+              {t.category}
             </Text>
-            <Chips items={CATEGORIES} value={cat} onChange={setCat} />
+            <Chips items={categories} value={cat} onChange={setCat} />
           </View>
           <View className="rounded-card bg-card p-2">
             <TextInput
               value={title}
               onChangeText={setTitle}
-              placeholder="제목"
+              placeholder={t.tipTitle}
               placeholderTextColor={colors.textOff}
-              accessibilityLabel="제목"
+              accessibilityLabel={t.tipTitle}
               className="h-12 w-full px-3 py-0 text-text-1"
               style={[
                 { fontSize: type.body.fontSize, letterSpacing: type.body.letterSpacing },
@@ -80,20 +88,19 @@ export function TipWritePage() {
             <TextArea
               value={body}
               onChangeText={setBody}
-              placeholder="어떻게 하는지, 왜 효과가 있는지 적어주세요"
-              accessibilityLabel="내용"
+              placeholder={t.bodyPlaceholder}
+              accessibilityLabel={t.body}
               className="min-h-[160px]"
             />
           </View>
           <View className="rounded-card bg-card pb-1">
             <Text variant="meta" tone="text3" className="px-5 pt-5">
-              출처
+              {t.source}
             </Text>
-            <Chips items={SOURCES} value={src} onChange={setSrc} />
+            <Chips items={sources} value={src} onChange={setSrc} />
           </View>
           <Text variant="meta" tone="text3" className="px-1">
-            운영자가 확인하기 전까지 ‘확인 전 팁’으로 보여요. 위험한 방법(세제 섞기 등)은 올라가지
-            않아요.
+            {t.note}
           </Text>
         </View>
       </Screen>

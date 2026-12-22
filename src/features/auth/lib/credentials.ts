@@ -3,7 +3,10 @@ import * as Crypto from 'expo-crypto';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { login as kakaoLogin, logout as kakaoLogout } from '@react-native-seoul/kakao-login';
 
+import { tr } from '@/shared/lib/i18n';
+
 import type { OAuthLoginBody } from '../api/auth';
+import { messages } from './messages';
 
 export type SocialProvider = 'kakao' | 'google' | 'apple';
 
@@ -25,7 +28,7 @@ type Credential = Omit<OAuthLoginBody, 'provider'>;
 
 async function apple(): Promise<Credential> {
   if (!(await AppleAuthentication.isAvailableAsync()))
-    throw new LoginUnavailable('이 기기에서는 Apple 로그인을 쓸 수 없어요.');
+    throw new LoginUnavailable(tr(messages).appleUnavailable);
   const nonce = Crypto.randomUUID();
   const hashed = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, nonce);
   try {

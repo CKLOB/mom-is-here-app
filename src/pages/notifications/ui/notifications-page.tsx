@@ -16,6 +16,7 @@ import {
 import { fetchReceivedQuestions } from '@/entities/parent-question';
 import { useReceivedLetters } from '@/features/family';
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import {
   AppBar,
   Chips,
@@ -29,16 +30,19 @@ import {
   type IconName,
 } from '@/shared/ui';
 
-const KIND: Record<NotificationItem['kind'], { icon: IconName; label: string }> = {
-  CARE: { icon: 'sparkleFill', label: '생활' },
-  ROUTINE: { icon: 'clock', label: '루틴' },
-  FAMILY: { icon: 'personsFill', label: '가족' },
-  AI: { icon: 'bubbleFill', label: '엄빠 AI' },
+import { messages } from './messages';
+
+const KIND_ICON: Record<NotificationItem['kind'], IconName> = {
+  CARE: 'sparkleFill',
+  ROUTINE: 'clock',
+  FAMILY: 'personsFill',
+  AI: 'bubbleFill',
 };
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export function NotificationsPage() {
+  const t = useT(messages);
   const { read, readAll } = useNotificationActions();
   const query = useNotifications();
   const unreadCount = useUnreadCount().data ?? 0;
@@ -64,7 +68,7 @@ export function NotificationsPage() {
       header={
         <>
           <AppBar
-            title="알림"
+            title={t.title}
             onBack={goBack}
             right={
               <Pressable
@@ -72,7 +76,7 @@ export function NotificationsPage() {
                 onPress={() => router.push('/my/nag')}
                 className="h-10 justify-center px-2 active:opacity-60">
                 <Text variant="sub" weight="semibold" tone="text2">
-                  설정
+                  {t.settings}
                 </Text>
               </Pressable>
             }
@@ -81,8 +85,8 @@ export function NotificationsPage() {
             <View className="min-w-0 shrink">
               <Chips
                 items={[
-                  ['all', '전체'],
-                  ['unread', `안 읽음 ${unreadCount}`],
+                  ['all', t.all],
+                  ['unread', t.unread(unreadCount)],
                 ]}
                 value={filter}
                 onChange={setFilter}
@@ -95,7 +99,7 @@ export function NotificationsPage() {
               onPress={() => readAll.mutate()}
               className="shrink-0 active:opacity-60">
               <Text variant="sub" weight="semibold" tone={unreadCount ? 'text2' : 'textOff'}>
-                모두 읽음
+                {t.readAll}
               </Text>
             </Pressable>
           </View>
@@ -122,12 +126,11 @@ export function NotificationsPage() {
                     variant="head"
                     accessibilityRole="header"
                     className={cn('px-1 pb-3', gi === 0 ? 'pt-1' : 'pt-8')}>
-                    {g}
+                    {t.groups[g]}
                   </Text>
                   <ListCard>
                     {items.map((n, i) => {
                       const isRead = !!n.readAt;
-                      const k = KIND[n.kind];
                       return (
                         <Pressable
                           key={n.id}
@@ -138,10 +141,10 @@ export function NotificationsPage() {
                             // ds-ok: 리스트 행 구분선
                             i > 0 && 'border-t border-divider',
                           )}>
-                          <IconDot name={k.icon} dim={isRead} />
+                          <IconDot name={KIND_ICON[n.kind]} dim={isRead} />
                           <View className="min-w-0 flex-1">
                             <Text variant="meta" tone="text3">
-                              {k.label} · {timeLabel(n.createdAt)}
+                              {t.kinds[n.kind]} · {timeLabel(n.createdAt)}
                             </Text>
                             <Text
                               weight="medium"
@@ -155,7 +158,7 @@ export function NotificationsPage() {
                           </View>
                           {!isRead && (
                             <View
-                              accessibilityLabel="안 읽음"
+                              accessibilityLabel={t.unreadLabel}
                               className="mt-1.5 size-2 shrink-0 rounded-chip bg-accent"
                             />
                           )}
@@ -175,12 +178,12 @@ export function NotificationsPage() {
             disabled={query.isFetchingNextPage}
             className="mt-4 h-11 items-center justify-center rounded-cta bg-fill active:opacity-70">
             <Text variant="sub" weight="semibold" tone="text2">
-              {query.isFetchingNextPage ? '불러오는 중…' : '더 보기'}
+              {query.isFetchingNextPage ? t.loading : t.more}
             </Text>
           </Pressable>
         )}
         <Text variant="meta" tone="text3" className="pt-6 text-center">
-          30일이 지난 알림은 자동으로 지워져요
+          {t.autoDelete}
         </Text>
       </StateGate>
     </Screen>
@@ -188,22 +191,19 @@ export function NotificationsPage() {
 }
 
 function NoNotis({ filtered }: { filtered?: boolean }) {
+  const t = useT(messages);
   return (
     <EmptyState
       art="envelope"
-      title={filtered ? '안 읽은 알림이 없어요' : '아직 받은 알림이 없어요'}
-      sub={
-        filtered
-          ? '새 소식이 오면 여기에 먼저 보여요'
-          : '할 일, 가족 답장, 날씨 소식이 오면 여기에 모여요'
-      }>
+      title={filtered ? t.emptyUnread : t.empty}
+      sub={filtered ? t.emptyUnreadSub : t.emptySub}>
       {!filtered && (
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push('/my/nag')}
           className="self-center active:opacity-60">
           <Text variant="sub" weight="semibold" tone="text2" className="underline">
-            알림 받을 항목 고르기
+            {t.pick}
           </Text>
         </Pressable>
       )}

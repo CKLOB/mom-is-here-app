@@ -8,6 +8,9 @@ import type {
   SuggestedTask,
 } from '@/entities/ai-chat';
 import type { Source } from '@/entities/demo';
+import { tr } from '@/shared/lib/i18n';
+
+import { messages as text } from './messages';
 
 export type SourceView = { key: string; source: Source; url?: string };
 
@@ -25,13 +28,8 @@ export type ChatView =
     }
   | { kind: 'failed'; key: string; pendingKey: string; reason: string };
 
-const FAMILY_LABEL: Record<FamilySourceCategory, string> = {
-  LIFESTYLE: '생활 습관',
-  ADVICE: '조언',
-  EXPRESSION: '말투',
-};
-
-const HEALTH = /아파|아프|열 나|열나|어지러|숨|다쳤|피가|응급|가슴|약 먹|토해/;
+const HEALTH =
+  /아파|아프|열 나|열나|어지러|숨|다쳤|피가|응급|가슴|약 먹|토해|\b(hurts?|hurting|pain|painful|fever|dizzy|faint|fainted|breathe|breathing|bleed|bleeding|injury|injured|emergency|chest|vomit|vomiting|threw up|overdose|medicine|medication)\b|痛|熱が|めまい|息が|呼吸|怪我|けが|血が|出血|救急|胸|吐|薬/i;
 
 const verified = (date?: string | null) =>
   date && date.length >= 7 ? `${date.slice(2, 4)}.${date.slice(5, 7)}` : undefined;
@@ -46,11 +44,14 @@ const fromSource = (s: ChatSource, i: number): SourceView => ({
   url: s.url || undefined,
 });
 
-const fromFamily = (list: FamilySource[]): SourceView[] =>
-  [...new Set(list.map((f) => f.category))].map((c) => ({
+const fromFamily = (list: FamilySource[]): SourceView[] => {
+  const t = tr(text);
+  const label: Record<FamilySourceCategory, string> = t.family;
+  return [...new Set(list.map((f) => f.category))].map((c) => ({
     key: `f${c}`,
-    source: { type: 'family', label: `가족 노하우 · ${FAMILY_LABEL[c]}` },
+    source: { type: 'family', label: t.familyKnowhow(label[c]) },
   }));
+};
 
 export function toChatViews(messages: ChatMessage[], pending: PendingQuestion[]): ChatView[] {
   const views: ChatView[] = [];

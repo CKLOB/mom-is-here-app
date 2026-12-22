@@ -4,28 +4,28 @@ import { Alert, Pressable, View } from 'react-native';
 import { useDeleteEvent } from '@/entities/calendar';
 import { useStore, type CalEvent } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import { Icon, Text } from '@/shared/ui';
 
+import { messages } from './messages';
+
 export function useConfirmDeleteEvent() {
+  const t = useT(messages);
   const del = useDeleteEvent();
   const showToast = useStore((s) => s.showToast);
   return (e: CalEvent) =>
-    Alert.alert(
-      `'${e.title}' 일정을 지울까요?`,
-      '앱에 넣어 둔 일정만 지워지고, 되돌릴 수 없어요.',
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '지우기',
-          style: 'destructive',
-          onPress: () =>
-            del.mutate(Number(e.id), {
-              onSuccess: () => showToast('일정을 지웠어요'),
-              onError: () => showToast('지우지 못했어요. 다시 시도해 주세요'),
-            }),
-        },
-      ],
-    );
+    Alert.alert(t.deleteEventTitle(e.title), t.deleteEventBody, [
+      { text: t.cancel, style: 'cancel' },
+      {
+        text: t.delete,
+        style: 'destructive',
+        onPress: () =>
+          del.mutate(Number(e.id), {
+            onSuccess: () => showToast(t.eventDeleted),
+            onError: () => showToast(t.deleteFailed),
+          }),
+      },
+    ]);
 }
 
 export function EventRow({
@@ -37,6 +37,7 @@ export function EventRow({
   divider?: boolean;
   onDelete?: () => void;
 }) {
+  const t = useT(messages);
   return (
     <View
       className={cn(
@@ -56,14 +57,14 @@ export function EventRow({
         )}
         {!!e.note && (
           <Text variant="sub" tone="accentInk" className="mt-1.5">
-            엄빠 · {e.note}
+            {t.momDadNote(e.note)}
           </Text>
         )}
       </View>
       {onDelete && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${e.title} 일정 지우기`}
+          accessibilityLabel={t.deleteEventLabel(e.title)}
           hitSlop={8}
           onPress={onDelete}
           className="size-8 shrink-0 items-center justify-center rounded-inset active:bg-inset">

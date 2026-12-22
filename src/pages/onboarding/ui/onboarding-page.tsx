@@ -4,7 +4,7 @@ import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { useUpdateAiStyle } from '@/entities/ai-style';
-import { regions, styles, useStore } from '@/entities/demo';
+import { regions, useRegionLabel, useStore, useStyles } from '@/entities/demo';
 import { completeOnboarding, useMyProfile, useUpdateDisplayName } from '@/entities/member';
 import { useOnboardingDraft } from '../model/draft';
 import { InviteSheet } from '@/features/invite';
@@ -14,6 +14,7 @@ import { usePermission } from '@/features/permission';
 import { requestPushPermission } from '@/features/push-token';
 import { motion } from '@/shared/config';
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import {
   Avatar,
   BottomCTA,
@@ -35,33 +36,16 @@ import {
   type IllustName,
 } from '@/shared/ui';
 
-const AREAS = ['집안일', '요리', '장보기', '일정', '세탁', '청소', '돈 관리', '건강'];
+import { messages } from './messages';
+
+const AREAS = ['집안일', '요리', '장보기', '일정', '세탁', '청소', '돈 관리', '건강'] as const;
 const AREA_ROWS = [AREAS.slice(0, 4), AREAS.slice(4)];
 const LAUNDRY_MIN = 1;
 const LAUNDRY_MAX = 30;
-const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+const DAYS = ['월', '화', '수', '목', '금', '토', '일'] as const;
 
-const INTRO: [string, string][] = [
-  ['오늘 할 일을 먼저 알려줘요', '일정 · 날씨 · 집안일 기록을 보고'],
-  ['모르는 건 바로 물어봐요', '요리 · 세탁 · 청소 생활 질문'],
-  ['가족 노하우는 원할 때만', '부모 등록 없이도 모든 기능을 써요'],
-];
-
-const STEP: { art: IllustName; title: string; sub: string }[] = [
-  {
-    art: 'house',
-    title: '어떻게 불러드릴까요?',
-    sub: '가족에게 보이는 이름이에요. 날씨를 볼 지역도 골라 주세요',
-  },
-  { art: 'list', title: '어떤 도움이 필요해요?', sub: '고른 것부터 먼저 챙길게요' },
-  { art: 'bubble', title: '어떤 말투가 편해요?', sub: '비난하거나 창피 주는 말은 쓰지 않아요' },
-  {
-    art: 'calendar',
-    title: '생활 루틴을 알려줘요',
-    sub: '대충 맞아도 괜찮아요. 기록 보면서 맞춰갈게요',
-  },
-  { art: 'heart', title: '가까운 사람을 초대할까요?', sub: '선택이에요. 안 해도 모든 기능을 써요' },
-];
+const STEP_ART: IllustName[] = ['house', 'list', 'bubble', 'calendar', 'heart'];
+const INVITEES = ['부모님', '형제자매', '친구'] as const;
 
 const LOGIN_PROVIDERS = SOCIAL_PROVIDERS.filter((p) => p !== 'apple' || Platform.OS !== 'android');
 
@@ -69,6 +53,9 @@ const toggle = (list: string[], v: string) =>
   list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 
 export function OnboardingPage() {
+  const t = useT(messages);
+  const styles = useStyles();
+  const regionLabel = useRegionLabel();
   const params = useLocalSearchParams<{ step?: string }>();
   const tall = useWindowDimensions().height >= 740;
   const finish = useStore((s) => s.finishOnboarding);
@@ -82,7 +69,7 @@ export function OnboardingPage() {
       const { newMember, onboarded } = await signIn(p);
       if (!onboarded) {
         set({ loginProvider: p });
-        if (!newMember) showToast('가입을 이어서 진행해요');
+        if (!newMember) showToast(t.resumeSignup);
         router.push('/auth');
       } else {
         set({ loginProvider: p, onboarded: true });
@@ -99,8 +86,8 @@ export function OnboardingPage() {
         e instanceof LoginUnavailable
           ? e.message
           : __DEV__
-            ? `로그인 실패: ${reason}`
-            : '로그인하지 못했어요. 다시 시도해 주세요',
+            ? t.loginFailedDev(reason)
+            : t.loginFailed,
       );
     } finally {
       setBusy(false);
@@ -162,7 +149,7 @@ export function OnboardingPage() {
           <Logo />
         </View>
         <Text variant="display" weight="extrabold" className="mt-3 px-1">
-          {'혼자 살아도,\n다 혼자 할 필요는 없어'}
+          {t.headline}
         </Text>
         <View className="mx-1 mt-6 rounded-card bg-card px-5 pb-3 pt-2">
           {tall && (
@@ -170,10 +157,10 @@ export function OnboardingPage() {
               <Illust name="house" size={104} glow />
             </View>
           )}
-          {INTRO.map(([t, d], i) => (
+          {t.intro.map(([title, d], i) => (
             // ds-ok: 리스트 행 구분선
-            <View key={t} className={cn('py-3.5', i > 0 && 'border-t border-divider')}>
-              <Text weight="medium">{t}</Text>
+            <View key={title} className={cn('py-3.5', i > 0 && 'border-t border-divider')}>
+              <Text weight="medium">{title}</Text>
               <Text variant="sub" tone="text3">
                 {d}
               </Text>
@@ -183,7 +170,7 @@ export function OnboardingPage() {
       </Screen>
     );
 
-  const cur = STEP[step - 1];
+  const [curTitle, curSub] = t.steps[step - 1];
 
   return (
     <Screen
@@ -192,7 +179,7 @@ export function OnboardingPage() {
         <View className="h-14 flex-row items-center gap-2 px-1">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="이전"
+            accessibilityLabel={t.back}
             onPress={back}
             className="size-11 items-center justify-center active:opacity-60">
             <Icon name="chevronLeft" size={24} />
@@ -210,37 +197,37 @@ export function OnboardingPage() {
             <Cta
               disabled={(step === 1 && !name.trim()) || (step === 2 && !areas.length)}
               onPress={next}>
-              다음
+              {t.next}
             </Cta>
           ) : (
             <View className="gap-2">
-              <Cta onPress={done}>시작하기</Cta>
+              <Cta onPress={done}>{t.start}</Cta>
               <Cta tone="fill" onPress={done}>
-                나중에 할게요
+                {t.later}
               </Cta>
             </View>
           )}
         </BottomCTA>
       }>
       <>
-        <StepCard art={cur.art} title={cur.title} sub={cur.sub}>
+        <StepCard art={STEP_ART[step - 1]} title={curTitle} sub={curSub}>
           {step === 1 && (
             <View>
               <Field
-                label="이름"
+                label={t.name}
                 value={name}
                 onChangeText={setName}
                 maxLength={50}
-                placeholder="이름"
+                placeholder={t.name}
                 returnKeyType="done"
               />
               <Text variant="meta" tone="text3" className="mb-2 mt-5">
-                날씨 볼 지역
+                {t.region}
               </Text>
               <View className="flex-row flex-wrap gap-2">
                 {regions.map((d) => (
                   <Pill key={d} size="md" on={region === d} onPress={() => setRegion(d)}>
-                    {d}
+                    {regionLabel(d)}
                   </Pill>
                 ))}
               </View>
@@ -258,7 +245,7 @@ export function OnboardingPage() {
                       fill
                       on={areas.includes(a)}
                       onPress={() => setAreas(toggle(areas, a))}>
-                      {a}
+                      {t.areas[a]}
                     </Pill>
                   ))}
                 </View>
@@ -314,7 +301,7 @@ export function OnboardingPage() {
             <View className="gap-5">
               <View>
                 <Text variant="meta" tone="text3">
-                  빨래는 며칠에 한 번?
+                  {t.laundry}
                 </Text>
                 <View className="mt-2">
                   <NumberStepper
@@ -322,21 +309,21 @@ export function OnboardingPage() {
                     onChange={setLaundry}
                     min={LAUNDRY_MIN}
                     max={LAUNDRY_MAX}
-                    unit="일"
-                    caption="에 한 번"
-                    decLabel="하루 줄이기"
-                    incLabel="하루 늘리기"
+                    unit={t.laundryUnit}
+                    caption={t.laundryCaption}
+                    decLabel={t.laundryDec}
+                    incLabel={t.laundryInc}
                   />
                 </View>
               </View>
               <View>
                 <Text variant="meta" tone="text3">
-                  분리수거 배출 요일
+                  {t.trash}
                 </Text>
                 <View className="mt-2 flex-row gap-1.5">
                   {DAYS.map((d) => (
                     <Cell key={d} on={trash.includes(d)} onPress={() => setTrash(toggle(trash, d))}>
-                      {d}
+                      {t.days[d]}
                     </Cell>
                   ))}
                 </View>
@@ -346,17 +333,17 @@ export function OnboardingPage() {
 
           {step === 5 && (
             <View className="gap-2">
-              {['부모님', '형제자매', '친구'].map((t) => (
+              {INVITEES.map((w) => (
                 <Pressable
-                  key={t}
+                  key={w}
                   accessibilityRole="button"
-                  accessibilityLabel={`${t} 초대`}
-                  onPress={() => setInvite(t)}
+                  accessibilityLabel={t.inviteLabel(t.invitees[w])}
+                  onPress={() => setInvite(w)}
                   className="flex-row items-center justify-between rounded-inset bg-inset px-4 py-3 active:opacity-70">
-                  <Text weight="medium">{t}</Text>
+                  <Text weight="medium">{t.invitees[w]}</Text>
                   <View className="h-9 items-center justify-center rounded-chip bg-accent-soft px-4">
                     <Text variant="sub" weight="medium" tone="accentInk">
-                      초대
+                      {t.invite}
                     </Text>
                   </View>
                 </Pressable>

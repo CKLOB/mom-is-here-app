@@ -15,10 +15,14 @@ import {
   Text,
 } from '@/shared/ui';
 import { useStore } from '@/entities/demo';
+import { useT } from '@/shared/lib/i18n';
+
+import { messages } from './messages';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/my'));
 
 function Row({ p, active }: { p: AiPersona; active: boolean }) {
+  const t = useT(messages);
   return (
     <Pressable
       accessibilityRole="button"
@@ -36,7 +40,7 @@ function Row({ p, active }: { p: AiPersona; active: boolean }) {
       </View>
       {active && (
         <Text variant="meta" weight="semibold" tone="accentInk">
-          대화 중
+          {t.chatting}
         </Text>
       )}
       <Icon name="chevronRight" size={20} className="text-text-off" />
@@ -45,21 +49,16 @@ function Row({ p, active }: { p: AiPersona; active: boolean }) {
 }
 
 export function PersonaListPage() {
+  const t = useT(messages);
   const { data, isPending, isError, refetch } = usePersonas();
   const selected = useStore((s) => s.personaId);
   const count = data?.length ?? 0;
 
   return (
-    <Screen header={<AppBar title="내 AI 가족" onBack={back} />} contentClassName="gap-3">
+    <Screen header={<AppBar title={t.title} onBack={back} />} contentClassName="gap-3">
       {isPending && <Skeleton variant="list" />}
       {isError && <ErrorState onRetry={() => refetch()} />}
-      {data && count === 0 && (
-        <EmptyState
-          art="bubble"
-          title="아직 만든 AI 가족이 없어요"
-          sub="이름과 사진, 특징을 정하면 엄빠 탭에서 그 엄마와 이야기할 수 있어요"
-        />
-      )}
+      {data && count === 0 && <EmptyState art="bubble" title={t.emptyTitle} sub={t.emptySub} />}
       {data && count > 0 && (
         <ListCard>
           {data.map((p) => (
@@ -73,9 +72,9 @@ export function PersonaListPage() {
             tone={count === 0 ? 'accent' : 'fill'}
             disabled={count >= PERSONA_LIMIT}
             onPress={() => router.push('/my/persona-edit')}>
-            {count >= PERSONA_LIMIT ? `${PERSONA_LIMIT}개까지 만들 수 있어요` : '새 AI 가족 만들기'}
+            {count >= PERSONA_LIMIT ? t.limit(PERSONA_LIMIT) : t.create}
           </Cta>
-          <Note>내가 만든 가상의 인물이에요. 실제 그 사람이 한 말이 아니라 AI가 쓴 말이에요.</Note>
+          <Note>{t.note}</Note>
         </>
       )}
     </Screen>

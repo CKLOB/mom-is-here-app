@@ -1,20 +1,19 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { useT } from '@/shared/lib/i18n';
 import { Cta, Pill, Sheet, Text, TextArea } from '@/shared/ui';
 
-const REASONS = [
-  '사실과 달라요',
-  '위험할 수 있어요',
-  '말투가 불편해요',
-  '출처가 이상해요',
-  '질문과 상관없어요',
-];
+import { messages } from './messages';
+
+const REASONS = ['wrong', 'risky', 'tone', 'source', 'offTopic'] as const;
+type Reason = (typeof REASONS)[number];
 
 type Props = { visible: boolean; onClose: () => void; onSend: () => void };
 
 export function ReportSheet({ visible, onClose, onSend }: Props) {
-  const [picked, setPicked] = useState<string[]>([]);
+  const t = useT(messages);
+  const [picked, setPicked] = useState<Reason[]>([]);
   const [note, setNote] = useState('');
   const done = (fn: () => void) => {
     setPicked([]);
@@ -23,9 +22,9 @@ export function ReportSheet({ visible, onClose, onSend }: Props) {
   };
   return (
     <Sheet visible={visible} onClose={() => done(onClose)}>
-      <Text variant="head">어떤 점이 아쉬웠어요?</Text>
+      <Text variant="head">{t.reportTitle}</Text>
       <Text variant="sub" tone="text2" className="mt-1">
-        알려주면 같은 실수를 줄일게요. 여러 개 골라도 돼요.
+        {t.reportSub}
       </Text>
       <View className="mt-4 flex-row flex-wrap gap-2">
         {REASONS.map((r) => {
@@ -35,7 +34,7 @@ export function ReportSheet({ visible, onClose, onSend }: Props) {
               key={r}
               on={on}
               onPress={() => setPicked(on ? picked.filter((x) => x !== r) : [...picked, r])}>
-              {r}
+              {t.reasons[r]}
             </Pill>
           );
         })}
@@ -43,16 +42,16 @@ export function ReportSheet({ visible, onClose, onSend }: Props) {
       <TextArea
         value={note}
         onChangeText={setNote}
-        placeholder="자세히 알려주기 (선택)"
+        placeholder={t.reportPlaceholder}
         className="mt-4"
       />
-      {picked.includes('위험할 수 있어요') && (
+      {picked.includes('risky') && (
         <Text variant="sub" tone="text2" className="mt-2">
-          위험한 답변은 바로 확인하고, 필요하면 비슷한 답을 막을게요.
+          {t.riskyNote}
         </Text>
       )}
       <Cta className="mt-5" disabled={!picked.length} onPress={() => done(onSend)}>
-        보내기
+        {t.send}
       </Cta>
     </Sheet>
   );

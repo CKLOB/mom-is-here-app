@@ -2,11 +2,12 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
-import { useConnectionActions } from '@/entities/connection';
+import { useConnectionActions, type RelationType } from '@/entities/connection';
 import { useStore } from '@/entities/demo';
 import { InviteSheet } from '@/features/invite';
 import { usePerson } from '@/features/family';
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import {
   AppBar,
   Avatar,
@@ -23,12 +24,22 @@ import {
   Toggle,
 } from '@/shared/ui';
 
+import { messages } from './messages';
+
 type Confirm = 'cut' | 'cancel';
+
+const INVITE_WHO: Record<RelationType, string> = {
+  PARENT: '부모님',
+  SIBLING: '형제자매',
+  FRIEND: '친구',
+  OTHER: '가족',
+};
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export function PersonDetailPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const t = useT(messages);
   const s = useStore();
   const { person: p, isPending } = usePerson(id);
   const { remove, setShare } = useConnectionActions();
@@ -37,13 +48,13 @@ export function PersonDetailPage() {
   const [confirmShown, setConfirmShown] = useState<Confirm>('cut');
   if (isPending)
     return (
-      <Screen header={<AppBar title="연결" onBack={back} />}>
+      <Screen header={<AppBar title={t.connection} onBack={back} />}>
         <Skeleton variant="list" />
       </Screen>
     );
   if (!p) return <Redirect href={{ pathname: '/family', params: { tab: 'feed' } }} />;
 
-  const parent = p.relation === '부모';
+  const parent = p.relationType === 'PARENT';
   const invited = p.status === 'invited';
   const openConfirm = (k: Confirm) => {
     setConfirmShown(k);
@@ -64,9 +75,9 @@ export function PersonDetailPage() {
           const next = !p.perms.feed;
           setShare.mutate(
             { id: Number(p.id), canShareDaily: next },
-            { onError: () => s.showToast('바꾸지 못했어요. 다시 시도해 주세요') },
+            { onError: () => s.showToast(t.changeFailed) },
           );
-          s.showToast(next ? `${p.name}에게 보여요` : `${p.name}에게 이제 보이지 않아요`);
+          s.showToast(next ? t.visibleTo(p.name) : t.hiddenFrom(p.name));
         }}
       />
     </View>
@@ -82,31 +93,26 @@ export function PersonDetailPage() {
           {p.name}
         </Text>
         <Text variant="sub" tone="text3" className="mt-0.5 text-center">
-          {invited ? `${p.since} 초대 · 수락 기다리는 중` : `${p.relation} · 연결됨`}
+          {invited ? t.invitedWaiting(p.since) : t.connected(p.relation)}
         </Text>
       </View>
 
       {invited ? (
         <>
-          <Note className="mt-3">
-            상대가 링크를 열고 수락해야 연결돼요. 수락하기 전에는 아무것도 보이지 않아요. 링크는 7일
-            뒤 만료돼요.
-          </Note>
+          <Note className="mt-3">{t.inviteNote}</Note>
           <View className="mt-4 gap-2">
-            <Cta onPress={() => setInvite(true)}>초대 링크 다시 보내기</Cta>
+            <Cta onPress={() => setInvite(true)}>{t.resendInvite}</Cta>
             <Cta tone="danger" onPress={() => openConfirm('cancel')}>
-              초대 취소
+              {t.cancelInvite}
             </Cta>
           </View>
         </>
       ) : (
         <>
-          <SectionTitle>{p.name}에게 보이는 것</SectionTitle>
-          <ListCard>
-            {feed('내 소식', '내가 고른 글만 보여요. 새 글마다 다시 고를 수 있어요')}
-          </ListCard>
+          <SectionTitle>{t.visibleSection(p.name)}</SectionTitle>
+          <ListCard>{feed(t.myPosts, t.myPostsSub)}</ListCard>
           <Text variant="meta" tone="text3" className="mt-2 px-1">
-            할 일, 일정, 생활 패턴, AI와 나눈 대화는 누구에게도 자동으로 공유되지 않아요.
+            {t.privacyNote}
           </Text>
           {parent && (
             <ListCard className="mt-3">
@@ -116,9 +122,9 @@ export function PersonDetailPage() {
                 className="flex-row items-center gap-3 px-5 py-4 active:bg-inset">
                 <IconDot name="sparkle" size={36} />
                 <View className="flex-1">
-                  <Text weight="medium">{p.name} AI 클론</Text>
+                  <Text weight="medium">{t.clone(p.name)}</Text>
                   <Text variant="sub" tone="text3">
-                    {p.clone === 'active' ? '활성 · 승인된 내용만 써요' : '인터뷰 중'}
+                    {p.clone === 'active' ? t.cloneActive : t.cloneInterview}
                   </Text>
                 </View>
                 <Icon name="chevronRight" size={20} className="text-text-off" />
@@ -130,47 +136,47 @@ export function PersonDetailPage() {
             onPress={() => openConfirm('cut')}
             className="mt-6 h-12 w-full items-center justify-center active:opacity-60">
             <Text variant="sub" weight="medium" tone="danger">
-              {p.name}와 연결 끊기
+              {t.disconnectFrom(p.name)}
             </Text>
           </Pressable>
         </>
       )}
 
       <InviteSheet
-        who={invite ? (p.relation === '부모' ? '부모님' : p.relation) : null}
+        who={invite ? INVITE_WHO[p.relationType] : null}
         onClose={() => setInvite(false)}
       />
       <Sheet visible={!!confirm} onClose={() => setConfirm(null)}>
         <Text variant="head">
-          {confirmShown === 'cut' ? `${p.name}와 연결을 끊을까요?` : '초대를 취소할까요?'}
+          {confirmShown === 'cut' ? t.disconnectTitle(p.name) : t.cancelInviteTitle}
         </Text>
         <View className="mt-3 gap-1.5">
           {confirmShown === 'cut' ? (
             <>
               <Text variant="sub" tone="text2">
-                · 공유하던 소식이 바로 안 보이게 돼요
+                {t.cutPosts}
               </Text>
               <Text variant="sub" tone="text2">
-                · {p.name}에게는 연결이 끊겼다고만 알려요
+                {t.cutNotify(p.name)}
               </Text>
               {parent && (
                 <Text variant="sub" tone="text2">
-                  · {p.name} AI 클론도 꺼지고, 기본 엄빠 AI로 답해요
+                  {t.cutClone(p.name)}
                 </Text>
               )}
               <Text variant="sub" tone="text2">
-                · 이미 받은 답장과 가족 노하우는 남겨둘 수 있어요
+                {t.cutKeep}
               </Text>
             </>
           ) : (
             <Text variant="sub" tone="text2">
-              · 보낸 초대 링크가 바로 만료돼요
+              {t.cancelExpire}
             </Text>
           )}
         </View>
         <View className="mt-6 flex-row gap-2">
           <Cta tone="fill" className="flex-1" onPress={() => setConfirm(null)}>
-            취소
+            {t.cancel}
           </Cta>
           <Cta
             tone="danger"
@@ -179,24 +185,20 @@ export function PersonDetailPage() {
               const cut = confirmShown === 'cut';
               setConfirm(null);
               const run = () => {
-                s.showToast(cut ? '연결을 끊었어요' : '초대를 취소했어요');
+                s.showToast(cut ? t.disconnected : t.inviteCanceled);
                 router.replace({ pathname: '/family', params: { tab: 'feed' } });
                 if (cut)
                   remove.mutate(Number(p.id), {
-                    onError: () => s.showToast('연결을 끊지 못했어요. 다시 시도해 주세요'),
+                    onError: () => s.showToast(t.disconnectFailed),
                   });
               };
               if (!cut) return run();
-              Alert.alert(
-                '정말 연결을 끊을까요?',
-                '끊은 뒤에는 되돌릴 수 없어요. 다시 이어가려면 새로 초대해야 해요.',
-                [
-                  { text: '취소', style: 'cancel' },
-                  { text: '연결 끊기', style: 'destructive', onPress: run },
-                ],
-              );
+              Alert.alert(t.confirmTitle, t.confirmBody, [
+                { text: t.cancel, style: 'cancel' },
+                { text: t.disconnect, style: 'destructive', onPress: run },
+              ]);
             }}>
-            {confirmShown === 'cut' ? '연결 끊기' : '초대 취소'}
+            {confirmShown === 'cut' ? t.disconnect : t.cancelInvite}
           </Cta>
         </View>
       </Sheet>

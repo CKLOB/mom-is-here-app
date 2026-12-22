@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StateGate, useStore } from '@/entities/demo';
 import { MainHeader } from '@/features/main-header';
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import { todayLabel } from '@/shared/lib/today-label';
 import {
   Chips,
@@ -19,20 +20,19 @@ import {
   TopTabs,
 } from '@/shared/ui';
 
+import { messages } from './messages';
 import { PushPrompt } from './push-prompt';
 import { Routine } from './routine';
 import { Today } from './today';
 
-const TABS = [
-  ['today', '오늘'],
-  ['routine', '루틴'],
-] as const;
-const VIEWS = [
-  ['chores', '집안일'],
-  ['cal', '캘린더'],
-] as const;
+const TAB_KEYS = ['today', 'routine'] as const;
+const VIEW_KEYS = ['chores', 'cal'] as const;
+
+const pairs = <K extends string>(keys: readonly K[], labels: Record<K, string>) =>
+  keys.map((k) => [k, labels[k]] as const);
 
 export function LifePage() {
+  const t = useT(messages);
   const params = useLocalSearchParams<{ tab?: string; view?: string }>();
   const tab = params.tab === 'routine' ? 'routine' : 'today';
   const view = params.view === 'cal' ? 'cal' : 'chores';
@@ -46,7 +46,7 @@ export function LifePage() {
     <View className="flex-1 bg-page" style={{ paddingTop: insets.top }}>
       <MainHeader />
       <TopTabs
-        items={TABS}
+        items={pairs(TAB_KEYS, t.tabs)}
         value={tab}
         onChange={(k) =>
           router.setParams(
@@ -56,7 +56,7 @@ export function LifePage() {
       />
       {showChips && (
         <Chips
-          items={VIEWS}
+          items={pairs(VIEW_KEYS, t.views)}
           value={view}
           onChange={(v) => router.setParams({ view: v === 'cal' ? 'cal' : undefined })}
         />
@@ -87,18 +87,15 @@ export function LifePage() {
   );
 }
 
-const STEPS: [string, string, () => void][] = [
-  ['빨래 · 분리수거 주기 알려주기', '차례가 되면 먼저 알려줘요', () => router.push('/routine/new')],
-  ['캘린더 연결하기', '일정에 맞춰 준비물을 챙겨줘요', () => router.push('/my')],
-  ['엄빠에게 첫 질문 해보기', '요리, 세탁, 청소 뭐든', () => router.push('/parents')],
-  [
-    '가족 초대하기',
-    '선택 · 안 해도 모든 기능을 써요',
-    () => router.push({ pathname: '/family', params: { tab: 'feed' } }),
-  ],
+const STEP_GO: (() => void)[] = [
+  () => router.push('/routine/new'),
+  () => router.push('/my'),
+  () => router.push('/parents'),
+  () => router.push({ pathname: '/family', params: { tab: 'feed' } }),
 ];
 
 function FirstDay() {
+  const m = useT(messages);
   return (
     <View className="gap-3">
       <View className="rounded-card bg-card px-5 pb-5 pt-6">
@@ -106,7 +103,7 @@ function FirstDay() {
           {todayLabel()}
         </Text>
         <Text variant="title" className="mt-2">
-          {'반가워요! 아직 챙길 게 없어요\n몇 가지만 알려주면 내일부터 먼저 챙길게요'}
+          {m.firstDayTitle}
         </Text>
         <View className="items-center pb-1 pt-5">
           <Illust name="list" size={104} glow />
@@ -115,26 +112,26 @@ function FirstDay() {
       <View className="flex-row items-center gap-4 rounded-card bg-card px-5 py-4">
         <Illust name="umbrella" size={44} />
         <View className="min-w-0 flex-1">
-          <Text weight="medium">날씨는 기록 없이도 챙겨요</Text>
+          <Text weight="medium">{m.weatherNoRecord}</Text>
           <Text variant="meta" weight="medium" tone="accent" className="mt-0.5">
-            오늘 15시부터 비 · 우산 챙기기
+            {m.weatherSample}
           </Text>
         </View>
       </View>
       <SectionTitle
         action={
           <Text variant="sub" tone="text3">
-            0/{STEPS.length}
+            0/{m.steps.length}
           </Text>
         }>
-        시작하기
+        {m.getStarted}
       </SectionTitle>
       <ListCard>
-        {STEPS.map(([t, d, go], i) => (
+        {m.steps.map(([t, d], i) => (
           <Pressable
             key={t}
             accessibilityRole="button"
-            onPress={go}
+            onPress={STEP_GO[i]}
             className={cn(
               'flex-row items-center gap-3.5 px-5 py-4 active:bg-inset',
               // ds-ok: 리스트 행 구분선
@@ -160,12 +157,10 @@ function FirstDay() {
 }
 
 function NoRoutine() {
+  const t = useT(messages);
   return (
-    <EmptyState
-      art="calendar"
-      title="아직 등록한 루틴이 없어요"
-      sub={'빨래, 분리수거처럼 반복되는 일을 알려주면\n차례가 됐을 때 먼저 알려줘요'}>
-      <Cta onPress={() => router.push('/routine/new')}>루틴 추가하기</Cta>
+    <EmptyState art="calendar" title={t.noRoutineTitle} sub={t.noRoutineSub}>
+      <Cta onPress={() => router.push('/routine/new')}>{t.addRoutine}</Cta>
     </EmptyState>
   );
 }

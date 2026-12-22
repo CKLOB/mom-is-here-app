@@ -1,9 +1,14 @@
+import { tr } from '@/shared/lib/i18n';
+
+import { messages } from '../model/messages';
+
 export function ago(iso: string) {
+  const t = tr(messages);
   const d = new Date(iso);
   const min = Math.floor((Date.now() - d.getTime()) / 60_000);
-  if (min < 1) return '방금';
-  if (min < 60) return `${min}분 전`;
-  if (min < 60 * 24) return `${Math.floor(min / 60)}시간 전`;
-  if (min < 60 * 48) return '어제';
-  return `${d.getMonth() + 1}월 ${d.getDate()}일`;
+  if (min < 1) return t.justNow;
+  if (min < 60) return t.minAgo(min);
+  if (min < 60 * 24) return t.hourAgo(Math.floor(min / 60));
+  if (min < 60 * 48) return t.yesterday;
+  return t.date(d.getMonth() + 1, d.getDate());
 }

@@ -10,6 +10,9 @@ import {
   type CalendarEvent,
 } from '@/entities/calendar';
 import { useStore } from '@/entities/demo';
+import { tr } from '@/shared/lib/i18n';
+
+import { messages } from './messages';
 
 const WINDOW_DAYS = 30;
 const MAX_OPS = 80;
@@ -37,7 +40,7 @@ async function readDeviceEvents(from: Date, to: Date): Promise<DeviceEvent[]> {
     const externalId = toExternalId(e.id, start);
     seen.set(externalId, {
       externalId,
-      title: (e.title?.trim() || '제목 없음').slice(0, TITLE_MAX),
+      title: (e.title?.trim() || tr(messages).untitled).slice(0, TITLE_MAX),
       startAt: start.toISOString(),
       endAt: end.toISOString(),
     });
@@ -123,7 +126,7 @@ export function useCalendarSync() {
           const st = useStore.getState();
           st.setPerm('calendar', 'denied');
           st.set({ calendarLinked: false });
-          st.showToast('캘린더 권한이 꺼져 있어 연동하지 못했어요');
+          st.showToast(tr(messages).permOff);
           return;
         }
         useStore.getState().setPerm('calendar', 'granted');
