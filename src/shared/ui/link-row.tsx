@@ -26,7 +26,7 @@ export function LinkRow({ title, sub, onPress, divider, danger }: LinkRowProps) 
         {title}
       </Text>
       {!!sub && (
-        <Text variant="sub" tone="text3">
+        <Text variant="sub" tone="text3" numberOfLines={1} className="max-w-[60%] shrink">
           {sub}
         </Text>
       )}

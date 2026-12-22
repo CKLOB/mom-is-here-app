@@ -21,6 +21,7 @@ Play Console과 App Store Connect 화면에 그대로 붙여 넣을 값이다. �
 
 - 앱 이름: 엄마왔다
 - 기본 언어: 한국어(대한민국) – ko-KR
+- 번역 추가: 영어(미국) – en-US, 일본어 – ja-JP. 앱 이름은 Mom Is Here · ママが来た (`assets/locales/*.json`과 맞춘다). 스토어 설명·스크린샷도 언어별로 넣는다
 - 앱 또는 게임: 앱
 - 유료 또는 무료: 무료
 
@@ -115,6 +116,7 @@ Play Console과 App Store Connect 화면에 그대로 붙여 넣을 값이다. �
 - 플랫폼: iOS
 - 이름: 엄마왔다
 - 기본 언어: 한국어
+- 현지화 추가: 영어(미국), 일본어. 이름은 Mom Is Here · ママが来た (`assets/locales/*.json`과 맞춘다). 설명·키워드·스크린샷도 언어별로 넣는다
 - 번들 ID: `com.cklob.momishere`
 - SKU: `momishere`
 - 사용자 액세스: 전체 액세스
@@ -164,7 +166,6 @@ Play Console과 App Store Connect 화면에 그대로 붙여 넣을 값이다. �
 - 사용자 이름·암호: 심사용 Google 계정. 로그인 화면이 소셜 로그인뿐이라 메모에 "Google로 시작하기"를 누르라고 적는다
 - 연락처: 팀 대표 이름·전화·지원 이메일
 - 메모: README 5-1의 영어 메모 그대로 (`<…>` 채우기)
-- 첨부: README 5-2 안부 전화 데모 영상
 
 ### 2-6. TestFlight
 
@@ -177,6 +178,5 @@ Play Console과 App Store Connect 화면에 그대로 붙여 넣을 값이다. �
 
 - 심사용 계정 비밀번호 (Play 앱 액세스, Apple 심사 정보)
 - 연결된 두 번째 테스트 계정 (가족 기능 확인용)
-- 안부 전화 데모 영상 링크
 - 스크린샷 (Play 휴대전화 2장 이상, Apple 6.9")
 - Play 그래픽 이미지 1024×500

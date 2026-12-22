@@ -1,7 +1,7 @@
 {
   "name": "ummawatda",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "index.js",
   "dependencies": {
     "@expo/ui": "~58.2.0",
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -23,6 +23,7 @@
     "expo-image": "~58.0.19",
     "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",
+    "expo-localization": "~58.0.5",
     "expo-navigation-bar": "~58.0.4",
     "expo-notifications": "~58.1.12",
     "expo-router": "~58.1.1",
@@ -84,5 +85,14 @@
   },
   "engines": {
     "node": "^22.13.0 || ^24.3.0 || >=26.0.0"
+  },
+  "expo": {
+    "autolinking": {
+      "ios": {
+        "exclude": [
+          "check-in-call"
+        ]
+      }
+    }
   }
 }

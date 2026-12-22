@@ -2,11 +2,15 @@ import { useState } from 'react';
 
 import { useStore } from '@/entities/demo';
 import { useUpdateDisplayName } from '@/entities/member';
+import { useT } from '@/shared/lib/i18n';
 import { Cta, Field, Sheet, Text } from '@/shared/ui';
+
+import { messages } from './messages';
 
 type Props = { visible: boolean; name: string; onClose: () => void };
 
 export function NameSheet({ visible, name, onClose }: Props) {
+  const t = useT(messages);
   const showToast = useStore((s) => s.showToast);
   const update = useUpdateDisplayName();
   const [value, setValue] = useState(name);
@@ -14,30 +18,30 @@ export function NameSheet({ visible, name, onClose }: Props) {
   const save = () =>
     update.mutate(trimmed, {
       onSuccess: () => {
-        showToast('이름을 바꿨어요');
+        showToast(t.nameSaved);
         onClose();
       },
-      onError: () => showToast('이름을 바꾸지 못했어요. 다시 시도해 주세요'),
+      onError: () => showToast(t.nameFailed),
     });
   return (
     <Sheet visible={visible} onClose={onClose}>
-      <Text variant="head">가족에게 보이는 이름</Text>
+      <Text variant="head">{t.nameTitle}</Text>
       <Text variant="sub" tone="text2" className="mt-1">
-        연결된 가족의 질문, 소식, 답장에 이 이름으로 보여요.
+        {t.nameSub}
       </Text>
       <Field
         className="mt-4"
         value={value}
         onChangeText={setValue}
         maxLength={50}
-        placeholder="예: 민지"
+        placeholder={t.namePlaceholder}
         autoFocus
       />
       <Cta
         className="mt-6"
         disabled={!trimmed || trimmed === name || update.isPending}
         onPress={save}>
-        저장
+        {t.save}
       </Cta>
     </Sheet>
   );

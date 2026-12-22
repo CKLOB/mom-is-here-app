@@ -1,4 +1,8 @@
-export { type AskParentBody, type ParentQuestion } from './api/parent-question';
+export {
+  fetchReceivedQuestions,
+  type AskParentBody,
+  type ParentQuestion,
+} from './api/parent-question';
 export {
   useAnswerQuestion,
   useAskParent,

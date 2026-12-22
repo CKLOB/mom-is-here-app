@@ -28,8 +28,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { motion, spring } from '@/shared/config';
+import { useT } from '@/shared/lib/i18n';
 import { useTheme } from '@/shared/lib/theme';
 
+import { uiMessages } from './messages';
 import { Text } from './text';
 
 type SheetProps = {
@@ -44,6 +46,7 @@ const CLOSE_VELOCITY = 900;
 
 export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetProps) {
   const { colors, cssVars } = useTheme();
+  const t = useT(uiMessages);
   const insets = useSafeAreaInsets();
   const { height: screenH } = useWindowDimensions();
   const reduced = useReducedMotion();
@@ -148,7 +151,7 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
           style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, scrimStyle]}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="닫기"
+            accessibilityLabel={t.close}
             style={StyleSheet.absoluteFill}
             onPress={onClose}
           />

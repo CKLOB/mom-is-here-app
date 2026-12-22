@@ -2,10 +2,12 @@ import { View } from 'react-native';
 
 import { brandImages } from '@/shared/config';
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import { useTheme } from '@/shared/lib/theme';
 
 import { Icon, type IconName } from './icon';
 import { Image } from './image';
+import { uiMessages } from './messages';
 import { Text } from './text';
 
 type IconDotProps = { name: IconName; size?: number; dim?: boolean };
@@ -28,6 +30,7 @@ type AvatarProps = { name: string; size?: number; ai?: boolean };
 
 export function Avatar({ name, size = 40, ai }: AvatarProps) {
   const { font } = useTheme();
+  const t = useT(uiMessages);
   const box = { width: size, height: size };
   const base = 'shrink-0 items-center justify-center overflow-hidden rounded-chip';
   if (ai) {
@@ -37,7 +40,7 @@ export function Avatar({ name, size = 40, ai }: AvatarProps) {
           source={brandImages.avatar}
           style={box}
           contentFit="cover"
-          accessibilityLabel="엄빠 AI"
+          accessibilityLabel={t.aiName}
         />
       </View>
     );

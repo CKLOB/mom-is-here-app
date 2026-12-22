@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { useInviteActions } from '@/entities/connection';
 import { useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import {
   BottomCTA,
   Check,
@@ -21,11 +22,14 @@ import {
   Toggle,
 } from '@/shared/ui';
 
+import { messages } from './messages';
+
 export function InviteLandingPage() {
+  const t = useT(messages);
   const { who, code } = useLocalSearchParams<{ who: string; code?: string }>();
   const showToast = useStore((s) => s.showToast);
   const { accept, reject } = useInviteActions();
-  const fail = (e: unknown) => showToast(e instanceof Error ? e.message : '처리하지 못했어요');
+  const fail = (e: unknown) => showToast(e instanceof Error ? e.message : t.failed);
   const onAccept = () => {
     if (!code) return router.replace('/parent');
     accept.mutate(code, { onSuccess: () => router.replace('/parent'), onError: fail });
@@ -34,7 +38,8 @@ export function InviteLandingPage() {
     if (!code) return setDeclined(true);
     reject.mutate(code, { onSuccess: () => setDeclined(true), onError: fail });
   };
-  const name = code ? '부모님' : who === 'mom' ? '엄마' : '아빠';
+  const nameKey = code ? 'parent' : who === 'mom' ? 'mom' : 'dad';
+  const name = t.names[nameKey];
   const [ok, setOk] = useState(false);
   const [interview, setInterview] = useState(true);
   const [declined, setDeclined] = useState(false);
@@ -45,15 +50,11 @@ export function InviteLandingPage() {
         <View className="px-1">
           <EmptyState
             art="envelope"
-            title="초대를 거절했어요"
-            sub={
-              code
-                ? '다시 연결하려면 초대한 사람에게 새 링크를 요청해 주세요.'
-                : "자녀에게는 '아직 수락하지 않음'으로만 보여요. 링크는 7일 동안 다시 열 수 있어요."
-            }>
+            title={t.declinedTitle}
+            sub={code ? t.declinedCode : t.declinedDemo}>
             {!code && (
               <Cta tone="fill" onPress={() => setDeclined(false)}>
-                다시 볼게요
+                {t.lookAgain}
               </Cta>
             )}
           </EmptyState>
@@ -62,9 +63,9 @@ export function InviteLandingPage() {
     );
 
   const perks: [IconName, string, string][] = [
-    ['send', '질문에 답장하기', '자녀가 보낸 생활 질문에 글이나 말로 답해요'],
-    ['image', '소식 보기', `자녀가 ${name}에게 공유한 글만 보여요`],
-    ['sparkle', 'AI 인터뷰 (선택)', `${name}의 노하우와 말투를 남겨요. 승인한 것만 쓰여요`],
+    ['send', t.perks.send[0], t.perks.send[1]],
+    ['image', t.perks.image[0], t.perks.image[1](name)],
+    ['sparkle', t.perks.sparkle[0], t.perks.sparkle[1](name)],
   ];
 
   return (
@@ -78,10 +79,10 @@ export function InviteLandingPage() {
         <BottomCTA>
           <View className="gap-2">
             <Cta disabled={!ok || accept.isPending} onPress={onAccept}>
-              수락하고 시작하기
+              {t.accept}
             </Cta>
             <Cta tone="fill" disabled={reject.isPending} onPress={onDecline}>
-              거절할게요
+              {t.decline}
             </Cta>
           </View>
         </BottomCTA>
@@ -91,21 +92,21 @@ export function InviteLandingPage() {
           <Illust name="heart" size={104} glow />
         </View>
         <Text variant="meta" tone="text3" className="mt-2">
-          부모님으로 초대받았어요 · 7일 뒤 만료
+          {t.invitedMeta}
         </Text>
         <Text variant="title" accessibilityRole="header" className="mt-2">
-          {`자녀가 ${name}${code ? '을' : '를'}\n초대했어요`}
+          {t.invitedTitle[nameKey]}
         </Text>
         <Text tone="text2" className="mt-2">
-          혼자 사는 자녀가 모르는 걸 {name}에게 직접 물어보고, 답장은 가족 노하우로 남겨요.
+          {t.intro(name)}
         </Text>
       </View>
 
-      <SectionTitle>수락하면 할 수 있어요</SectionTitle>
+      <SectionTitle>{t.canDo}</SectionTitle>
       <ListCard>
-        {perks.map(([ic, t, d], i) => (
+        {perks.map(([ic, title, d], i) => (
           <View
-            key={t}
+            key={ic}
             className={cn(
               'flex-row items-start gap-3.5 px-5 py-4',
               // ds-ok: 리스트 행 구분선
@@ -115,7 +116,7 @@ export function InviteLandingPage() {
               <Icon name={ic} size={22} className="text-text-1" />
             </View>
             <View className="min-w-0 flex-1">
-              <Text weight="medium">{t}</Text>
+              <Text weight="medium">{title}</Text>
               <Text variant="sub" tone="text2" className="mt-0.5">
                 {d}
               </Text>
@@ -124,21 +125,21 @@ export function InviteLandingPage() {
         ))}
       </ListCard>
       <Text variant="meta" tone="text3" className="mt-2 px-1">
-        보이지 않는 것 · 자녀의 할 일, 일정, 위치, AI와 나눈 대화
+        {t.hidden}
       </Text>
 
       <View className="mt-6 rounded-card bg-card py-1">
         <View className="flex-row items-center gap-3.5 py-1 pl-5 pr-4">
-          <Check on={ok} onPress={() => setOk(!ok)} label="초대 수락 및 이용 범위 동의" />
+          <Check on={ok} onPress={() => setOk(!ok)} label={t.agreeLabel} />
           <Pressable
             accessibilityRole="button"
             onPress={() => setOk(!ok)}
             className="flex-1 py-2.5">
             <Text>
               <Text variant="sub" weight="medium" tone="text3">
-                필수{' '}
+                {t.required}{' '}
               </Text>
-              초대 수락 · 이용 범위 동의
+              {t.agreeText}
             </Text>
           </Pressable>
         </View>
@@ -147,11 +148,11 @@ export function InviteLandingPage() {
           className="flex-row items-center gap-3.5 border-t border-divider py-3 pl-5 pr-4">
           <Text className="flex-1">
             <Text variant="sub" weight="medium" tone="text3">
-              선택{' '}
+              {t.optional}{' '}
             </Text>
-            AI 인터뷰 참여
+            {t.interview}
           </Text>
-          <Toggle label="AI 인터뷰 참여" on={interview} onChange={() => setInterview(!interview)} />
+          <Toggle label={t.interview} on={interview} onChange={() => setInterview(!interview)} />
         </View>
       </View>
     </Screen>

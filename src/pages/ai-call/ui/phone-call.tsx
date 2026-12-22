@@ -1,0 +1,112 @@
+import { StatusBar } from 'expo-status-bar';
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient as Fade, Rect, Stop } from 'react-native-svg'; // ds-ok: 실제 전화처럼 보이는 통화 화면 배경
+
+import { Icon, PressableScale, Text, type IconName } from '@/shared/ui';
+
+const FG = '#FFFFFF'; // ds-ok: 어두운 통화 배경 위 글자는 테마와 상관없이 흰색
+const FG_SOFT = 'rgba(255,255,255,0.72)'; // ds-ok: 통화 화면 보조 글자
+const GLASS = 'rgba(255,255,255,0.18)'; // ds-ok: 실제 전화의 반투명 원형 버튼
+const ACCEPT = '#34C759'; // ds-ok: 실제 전화의 초록 응답 버튼
+const DECLINE = '#FF3B30'; // ds-ok: 실제 전화의 빨간 거절·종료 버튼
+const BG_STOPS = ['#4A3560', '#2A1F38', '#120E18'] as const; // ds-ok: 실제 전화 화면의 보라 그라데이션
+const ICON_ON = '#1C1626'; // ds-ok: 켜진 버튼(흰 바탕) 위 아이콘
+
+type Tone = 'glass' | 'accept' | 'decline';
+
+const BG: Record<Tone, string> = { glass: GLASS, accept: ACCEPT, decline: DECLINE };
+
+export function PhoneBackdrop({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      className="flex-1"
+      style={{ paddingTop: insets.top + 48, paddingBottom: insets.bottom + 32 }}>
+      <StatusBar style="light" />
+      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+        <Defs>
+          <Fade id="call-bg" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={BG_STOPS[0]} />
+            <Stop offset="0.55" stopColor={BG_STOPS[1]} />
+            <Stop offset="1" stopColor={BG_STOPS[2]} />
+          </Fade>
+        </Defs>
+        <Rect width="100%" height="100%" fill="url(#call-bg)" />
+      </Svg>
+      {children}
+    </View>
+  );
+}
+
+export function PhoneText({
+  children,
+  size = 'body',
+  soft,
+}: {
+  children: ReactNode;
+  size?: 'name' | 'body' | 'sub';
+  soft?: boolean;
+}) {
+  const color = soft ? FG_SOFT : FG;
+  if (size === 'name')
+    return (
+      <Text
+        variant="display" // ds-ok: 실제 전화처럼 이름을 크게 보여줌
+        weight="medium"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        className="px-6 text-center"
+        style={{ color, fontSize: 38, lineHeight: 48 }}>
+        {children}
+      </Text>
+    );
+  return (
+    <Text variant={size} weight="medium" className="text-center" style={{ color }}>
+      {children}
+    </Text>
+  );
+}
+
+type PhoneButtonProps = {
+  icon: IconName;
+  label: string;
+  onPress?: () => void;
+  tone?: Tone;
+  on?: boolean;
+  disabled?: boolean;
+  hangUp?: boolean;
+};
+
+export function PhoneButton({
+  icon,
+  label,
+  onPress,
+  tone = 'glass',
+  on,
+  disabled,
+  hangUp,
+}: PhoneButtonProps) {
+  return (
+    <View className="w-24 items-center gap-2" style={{ opacity: disabled ? 0.4 : 1 }}>
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled, selected: on }}
+        onPress={onPress}
+        disabled={disabled}
+        scaleTo={0.92}
+        className="rounded-chip">
+        <View
+          className="size-[76px] items-center justify-center rounded-chip"
+          style={{ backgroundColor: on ? FG : BG[tone] }}>
+          <View style={hangUp ? { transform: [{ rotate: '135deg' }] } : undefined}>
+            <Icon name={icon} size={32} color={on ? ICON_ON : FG} />
+          </View>
+        </View>
+      </PressableScale>
+      <PhoneText size="sub">{label}</PhoneText>
+    </View>
+  );
+}

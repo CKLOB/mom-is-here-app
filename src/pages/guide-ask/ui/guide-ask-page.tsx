@@ -5,11 +5,15 @@ import { View } from 'react-native';
 import { useCreateGuide } from '@/entities/guide';
 import { useStore } from '@/entities/demo';
 import { ApiError } from '@/shared/api';
+import { useT } from '@/shared/lib/i18n';
 import { AppBar, BottomCTA, Cta, Field, Screen, Text, TextArea } from '@/shared/ui';
+
+import { messages } from './messages';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export function GuideAskPage() {
+  const t = useT(messages);
   const showToast = useStore((s) => s.showToast);
   const addMyGuide = useStore((s) => s.addMyGuide);
   const create = useCreateGuide();
@@ -32,18 +36,18 @@ export function GuideAskPage() {
         },
         onError: (e) => {
           if (e instanceof ApiError && e.status === 404) setNotFound(true);
-          else showToast('가이드를 만들지 못했어요. 다시 시도해 주세요');
+          else showToast(t.failed);
         },
       },
     );
 
   return (
     <Screen
-      header={<AppBar title="맞춤 가이드 받기" onBack={back} />}
+      header={<AppBar title={t.title} onBack={back} />}
       footer={
         <BottomCTA>
           <Cta disabled={!question.trim() || create.isPending} onPress={submit}>
-            {create.isPending ? '만드는 중…' : '가이드 만들기'}
+            {create.isPending ? t.creating : t.create}
           </Cta>
         </BottomCTA>
       }>
@@ -55,35 +59,35 @@ export function GuideAskPage() {
               setQuestion(v);
               setNotFound(false);
             }}
-            placeholder="예: 패딩 세탁은 어떻게 해요?"
-            accessibilityLabel="궁금한 것"
+            placeholder={t.questionPlaceholder}
+            accessibilityLabel={t.question}
             maxLength={200}
             className="min-h-[120px]"
           />
         </View>
         <View className="gap-2 rounded-card bg-card px-5 py-4">
           <Field
-            label="내 환경 (선택)"
+            label={t.environment}
             value={environment}
             onChangeText={setEnvironment}
-            placeholder="예: 원룸, 드럼 세탁기"
+            placeholder={t.environmentPlaceholder}
             maxLength={500}
           />
           <Field
-            label="해 본 경험 (선택)"
+            label={t.experience}
             value={experience}
             onChangeText={setExperience}
-            placeholder="예: 처음 해 봐요, 지난번에 얼룩이 남았어요"
+            placeholder={t.experiencePlaceholder}
             maxLength={500}
           />
         </View>
         {notFound && (
           <Text variant="sub" tone="text2" className="px-1">
-            관련 생활 지식이 아직 없어요. 질문을 조금 다르게 적어 보거나, 엄빠에게 물어보세요.
+            {t.notFound}
           </Text>
         )}
         <Text variant="meta" tone="text3" className="px-1">
-          내 환경과 경험을 적으면 더 맞는 안내를 만들어요. 안내는 생활 지식 문서를 바탕으로 해요.
+          {t.note}
         </Text>
       </View>
     </Screen>

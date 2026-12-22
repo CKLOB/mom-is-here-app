@@ -4,6 +4,7 @@ import {
   AudioRecorder,
   type AudioBufferQueueSourceNode,
 } from 'react-native-audio-api';
+import { Platform } from 'react-native';
 
 import type { AudioPort } from '../model/call-session';
 import { SAMPLE_RATE } from '../model/protocol';
@@ -20,9 +21,24 @@ export class MicPermissionError extends Error {
 export type DeviceAudio = AudioPort & {
   start(): Promise<void>;
   stop(): Promise<void>;
+  setSpeaker(on: boolean): Promise<void>;
 };
 
-export function createDeviceAudio(onMicFrame: (frame: ArrayBuffer) => void): DeviceAudio {
+const applyRoute = (speaker: boolean) =>
+  AudioManager.setSystemOptions({
+    ios: {
+      category: 'playAndRecord',
+      mode: 'voiceChat',
+      options: speaker ? ['defaultToSpeaker', 'allowBluetoothHFP'] : ['allowBluetoothHFP'],
+    },
+    android: { mode: 'inCommunication', communicationDevice: speaker ? 'speaker' : 'earpiece' },
+  });
+
+export function createDeviceAudio(
+  onMicFrame: (frame: ArrayBuffer) => void,
+  speakerOn = true,
+): DeviceAudio {
+  let speaker = speakerOn;
   let context: AudioContext | null = null;
   let queue: AudioBufferQueueSourceNode | null = null;
   let queueStarted = false;
@@ -39,14 +55,7 @@ export function createDeviceAudio(onMicFrame: (frame: ArrayBuffer) => void): Dev
       const permission = await AudioManager.requestRecordingPermissions();
       if (permission !== 'Granted') throw new MicPermissionError();
 
-      AudioManager.setSystemOptions({
-        ios: {
-          category: 'playAndRecord',
-          mode: 'voiceChat',
-          options: ['defaultToSpeaker', 'allowBluetoothHFP'],
-        },
-        android: { mode: 'inCommunication', communicationDevice: 'speaker' },
-      });
+      applyRoute(speaker);
       await AudioManager.setAudioSessionActivity(true);
 
       context = new AudioContext({ sampleRate: SAMPLE_RATE });
@@ -79,6 +88,13 @@ export function createDeviceAudio(onMicFrame: (frame: ArrayBuffer) => void): Dev
       queue.clearBuffers();
       queue.stop();
       newQueue();
+    },
+
+    async setSpeaker(on) {
+      speaker = on;
+      applyRoute(on);
+      if (Platform.OS === 'android' && context)
+        await AudioManager.setCommunicationDevice(on ? 'speaker' : 'earpiece');
     },
 
     async stop() {

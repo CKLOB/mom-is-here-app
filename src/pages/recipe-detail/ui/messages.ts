@@ -1,0 +1,43 @@
+import { defineMessages } from '@/shared/lib/i18n';
+
+export const messages = defineMessages({
+  ko: {
+    title: '레시피',
+    added: (n: number) => `재료 ${n}개를 담았어요`,
+    failed: '잠깐 문제가 생겼어요. 다시 시도해 주세요',
+    addIngredients: '재료 담기',
+    cooked: '다 만들었어요',
+    meta: (min: number, serves: string) => `${min}분 · ${serves}`,
+    atHome: (have: number, all: number) => `집에 있는 것 ${have}/${all}`,
+    ingredients: '재료',
+    have: '있음',
+    buy: '사야 함',
+    steps: '만드는 법',
+  },
+  en: {
+    title: 'Recipe',
+    added: (n: number) => `Added ${n} ${n === 1 ? 'ingredient' : 'ingredients'}`,
+    failed: 'Something went wrong. Please try again',
+    addIngredients: 'Add ingredients',
+    cooked: 'I made it',
+    meta: (min: number, serves: string) => `${min} min · ${serves}`,
+    atHome: (have: number, all: number) => `At home ${have}/${all}`,
+    ingredients: 'Ingredients',
+    have: 'Have',
+    buy: 'Buy',
+    steps: 'How to make',
+  },
+  ja: {
+    title: 'レシピ',
+    added: (n: number) => `材料${n}個を追加しました`,
+    failed: '問題が発生しました。もう一度お試しください',
+    addIngredients: '材料を追加',
+    cooked: '作りました',
+    meta: (min: number, serves: string) => `${min}分 · ${serves}`,
+    atHome: (have: number, all: number) => `家にあるもの ${have}/${all}`,
+    ingredients: '材料',
+    have: 'あり',
+    buy: '要購入',
+    steps: '作り方',
+  },
+});

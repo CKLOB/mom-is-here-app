@@ -1,6 +1,6 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { BackHandler, Vibration, View } from 'react-native';
 
 import { PersonaAvatar, usePersonas } from '@/entities/ai-persona';
 import { parentName, useClones } from '@/entities/clone';
@@ -8,8 +8,8 @@ import { useStore } from '@/entities/demo';
 import {
   CYCLE_DAYS,
   DEFAULT_CYCLE_DAYS,
-  ROUTINE_CATEGORIES,
   cycleLabel,
+  useRoutineCategories,
   type RoutineCategory,
 } from '@/entities/routine';
 import {
@@ -19,6 +19,7 @@ import {
   type StartAiCallBody,
   type TaskCandidate,
 } from '@/features/ai-call';
+import { tr, useT } from '@/shared/lib/i18n';
 import {
   AppBar,
   Avatar,
@@ -38,10 +39,10 @@ import {
   Text,
 } from '@/shared/ui';
 
-const PERSONAS: readonly [Persona, string][] = [
-  ['MOM', 'AI 엄마'],
-  ['DAD', 'AI 아빠'],
-];
+import { messages } from './messages';
+import { PhoneBackdrop, PhoneButton, PhoneText } from './phone-call';
+
+const PERSONAS: readonly Persona[] = ['MOM', 'DAD'];
 
 type Target = {
   key: string;
@@ -68,19 +69,27 @@ const draftFrom = (index: number, c: TaskCandidate): TaskDraft => ({
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
+const RING_MS = 30_000;
+const RING_PATTERN = [0, 800, 1200];
+
+const clock = (sec: number) =>
+  `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+
 export function AiCallPage() {
+  const t = useT(messages);
+  const categories = useRoutineCategories();
   const call = useAiCall();
   const showToast = useStore((s) => s.showToast);
   const params = useLocalSearchParams<{ target?: string; checkInCallId?: string }>();
   const clones = useClones().data;
   const myPersonas = usePersonas().data;
   const targets: Target[] = [
-    ...PERSONAS.map(([k, l]) => ({ key: k, label: l, body: { persona: k } })),
+    ...PERSONAS.map((k) => ({ key: k, label: t.personas[k], body: { persona: k } })),
     ...(clones ?? [])
       .filter((c) => c.status === 'ACTIVE')
       .map((c) => ({
         key: `clone-${c.id}`,
-        label: `${parentName(c.parentLabel)} 클론`,
+        label: t.clone(parentName(c.parentLabel)),
         body: { persona: c.parentLabel, cloneId: c.id, voiceOwnerId: c.parentMemberId },
       })),
     ...(myPersonas ?? []).map((p) => ({
@@ -92,9 +101,9 @@ export function AiCallPage() {
   ];
   const [picked, setPicked] = useState<string | null>(null);
   const wanted = params.target
-    ? targets.find((t) => t.key.startsWith(params.target as string))?.key
+    ? targets.find((x) => x.key.startsWith(params.target as string))?.key
     : undefined;
-  const target = targets.find((t) => t.key === (picked ?? wanted)) ?? targets[0];
+  const target = targets.find((x) => x.key === (picked ?? wanted)) ?? targets[0];
   const [draft, setDraft] = useState<TaskDraft | null>(null);
   const [saving, setSaving] = useState(false);
   const edit = (p: Partial<TaskDraft>) => setDraft((d) => (d ? { ...d, ...p } : d));
@@ -109,10 +118,10 @@ export function AiCallPage() {
         category: draft.category,
         initialCycleDays: draft.cycle,
       });
-      showToast(`'${name}' 루틴을 만들었어요 · ${cycleLabel(draft.cycle)}`);
+      showToast(t.registered(name, cycleLabel(draft.cycle)));
       setDraft(null);
     } catch {
-      showToast('등록하지 못했어요. 다시 시도해 주세요');
+      showToast(t.registerFailed);
     } finally {
       setSaving(false);
     }
@@ -130,8 +139,81 @@ export function AiCallPage() {
   }, [checkInCallId]);
   const label = target.label;
   const chosenPersona = myPersonas?.find((p) => p.id === target.personaId);
+  const [ringing, setRinging] = useState(false);
+  useEffect(() => {
+    if (!ringing) return;
+    Vibration.vibrate(RING_PATTERN, true);
+    const timer = setTimeout(() => {
+      setRinging(false);
+      showToast(tr(messages).noAnswer);
+    }, RING_MS);
+    return () => {
+      clearTimeout(timer);
+      Vibration.cancel();
+    };
+  }, [ringing, showToast]);
+  const answer = () => {
+    setRinging(false);
+    void call.start(withCheckIn(target.body));
+  };
+  const startedAt = useRef<number | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+  const live = call.phase === 'live';
+  useEffect(() => {
+    if (!live) return;
+    startedAt.current = Date.now();
+    const tick = setInterval(() => {
+      setElapsed(Math.floor((Date.now() - (startedAt.current ?? Date.now())) / 1000));
+    }, 1000);
+    return () => {
+      clearInterval(tick);
+      setElapsed(0);
+    };
+  }, [live]);
+  const inCall = ringing || call.phase === 'connecting' || live || call.phase === 'ending';
+  const ringingIdle = ringing && call.phase === 'idle';
+  const endCall = call.end;
+  useEffect(() => {
+    if (!inCall) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (ringingIdle) setRinging(false);
+      else if (live) endCall();
+      return true;
+    });
+    return () => sub.remove();
+  }, [inCall, ringingIdle, live, endCall]);
+  const lock = <Stack.Screen options={{ gestureEnabled: !inCall }} />;
+  const avatar = chosenPersona ? (
+    <PersonaAvatar persona={chosenPersona} size={180} />
+  ) : (
+    <Avatar name={label} size={180} ai />
+  );
 
-  const header = <AppBar title="AI 엄빠 통화" onBack={goBack} />;
+  const header = <AppBar title={t.title} onBack={goBack} />;
+
+  if (ringing && call.phase === 'idle')
+    return (
+      <PhoneBackdrop>
+        {lock}
+        <View accessibilityLiveRegion="polite" className="items-center gap-1">
+          <PhoneText size="sub" soft>
+            {t.incoming}
+          </PhoneText>
+          <PhoneText size="name">{label}</PhoneText>
+        </View>
+        <View className="flex-1 items-center justify-center">{avatar}</View>
+        <View className="flex-row justify-between px-6">
+          <PhoneButton
+            icon="phoneFill"
+            hangUp
+            label={t.decline}
+            tone="decline"
+            onPress={() => setRinging(false)}
+          />
+          <PhoneButton icon="phoneFill" label={t.accept} tone="accept" onPress={answer} />
+        </View>
+      </PhoneBackdrop>
+    );
 
   if (call.phase === 'idle')
     return (
@@ -139,30 +221,25 @@ export function AiCallPage() {
         header={header}
         footer={
           <BottomCTA>
-            <Cta icon="phoneFill" onPress={() => call.start(withCheckIn(target.body))}>
-              {`${label}에게 전화하기`}
+            <Cta icon="phoneFill" onPress={() => setRinging(true)}>
+              {t.callTo(label)}
             </Cta>
           </BottomCTA>
         }>
-        <StepCard
-          art="bubble"
-          title="AI 엄빠와 통화해요"
-          sub="물어보고 싶은 걸 말로 편하게 이야기해요. 통화는 녹음하지 않아요.">
+        <StepCard art="bubble" title={t.introTitle} sub={t.introSub}>
           <View className="flex-row flex-wrap gap-2">
-            {targets.map((t) => (
+            {targets.map((x) => (
               <Pill
-                key={t.key}
-                on={target.key === t.key}
-                onPress={() => setPicked(t.key)}
+                key={x.key}
+                on={target.key === x.key}
+                onPress={() => setPicked(x.key)}
                 size="md">
-                {t.label}
+                {x.label}
               </Pill>
             ))}
           </View>
         </StepCard>
-        <Note className="mt-3">
-          AI가 말하는 통화예요. 실제 부모님이 아니고, 건강·안전 판단은 대신해 주지 않아요.
-        </Note>
+        <Note className="mt-3">{t.aiNote}</Note>
       </Screen>
     );
 
@@ -173,12 +250,12 @@ export function AiCallPage() {
         footer={
           <BottomCTA>
             <Cta tone="fill" onPress={goBack}>
-              나가기
+              {t.leave}
             </Cta>
           </BottomCTA>
         }>
         <ErrorState
-          title="통화를 이어가지 못했어요"
+          title={t.failedTitle}
           sub={call.error ?? undefined}
           onRetry={call.retryable ? () => call.start(withCheckIn(target.body)) : call.reset}
         />
@@ -191,20 +268,14 @@ export function AiCallPage() {
         header={header}
         footer={
           <BottomCTA>
-            <Cta onPress={goBack}>끝내기</Cta>
+            <Cta onPress={goBack}>{t.done}</Cta>
           </BottomCTA>
         }>
-        {call.endedByLimit && (
-          <Note className="mb-3">최대 통화 시간이 되어 AI가 통화를 마무리했어요.</Note>
-        )}
-        <StepCard
-          art="list"
-          title="통화가 끝났어요"
-          sub={call.summary || '요약할 내용이 없어요.'}
-        />
+        {call.endedByLimit && <Note className="mb-3">{t.endedByLimit}</Note>}
+        <StepCard art="list" title={t.endedTitle} sub={call.summary || t.noSummary} />
         {call.candidates.length > 0 && (
           <>
-            <SectionTitle>생활 작업으로 등록할까요?</SectionTitle>
+            <SectionTitle>{t.registerAsk}</SectionTitle>
             <ListCard>
               {call.candidates.map((c, i) => {
                 const done = call.registered.includes(i);
@@ -217,10 +288,10 @@ export function AiCallPage() {
                     right={
                       done ? (
                         <Text variant="sub" tone="text3">
-                          등록했어요
+                          {t.registeredLabel}
                         </Text>
                       ) : (
-                        <MiniBtn onPress={() => setDraft(draftFrom(i, c))}>등록</MiniBtn>
+                        <MiniBtn onPress={() => setDraft(draftFrom(i, c))}>{t.register}</MiniBtn>
                       )
                     }
                   />
@@ -228,32 +299,30 @@ export function AiCallPage() {
               })}
             </ListCard>
             <Text variant="meta" tone="text3" className="mt-2 px-1">
-              확인한 작업만 등록해요. 분야와 주기는 등록할 때 골라요.
+              {t.registerHint}
             </Text>
           </>
         )}
         <Sheet visible={!!draft} onClose={() => !saving && setDraft(null)}>
           {draft && (
             <>
-              <Text variant="head">생활 작업으로 등록해요</Text>
+              <Text variant="head">{t.sheetTitle}</Text>
               <Text variant="sub" tone="text2" className="mt-1.5">
-                {draft.hint
-                  ? `AI가 통화에서 제안한 작업이에요 · ${draft.hint}`
-                  : 'AI가 통화에서 제안한 작업이에요. 확인하고 등록해 주세요.'}
+                {draft.hint ? t.suggestedWithHint(draft.hint) : t.suggested}
               </Text>
               <View className="mt-5">
                 <Field
-                  label="무엇을 할까요?"
+                  label={t.whatToDo}
                   value={draft.name}
                   onChangeText={(name) => edit({ name })}
                   maxLength={TASK_NAME_MAX}
                 />
               </View>
               <Text variant="meta" tone="text3" className="mt-5">
-                분야
+                {t.category}
               </Text>
               <View className="mt-2 flex-row flex-wrap gap-2">
-                {ROUTINE_CATEGORIES.map(([k, l]) => (
+                {categories.map(([k, l]) => (
                   <Pill
                     key={k}
                     size="md"
@@ -264,7 +333,7 @@ export function AiCallPage() {
                 ))}
               </View>
               <Text variant="meta" tone="text3" className="mt-5">
-                얼마나 자주?
+                {t.howOften}
               </Text>
               <View className="mt-2 flex-row flex-wrap gap-2">
                 {CYCLE_DAYS.map((d) => (
@@ -277,7 +346,7 @@ export function AiCallPage() {
                 className="mt-6"
                 disabled={!draft.name.trim() || saving}
                 onPress={() => void register()}>
-                등록하기
+                {t.registerCta}
               </Cta>
             </>
           )}
@@ -287,56 +356,69 @@ export function AiCallPage() {
 
   const status =
     call.phase === 'connecting'
-      ? '연결하는 중이에요'
+      ? t.connecting
       : call.phase === 'ending'
-        ? '통화를 정리하는 중이에요'
+        ? t.ending
         : call.muted
-          ? '음소거 중이에요'
-          : '듣고 있어요';
+          ? t.mutedStatus
+          : t.listening;
 
   return (
-    <Screen
-      header={<AppBar title={label} onBack={call.phase === 'live' ? call.end : goBack} />}
-      footer={
-        <BottomCTA>
-          {call.phase === 'live' && (
-            <View className="flex-row gap-2">
-              <View className="flex-1">
-                <Cta
-                  tone="fill"
-                  icon={call.muted ? 'microphone' : 'microphoneSlash'}
-                  onPress={call.toggleMute}>
-                  {call.muted ? '음소거 해제' : '음소거'}
-                </Cta>
-              </View>
-              <View className="flex-1">
-                <Cta tone="fill" icon="squareFill" onPress={call.interrupt}>
-                  말 멈추기
-                </Cta>
-              </View>
-            </View>
-          )}
-          <Cta tone="danger" icon="close" disabled={call.phase !== 'live'} onPress={call.end}>
-            통화 끝내기
-          </Cta>
-        </BottomCTA>
-      }>
-      <View accessibilityLiveRegion="polite">
-        <StepCard art="bubble" title={label} sub={status}>
-          <View className="items-center">
-            {chosenPersona ? (
-              <PersonaAvatar persona={chosenPersona} size={64} />
-            ) : (
-              <Avatar name={label} size={64} ai />
-            )}
-          </View>
-          {!!call.notice && (
-            <Note className="mt-4">
-              <Text variant="sub">{call.notice}</Text>
-            </Note>
-          )}
-        </StepCard>
+    <PhoneBackdrop>
+      {lock}
+      <View accessibilityLiveRegion="polite" className="items-center gap-1">
+        <PhoneText size="sub" soft>
+          {live ? clock(elapsed) : status}
+        </PhoneText>
+        <PhoneText size="name">{label}</PhoneText>
+        {live && (
+          <PhoneText size="sub" soft>
+            {status}
+          </PhoneText>
+        )}
       </View>
-    </Screen>
+      <View className="flex-1 items-center justify-center gap-6 px-6">
+        {avatar}
+        {!!call.notice && (
+          <PhoneText size="sub" soft>
+            {call.notice}
+          </PhoneText>
+        )}
+      </View>
+      <View className="gap-7 px-6">
+        <View className="flex-row justify-between">
+          <PhoneButton
+            icon="speakerWave"
+            label={t.speaker}
+            on={call.speaker}
+            disabled={!live}
+            onPress={call.toggleSpeaker}
+          />
+          <PhoneButton
+            icon="microphoneSlash"
+            label={t.mute}
+            on={call.muted}
+            disabled={!live}
+            onPress={call.toggleMute}
+          />
+          <PhoneButton
+            icon="squareFill"
+            label={t.stopTalking}
+            disabled={!live}
+            onPress={call.interrupt}
+          />
+        </View>
+        <View className="items-center">
+          <PhoneButton
+            icon="phoneFill"
+            hangUp
+            label={t.endCall}
+            tone="decline"
+            disabled={call.phase === 'ending'}
+            onPress={live ? call.end : goBack}
+          />
+        </View>
+      </View>
+    </PhoneBackdrop>
   );
 }

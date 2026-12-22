@@ -2,36 +2,32 @@ import { useMemo } from 'react';
 
 import { useConnections, type Connection, type RelationType } from '@/entities/connection';
 import type { Person } from '@/entities/demo';
+import { useT, type MessageShape } from '@/shared/lib/i18n';
 
-const NAME: Record<RelationType, string> = {
-  PARENT: '부모님',
-  SIBLING: '형제자매',
-  FRIEND: '친구',
-  OTHER: '가족',
-};
-const RELATION: Record<RelationType, string> = {
-  PARENT: '부모',
-  SIBLING: '형제자매',
-  FRIEND: '친구',
-  OTHER: '가족',
-};
+import { messages } from './messages';
 
-function toPeople(list: Connection[]): (Person & { memberId: number })[] {
+type T = MessageShape<(typeof messages)['ko']>;
+
+function toPeople(
+  list: Connection[],
+  t: T,
+): (Person & { memberId: number; relationType: RelationType })[] {
   const seen: Partial<Record<RelationType, number>> = {};
   const total: Partial<Record<RelationType, number>> = {};
   for (const c of list) total[c.relationType] = (total[c.relationType] ?? 0) + 1;
   return list.map((c) => {
     const n = (seen[c.relationType] = (seen[c.relationType] ?? 0) + 1);
     const fallback =
-      (total[c.relationType] ?? 0) > 1 ? `${NAME[c.relationType]} ${n}` : NAME[c.relationType];
+      (total[c.relationType] ?? 0) > 1 ? `${t.name[c.relationType]} ${n}` : t.name[c.relationType];
     const name = c.displayName?.trim() || fallback;
     return {
       id: String(c.id),
       memberId: c.counterpartMemberId,
+      relationType: c.relationType,
       name,
-      relation: RELATION[c.relationType],
+      relation: t.relation[c.relationType],
       status: 'connected',
-      share: c.canShareDaily ? '일상 공유' : '공유 안 함',
+      share: c.canShareDaily ? t.shareDaily : t.shareNone,
       perms: { feed: c.canShareDaily, ask: true, knowhow: true },
       since: '',
     };
@@ -40,7 +36,8 @@ function toPeople(list: Connection[]): (Person & { memberId: number })[] {
 
 export function usePeople() {
   const q = useConnections();
-  const people = useMemo(() => toPeople(q.data ?? []), [q.data]);
+  const t = useT(messages);
+  const people = useMemo(() => toPeople(q.data ?? [], t), [q.data, t]);
   return { people, isPending: q.isPending, isError: q.isError, refetch: q.refetch };
 }
 
@@ -51,6 +48,7 @@ export function usePerson(id: string | undefined) {
 
 export function useParents() {
   const q = useConnections();
+  const t = useT(messages);
   const { people } = usePeople();
   const parents = useMemo(() => {
     const byId = new Map(people.map((p) => [p.id, p]));
@@ -59,8 +57,8 @@ export function useParents() {
       .map((c) => ({
         connectionId: c.id,
         memberId: c.counterpartMemberId,
-        name: byId.get(String(c.id))?.name ?? '부모님',
+        name: byId.get(String(c.id))?.name ?? t.parent,
       }));
-  }, [q.data, people]);
+  }, [q.data, people, t]);
   return { parents, isPending: q.isPending };
 }

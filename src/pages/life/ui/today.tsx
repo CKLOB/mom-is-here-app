@@ -6,7 +6,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useBriefingActions, useTodayBriefing, type BriefingItem } from '@/entities/briefing';
 import { useToday } from '@/entities/calendar';
 import { parentName, useClones } from '@/entities/clone';
-import { BasisTag, styles, useStore, type CalEvent } from '@/entities/demo';
+import { BasisTag, useStore, useStyles, type CalEvent } from '@/entities/demo';
 import {
   minutesUntilMidnight,
   useNotificationSetting,
@@ -15,6 +15,7 @@ import {
 import { useShoppingItems } from '@/entities/shopping';
 import { usePermission } from '@/features/permission';
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import { todayLabel } from '@/shared/lib/today-label';
 import {
   Avatar,
@@ -38,18 +39,11 @@ import {
 } from '@/shared/ui';
 
 import { EventRow, useConfirmDeleteEvent, useLast } from './event-row';
+import { messages } from './messages';
 
 const hm = (iso: string) => {
   const d = new Date(iso);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-};
-
-const NAGS: Record<string, string> = {
-  gentle: '분리수거 오늘이야. 저녁 약속 가기 전에 내놓고 가면 마음 편할 거야.',
-  careful:
-    '오늘 할 일 4개 중 2개가 우선이야. 분리수거는 19시 약속 전에, 우산은 현관에 미리 꺼내 두자.',
-  cheerful: '분리수거 봉투가 오늘 외출하고 싶대. 약속 가기 전에 같이 데리고 나가줘!',
-  practical: '오늘 분리수거 배출일. 18시 전 처리.',
 };
 
 type Props = {
@@ -59,6 +53,8 @@ type Props = {
 
 export function Today({ onListLayout, onScrollToList }: Props) {
   const s = useStore();
+  const t = useT(messages);
+  const styles = useStyles();
   const [menu, setMenu] = useState<number | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
   const editingId = useLast(editing);
@@ -73,7 +69,7 @@ export function Today({ onListLayout, onScrollToList }: Props) {
   const list = (briefing.data ?? []).filter((b) => b.status !== 'EXCLUDED');
   const isDone = (b: BriefingItem) => b.status === 'ACCEPTED';
   const left = list.filter((b) => !isDone(b)).length;
-  const failed = () => s.showToast('저장하지 못했어요. 다시 시도해 주세요');
+  const failed = () => s.showToast(t.saveFailed);
   const today: CalEvent[] = (snapshot.data?.events ?? [])
     .map((e) => ({ id: String(e.id), time: hm(e.startAt), title: e.title, manual: !e.externalId }))
     .sort((a, b) => a.time.localeCompare(b.time));
@@ -111,10 +107,10 @@ export function Today({ onListLayout, onScrollToList }: Props) {
             icon="sendFill"
             title={
               waitingClone.status === 'INVITED'
-                ? `${parentName(waitingClone.parentLabel)}가 아직 동의하지 않았어요`
-                : `${parentName(waitingClone.parentLabel)} AI 인터뷰가 진행 중이에요`
+                ? t.cloneNotConsented(parentName(waitingClone.parentLabel))
+                : t.cloneInterviewing(parentName(waitingClone.parentLabel))
             }
-            sub="클론 진행 상황 보기"
+            sub={t.cloneProgress}
             onPress={() => router.push('/family/clone')}
           />
         )}
@@ -122,13 +118,11 @@ export function Today({ onListLayout, onScrollToList }: Props) {
           date={todayLabel()}
           title={
             weather
-              ? `오늘은 ${weather.summary}, ${Math.round(weather.temperatureCelsius)}°\n할 일을 챙겨볼게요`
-              : '오늘 할 일을\n같이 챙겨볼게요'
+              ? t.heroWeather(weather.summary, Math.round(weather.temperatureCelsius))
+              : t.heroDefault
           }
           art={<Illust name={weather ? 'umbrella' : 'calendar'} size={112} glow />}
-          cta={
-            left || list.length === 0 ? `오늘 할 일 ${left}개 확인하기` : '오늘 할 일을 다 했어요'
-          }
+          cta={left || list.length === 0 ? t.heroCta(left) : t.heroAllDone}
           onCta={onScrollToList}
         />
       </View>
@@ -140,18 +134,14 @@ export function Today({ onListLayout, onScrollToList }: Props) {
             {list.length - left}/{list.length}
           </Text>
         }>
-        오늘 할 일
+        {t.todayTasks}
       </SectionTitle>
       {briefing.isPending ? (
         <Skeleton variant="list" />
       ) : briefing.isError ? (
         <ErrorState onRetry={() => briefing.refetch()} />
       ) : list.length === 0 ? (
-        <EmptyState
-          art="calendar"
-          title="오늘 할 일이 없어요"
-          sub="루틴이나 일정이 생기면 여기에 모여요"
-        />
+        <EmptyState art="calendar" title={t.noTasksTitle} sub={t.noTasksSub} />
       ) : (
         <ListCard>
           {list.map((b, i) => {
@@ -171,14 +161,14 @@ export function Today({ onListLayout, onScrollToList }: Props) {
                     onPress={() => {
                       if (!done) accept.mutate(b.id, { onError: failed });
                     }}
-                    label={`${b.title} 완료`}
+                    label={t.taskDone(b.title)}
                   />
                   <View className={cn('min-w-0 flex-1', done && 'opacity-40')}>
                     <Text weight="medium" className={cn(done && 'line-through')}>
                       {b.title}
                     </Text>
                     <Text variant="sub" tone="text2" className="mt-0.5">
-                      {edited ? `${b.note} · 내가 고침` : b.reason}
+                      {edited ? t.editedNote(b.note ?? '') : b.reason}
                     </Text>
                     <View className="mt-2">
                       <BasisTag
@@ -188,7 +178,7 @@ export function Today({ onListLayout, onScrollToList }: Props) {
                   </View>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="더보기"
+                    accessibilityLabel={t.moreLabel}
                     onPress={() => setMenu(menu === b.id ? null : b.id)}
                     hitSlop={6}
                     className="-mr-2 -mt-1 size-9 items-center justify-center active:opacity-60">
@@ -204,7 +194,7 @@ export function Today({ onListLayout, onScrollToList }: Props) {
                           setEditing(b.id);
                           setMenu(null);
                         }}>
-                        고치기
+                        {t.edit}
                       </MiniBtn>
                       <MiniBtn
                         icon="close"
@@ -212,7 +202,7 @@ export function Today({ onListLayout, onScrollToList }: Props) {
                           exclude.mutate(b.id, { onError: failed });
                           setMenu(null);
                         }}>
-                        오늘은 빼기
+                        {t.skipToday}
                       </MiniBtn>
                     </View>
                   </Animated.View>
@@ -223,40 +213,38 @@ export function Today({ onListLayout, onScrollToList }: Props) {
         </ListCard>
       )}
 
-      <SectionTitle>엄빠 한마디</SectionTitle>
+      <SectionTitle>{t.nagSection}</SectionTitle>
       <View className="rounded-card bg-card p-5">
         <View className="flex-row items-center gap-3">
-          <Avatar name="엄빠" ai size={36} />
+          <Avatar name={t.momDad} ai size={36} />
           <View>
-            <Text weight="medium">엄빠 AI</Text>
+            <Text weight="medium">{t.momDadAi}</Text>
             <Text variant="meta" tone="text3">
-              {styles.find((x) => x.id === s.style)?.name} · AI가 쓴 말이에요
+              {t.aiWritten(styles.find((x) => x.id === s.style)?.name ?? '')}
             </Text>
           </View>
         </View>
         <View className="mt-4 rounded-inset bg-inset px-4 py-3.5">
           <Text>
-            {snoozedUntil ? `${hm(snoozedUntil.toISOString())}까지 잔소리를 쉴게요` : NAGS[s.style]}
+            {snoozedUntil ? t.snoozedUntil(hm(snoozedUntil.toISOString())) : t.nags[s.style]}
           </Text>
         </View>
         {snoozedUntil ? (
           <View className="mt-3">
-            <MiniBtn icon="clock" onPress={() => pause(1, '다시 알려줄게요')}>
-              다시 받을래요
+            <MiniBtn icon="clock" onPress={() => pause(1, t.resumed)}>
+              {t.resume}
             </MiniBtn>
           </View>
         ) : (
           <View className="mt-3 flex-row gap-2">
             <View className="flex-1">
-              <MiniBtn icon="clock" onPress={() => pause(60, '1시간 뒤에 다시 알려줄게요')}>
-                1시간 뒤에
+              <MiniBtn icon="clock" onPress={() => pause(60, t.snoozed1h)}>
+                {t.snooze1h}
               </MiniBtn>
             </View>
             <View className="flex-1">
-              <MiniBtn
-                icon="moon"
-                onPress={() => pause(minutesUntilMidnight(), '오늘은 잔소리를 그만할게요')}>
-                오늘 그만
+              <MiniBtn icon="moon" onPress={() => pause(minutesUntilMidnight(), t.snoozedToday)}>
+                {t.snoozeToday}
               </MiniBtn>
             </View>
           </View>
@@ -272,19 +260,19 @@ export function Today({ onListLayout, onScrollToList }: Props) {
             className="flex-row items-center gap-1 active:opacity-60">
             <Icon name="plus" size={14} className="text-text-3" />
             <Text variant="sub" tone="text3">
-              일정 넣기
+              {t.addEvent}
             </Text>
           </Pressable>
         }>
-        오늘 일정
+        {t.todayEvents}
       </SectionTitle>
       {!s.calendarLinked && (
         <View className="mb-3 flex-row items-center gap-4 rounded-card bg-card px-5 py-4">
           <Illust name="calendar" size={48} />
           <View className="min-w-0 flex-1">
-            <Text weight="medium">캘린더 연동이 꺼져 있어요</Text>
+            <Text weight="medium">{t.calendarOff}</Text>
             <Text variant="sub" tone="text2">
-              연결하면 오늘 일정과 준비물을 챙겨요
+              {t.calendarOffSub}
             </Text>
           </View>
           <Pressable
@@ -293,14 +281,14 @@ export function Today({ onListLayout, onScrollToList }: Props) {
               calendar.request(
                 () => {
                   s.set({ calendarLinked: true });
-                  s.showToast('캘린더를 연결했어요');
+                  s.showToast(t.calendarLinked);
                 },
                 () => router.push('/event/new'),
               )
             }
             className="h-9 shrink-0 items-center justify-center rounded-chip bg-accent-soft px-3.5 active:opacity-70">
             <Text variant="sub" weight="semibold" tone="accentInk">
-              연결
+              {t.connect}
             </Text>
           </Pressable>
         </View>
@@ -312,7 +300,7 @@ export function Today({ onListLayout, onScrollToList }: Props) {
       ) : today.length === 0 ? (
         <View className="rounded-card bg-card py-8">
           <Text variant="sub" tone="text3" className="text-center">
-            오늘은 일정이 없어요
+            {t.noEventsToday}
           </Text>
         </View>
       ) : (
@@ -328,19 +316,19 @@ export function Today({ onListLayout, onScrollToList }: Props) {
         </ListCard>
       )}
 
-      <SectionTitle>챙겨둔 것</SectionTitle>
+      <SectionTitle>{t.savedSection}</SectionTitle>
       <TileGrid>
         <Tile
           art={<Illust name="basket" size={84} />}
-          label="장보기"
-          title={`${shopLeft}개 남았어요`}
-          date="김치찌개 재료 3개"
+          label={t.shopping}
+          title={t.shopLeft(shopLeft)}
+          date={t.shopSample}
           onPress={() => router.push('/shopping')}
         />
         <Tile
           art={<Illust name="letter" size={84} />}
           label="From."
-          title="엄마 · 무생채 질문에 답장"
+          title={t.letterSample}
           date="2026.12.02"
           onPress={() => router.push('/family')}
         />
@@ -357,21 +345,22 @@ export function Today({ onListLayout, onScrollToList }: Props) {
 
 function BriefEditBody({ item, onClose }: { item: BriefingItem; onClose: () => void }) {
   const s = useStore();
+  const t = useT(messages);
   const { modify } = useBriefingActions();
   const [note, setNote] = useState(item.note ?? '');
   return (
     <>
       <Text variant="meta" tone="text3">
-        엄빠가 짐작한 이유 · {item.reason}
+        {t.briefReason(item.reason)}
       </Text>
       <Text variant="head" className="mt-1">
         {item.title}
       </Text>
       <View className="mt-4">
-        <Field label="메모" value={note} onChangeText={setNote} placeholder="예: 저녁 먹고 할래" />
+        <Field label={t.memo} value={note} onChangeText={setNote} placeholder={t.memoPlaceholder} />
       </View>
       <Text variant="meta" tone="text3" className="mt-3">
-        고친 내용은 다음 추천에도 반영돼요.
+        {t.memoNote}
       </Text>
       <Cta
         className="mt-5"
@@ -379,12 +368,12 @@ function BriefEditBody({ item, onClose }: { item: BriefingItem; onClose: () => v
         onPress={() => {
           modify.mutate(
             { id: item.id, note: note.trim() },
-            { onError: () => s.showToast('저장하지 못했어요. 다시 시도해 주세요') },
+            { onError: () => s.showToast(t.saveFailed) },
           );
-          s.showToast('고쳤어요');
+          s.showToast(t.edited);
           onClose();
         }}>
-        저장
+        {t.save}
       </Cta>
     </>
   );

@@ -2,7 +2,10 @@ import { File, Paths } from 'expo-file-system';
 import { useEffect, useRef } from 'react';
 import { AudioManager, AudioRecorder } from 'react-native-audio-api';
 
+import { tr } from '@/shared/lib/i18n';
 import { floatToPcm16, pcm16ToWav } from '@/shared/lib/wav';
+
+import { messages } from './messages';
 
 const SAMPLE_RATE = 16000;
 export const SAMPLE_TYPE = 'audio/wav';
@@ -12,7 +15,7 @@ export const requestMicPermission = async () =>
 
 export class MicDenied extends Error {
   constructor() {
-    super('마이크 권한이 필요해요.');
+    super(tr(messages).micDenied);
   }
 }
 
@@ -54,6 +57,8 @@ export function useSampleRecorder() {
     return seconds;
   };
 
+  const total = () => lines.current.flat().reduce((n, c) => n + c.length, 0) / SAMPLE_RATE;
+
   const build = async (): Promise<string> => {
     const file = new File(Paths.cache, 'voice-sample.wav');
     if (file.exists) file.delete();
@@ -83,5 +88,5 @@ export function useSampleRecorder() {
     [],
   );
 
-  return { start, stop, build, reset };
+  return { start, stop, total, build, reset };
 }

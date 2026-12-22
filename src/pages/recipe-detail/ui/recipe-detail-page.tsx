@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { SourceTag, useStore } from '@/entities/demo';
 import { useFamilyRecipeList } from '@/features/knowledge';
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import {
   AppBar,
   BottomCTA,
@@ -18,6 +19,8 @@ import {
   Text,
   type IllustName,
 } from '@/shared/ui';
+
+import { messages } from './messages';
 
 const DIVIDER = 'border-t border-divider'; // ds-ok: 리스트 행 구분선
 
@@ -52,13 +55,14 @@ function DetailHead({
 
 export function RecipeDetailPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const t = useT(messages);
   const { fromRecipe } = useShoppingActions();
   const showToast = useStore((s) => s.showToast);
   const { recipes: familyRecipes, isPending } = useFamilyRecipeList();
   const r = familyRecipes.find((x) => x.id === id);
   if (!r && isPending)
     return (
-      <Screen header={<AppBar title="레시피" onBack={goBack} />}>
+      <Screen header={<AppBar title={t.title} onBack={goBack} />}>
         <Skeleton variant="list" />
       </Screen>
     );
@@ -66,7 +70,7 @@ export function RecipeDetailPage() {
   const need = r.ingredients.filter((i) => !i.have);
   return (
     <Screen
-      header={<AppBar title="레시피" onBack={goBack} />}
+      header={<AppBar title={t.title} onBack={goBack} />}
       contentClassName="pb-6"
       footer={
         <BottomCTA>
@@ -78,23 +82,23 @@ export function RecipeDetailPage() {
                   fromRecipe.mutate(
                     { recipeName: r.title, ingredients: need.map((n) => n.name) },
                     {
-                      onSuccess: () => showToast(`재료 ${need.length}개를 담았어요`),
-                      onError: () => showToast('잠깐 문제가 생겼어요. 다시 시도해 주세요'),
+                      onSuccess: () => showToast(t.added(need.length)),
+                      onError: () => showToast(t.failed),
                     },
                   );
                 }}>
-                재료 담기
+                {t.addIngredients}
               </Cta>
             </View>
             <View className="flex-1">
-              <Cta onPress={() => router.push('/family/post')}>다 만들었어요</Cta>
+              <Cta onPress={() => router.push('/family/post')}>{t.cooked}</Cta>
             </View>
           </View>
         </BottomCTA>
       }>
       <DetailHead
         art="pot"
-        label={r.minutes ? `${r.minutes}분 · ${r.serves}` : r.source.label}
+        label={r.minutes ? t.meta(r.minutes, r.serves) : r.source.label}
         title={r.title}>
         <View className="mt-3">
           <SourceTag source={r.source} />
@@ -112,10 +116,10 @@ export function RecipeDetailPage() {
       <SectionTitle
         action={
           <Text variant="sub" tone="text3">
-            집에 있는 것 {r.ingredients.length - need.length}/{r.ingredients.length}
+            {t.atHome(r.ingredients.length - need.length, r.ingredients.length)}
           </Text>
         }>
-        재료
+        {t.ingredients}
       </SectionTitle>
       <ListCard>
         {r.ingredients.map((i, idx) => (
@@ -131,13 +135,13 @@ export function RecipeDetailPage() {
               weight="medium"
               tone={i.have ? 'textOff' : 'accent'}
               className="w-12 text-right">
-              {i.have ? '있음' : '사야 함'}
+              {i.have ? t.have : t.buy}
             </Text>
           </View>
         ))}
       </ListCard>
 
-      <SectionTitle>만드는 법</SectionTitle>
+      <SectionTitle>{t.steps}</SectionTitle>
       <ListCard>
         {r.steps.map((s, i) => (
           <View key={i} className={cn('flex-row gap-3.5 px-5 py-4', i > 0 && DIVIDER)}>

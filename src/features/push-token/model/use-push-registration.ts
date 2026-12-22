@@ -4,8 +4,11 @@ import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { useStore, type Perm } from '@/entities/demo';
+import { tr } from '@/shared/lib/i18n';
 
 import { registerDeviceToken } from '../api/device-token';
+import { messages } from './messages';
+import { openFromPush } from './open-from-push';
 
 let lastSent: string | null = null;
 
@@ -35,7 +38,7 @@ async function register() {
   const { AndroidImportance } = Notifications;
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
-      name: '기본',
+      name: tr(messages).defaultChannel,
       importance: AndroidImportance.DEFAULT,
     });
   }
@@ -91,8 +94,17 @@ export function usePushRegistration() {
             send(String(data)).catch(warn);
           }),
           Notifications.addNotificationReceivedListener(refresh),
-          Notifications.addNotificationResponseReceivedListener(refresh),
+          Notifications.addNotificationResponseReceivedListener((r) => {
+            refresh();
+            Notifications.clearLastNotificationResponse();
+            openFromPush(r, refresh).catch(warn);
+          }),
         );
+        const last = Notifications.getLastNotificationResponse();
+        if (last) {
+          Notifications.clearLastNotificationResponse();
+          openFromPush(last, refresh).catch(warn);
+        }
       })
       .catch(warn);
     return () => {

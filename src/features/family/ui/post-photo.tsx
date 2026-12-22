@@ -1,9 +1,13 @@
 import { View } from 'react-native';
 
 import { usePostImage, type SharedPost } from '@/entities/shared-post';
+import { useT } from '@/shared/lib/i18n';
 import { Image } from '@/shared/ui';
 
+import { messages } from '../model/messages';
+
 export function PostPhoto({ post }: { post: SharedPost }) {
+  const t = useT(messages);
   const source = usePostImage(post);
   if (!post.hasImage) return null;
   return (
@@ -12,7 +16,7 @@ export function PostPhoto({ post }: { post: SharedPost }) {
         <Image
           source={source}
           contentFit="cover"
-          accessibilityLabel="소식 사진"
+          accessibilityLabel={t.photo}
           className="size-full"
         />
       )}

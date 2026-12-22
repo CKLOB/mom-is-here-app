@@ -1,12 +1,14 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { AudioContext, AudioManager, type AudioBufferSourceNode } from 'react-native-audio-api';
 
 export function useSpeechPlayer() {
   const context = useRef<AudioContext | null>(null);
   const source = useRef<AudioBufferSourceNode | null>(null);
   const finish = useRef<(() => void) | null>(null);
+  const turn = useRef(0);
 
-  const stop = () => {
+  const stop = useCallback(() => {
+    turn.current += 1;
     const s = source.current;
     source.current = null;
     finish.current?.();
@@ -17,16 +19,19 @@ export function useSpeechPlayer() {
         s.stop();
       } catch {}
     }
-  };
+  }, []);
 
   const play = async (audio: ArrayBuffer): Promise<void> => {
     stop();
+    const mine = turn.current;
     AudioManager.setSystemOptions({
-      ios: { category: 'playback', mode: 'spokenAudio', options: ['defaultToSpeaker'] },
+      ios: { category: 'playback', mode: 'spokenAudio', options: [] },
     });
     await AudioManager.setAudioSessionActivity(true);
+    if (mine !== turn.current) return;
     context.current ??= new AudioContext();
     const buffer = await context.current.decodeAudioData(audio);
+    if (mine !== turn.current || !context.current) return;
     await new Promise<void>((resolve) => {
       finish.current = resolve;
       const node = context.current!.createBufferSource();
@@ -48,7 +53,7 @@ export function useSpeechPlayer() {
       context.current?.close().catch(() => {});
       context.current = null;
     },
-    [],
+    [stop],
   );
 
   return { play, stop };

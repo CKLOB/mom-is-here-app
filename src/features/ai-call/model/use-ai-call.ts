@@ -3,11 +3,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRefreshRoutines, type CreateRoutineBody } from '@/entities/routine';
 import { ApiError, request } from '@/shared/api';
 import { checkInCallNative } from '@/shared/lib/check-in-call-native';
+import { tr } from '@/shared/lib/i18n';
 
 import { endAiCall, registerAiCallTask, startAiCall, type StartAiCallBody } from '../api/ai-calls';
 import { createDeviceAudio, MicPermissionError, type DeviceAudio } from '../lib/device-audio';
 import { AiCallSession, type CallStats } from './call-session';
-import { FAILURE_MESSAGE, type CallFailure, type TaskCandidate } from './protocol';
+import { messages } from './messages';
+import { type CallFailure, type TaskCandidate } from './protocol';
 
 export type CallPhase = 'idle' | 'connecting' | 'live' | 'ending' | 'summary' | 'failed';
 
@@ -19,6 +21,7 @@ export type CallState = {
   phase: CallPhase;
   notice: string;
   muted: boolean;
+  speaker: boolean;
   summary: string;
   candidates: TaskCandidate[];
   endedByLimit: boolean;
@@ -31,6 +34,7 @@ const INITIAL: CallState = {
   phase: 'idle',
   notice: '',
   muted: false,
+  speaker: true,
   summary: '',
   candidates: [],
   endedByLimit: false,
@@ -51,6 +55,7 @@ export function useAiCall() {
   const checkIn = useRef<number | null>(null);
   const startSeq = useRef(0);
   const muted = useRef(false);
+  const speaker = useRef(true);
   const gotSummary = useRef(false);
   const summaryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -67,10 +72,7 @@ export function useAiCall() {
     setState((s) => ({
       ...s,
       phase: 'failed',
-      error:
-        failure === 'mic'
-          ? '마이크 권한이 필요해요. 설정에서 허용해 주세요.'
-          : FAILURE_MESSAGE[failure],
+      error: failure === 'mic' ? tr(messages).mic : tr(messages).failure[failure],
       retryable: failure === 'provider' || failure === 'network' || failure === 'ticket',
     }));
   }, []);
@@ -91,7 +93,7 @@ export function useAiCall() {
 
   const start = useCallback(
     async (body: StartAiCallBody) => {
-      setState({ ...INITIAL, phase: 'connecting' });
+      setState({ ...INITIAL, phase: 'connecting', speaker: speaker.current });
       const token = ++startSeq.current;
       const cancelled = () => startSeq.current !== token;
       userEnded.current = false;
@@ -99,7 +101,10 @@ export function useAiCall() {
       muted.current = false;
       gotSummary.current = false;
       try {
-        const device = createDeviceAudio((frame) => session.current?.sendAudio(frame));
+        const device = createDeviceAudio(
+          (frame) => session.current?.sendAudio(frame),
+          speaker.current,
+        );
         audio.current = device;
         await device.start();
         if (cancelled()) {
@@ -151,13 +156,13 @@ export function useAiCall() {
         )
           patch({
             phase: 'failed',
-            error: '이미 지난 전화예요. 다음 전화를 기다려 주세요.',
+            error: tr(messages).expired,
             retryable: false,
           });
         else
           patch({
             phase: 'failed',
-            error: '통화를 시작하지 못했어요. 잠시 후 다시 시도해 주세요.',
+            error: tr(messages).startFailed,
             retryable: true,
           });
       }
@@ -169,6 +174,17 @@ export function useAiCall() {
     muted.current = !muted.current;
     session.current?.control(muted.current ? 'mute' : 'unmute');
     patch({ muted: muted.current });
+  }, []);
+
+  const toggleSpeaker = useCallback(() => {
+    const next = !speaker.current;
+    speaker.current = next;
+    patch({ speaker: next });
+    void audio.current?.setSpeaker(next).catch(() => {
+      if (speaker.current !== next) return;
+      speaker.current = !next;
+      patch({ speaker: !next });
+    });
   }, []);
 
   const interrupt = useCallback(() => session.current?.control('interrupt'), []);
@@ -195,7 +211,7 @@ export function useAiCall() {
     [refreshRoutines],
   );
 
-  const reset = useCallback(() => setState(INITIAL), []);
+  const reset = useCallback(() => setState({ ...INITIAL, speaker: speaker.current }), []);
 
   useEffect(() => {
     const native = checkInCallNative;
@@ -218,5 +234,5 @@ export function useAiCall() {
     [cleanup, endNative],
   );
 
-  return { ...state, start, toggleMute, interrupt, end, registerTask, reset };
+  return { ...state, start, toggleMute, toggleSpeaker, interrupt, end, registerTask, reset };
 }

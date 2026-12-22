@@ -5,6 +5,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import { useStore } from '@/entities/demo';
 import { usePantrySuggestions, useShoppingActions, useShoppingItems } from '@/entities/shopping';
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import { isTempId } from '@/shared/lib/temp-id';
 import { useTheme } from '@/shared/lib/theme';
 import { openExternalUrl } from '@/shared/lib/open-external-url';
@@ -25,11 +26,15 @@ import {
   type IllustName,
 } from '@/shared/ui';
 
+import { messages } from './messages';
+
 const DIVIDER = 'border-t border-divider'; // ds-ok: 리스트 행 구분선
 
 const norm = (n: string) => n.trim().toLowerCase();
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+const GROUPS = ['RECIPE', 'MANUAL'] as const;
 
 function DetailHead({
   art,
@@ -59,6 +64,7 @@ function DetailHead({
 }
 
 export function ShoppingPage() {
+  const t = useT(messages);
   const showToast = useStore((s) => s.showToast);
   const list = useShoppingItems();
   const { add, remove, check, owned } = useShoppingActions();
@@ -71,7 +77,7 @@ export function ShoppingPage() {
   const inList = (n: string) =>
     shopping.find((i) => !i.checked && !isTempId(i.id) && norm(i.name) === norm(n));
   const left = shopping.filter((i) => !i.checked).length;
-  const onError = () => showToast('잠깐 문제가 생겼어요. 다시 시도해 주세요');
+  const onError = () => showToast(t.error);
   const addShop = (n: string) => add.mutate({ name: n }, { onError });
 
   const submit = () => {
@@ -83,7 +89,7 @@ export function ShoppingPage() {
 
   return (
     <>
-      <Screen header={<AppBar title="장보기" onBack={goBack} />}>
+      <Screen header={<AppBar title={t.title} onBack={goBack} />}>
         {list.isPending ? (
           <View className="pt-4">
             <Skeleton variant="list" />
@@ -95,17 +101,13 @@ export function ShoppingPage() {
         ) : (
           <>
             {shopping.length === 0 && (
-              <EmptyState
-                art="basket"
-                title="살 게 없어요"
-                sub={'레시피에서 재료를 담거나\n직접 추가하면 여기에 모여요'}
-              />
+              <EmptyState art="basket" title={t.emptyTitle} sub={t.emptySub} />
             )}
             {shopping.length > 0 && (
               <DetailHead
                 art="basket"
-                label="결제는 앱 밖에서 해요"
-                title={left ? `${left}개 남았어요` : '다 샀어요'}
+                label={t.payOutside}
+                title={left ? t.left(left) : t.allBought}
               />
             )}
             <View className="mt-3 flex-row items-center gap-2 rounded-card bg-card p-1.5 pl-4">
@@ -115,9 +117,9 @@ export function ShoppingPage() {
                 onSubmitEditing={submit}
                 submitBehavior="submit"
                 returnKeyType="done"
-                placeholder="살 것 직접 추가하기"
+                placeholder={t.addPlaceholder}
                 placeholderTextColor={colors.textOff}
-                accessibilityLabel="살 것 직접 추가하기"
+                accessibilityLabel={t.addPlaceholder}
                 className="h-11 min-w-0 flex-1 py-0 text-text-1"
                 style={[
                   { fontSize: type.body.fontSize, letterSpacing: type.body.letterSpacing },
@@ -126,7 +128,7 @@ export function ShoppingPage() {
               />
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="추가"
+                accessibilityLabel={t.add}
                 onPress={submit}
                 className="size-11 items-center justify-center rounded-cta bg-fill active:opacity-70">
                 <Icon name="plus" size={20} className="text-text-1" />
@@ -135,7 +137,7 @@ export function ShoppingPage() {
 
             {pantry.length > 0 && (
               <>
-                <SectionTitle>집에 있는지 알려줘</SectionTitle>
+                <SectionTitle>{t.pantryTitle}</SectionTitle>
                 <ListCard>
                   {pantry.map((p, i) => (
                     <View
@@ -151,6 +153,7 @@ export function ShoppingPage() {
                         <Pressable
                           key={v}
                           accessibilityRole="button"
+                          disabled={owned.isPending || remove.isPending}
                           onPress={() => {
                             if (v === 'need') {
                               if (!inList(p.name)) addShop(p.name);
@@ -167,7 +170,7 @@ export function ShoppingPage() {
                           className="h-8 items-center justify-center rounded-chip border border-hairline px-3" // ds-ok: 선택 칩 외곽선
                         >
                           <Text variant="sub" weight="medium" tone="text2">
-                            {v === 'have' ? '있어' : '사야 해'}
+                            {v === 'have' ? t.have : t.need}
                           </Text>
                         </Pressable>
                       ))}
@@ -178,26 +181,15 @@ export function ShoppingPage() {
             )}
             {pantry.length === 0 && suggestions.isSuccess && (
               <>
-                <SectionTitle>집에 있는지 알려줘</SectionTitle>
-                <Note>
-                  레시피에서 담은 재료나 산 지 오래된 재료가 생기면 여기서 집에 있는지 물어봐요.
-                  있다고 하면 장보기에서 빼고, 사야 하면 목록에 넣어요.
-                </Note>
+                <SectionTitle>{t.pantryTitle}</SectionTitle>
+                <Note>{t.pantryEmpty}</Note>
                 <ListCard className="mt-2">
-                  <LinkRow
-                    title="레시피 추천 받고 재료 담기"
-                    onPress={() => router.push('/knowhow/recommend')}
-                  />
+                  <LinkRow title={t.recommend} onPress={() => router.push('/knowhow/recommend')} />
                 </ListCard>
               </>
             )}
 
-            {(
-              [
-                ['RECIPE', '레시피에서 담은 것'],
-                ['MANUAL', '직접 추가한 것'],
-              ] as const
-            ).map(([g, title]) => {
+            {GROUPS.map((g) => {
               const items = shopping.filter((i) => i.source === g);
               if (!items.length) return null;
               return (
@@ -205,10 +197,10 @@ export function ShoppingPage() {
                   <SectionTitle
                     action={
                       <Text variant="sub" tone="text3">
-                        {items.filter((i) => !i.checked).length}개
+                        {t.count(items.filter((i) => !i.checked).length)}
                       </Text>
                     }>
-                    {title}
+                    {t.groups[g]}
                   </SectionTitle>
                   <ListCard>
                     {items.map((i, idx) => {
@@ -238,12 +230,12 @@ export function ShoppingPage() {
                             </Text>
                             {saving ? (
                               <Text variant="meta" tone="text3">
-                                담는 중
+                                {t.saving}
                               </Text>
                             ) : (
                               !!i.sourceName && (
                                 <Text variant="meta" tone="text3">
-                                  {i.sourceName}에서 담김
+                                  {t.from(i.sourceName)}
                                 </Text>
                               )
                             )}
@@ -251,7 +243,7 @@ export function ShoppingPage() {
                           {!i.checked && !saving && (
                             <Pressable
                               accessibilityRole="button"
-                              accessibilityLabel="상품 검색"
+                              accessibilityLabel={t.search}
                               onPress={() => openExternalUrl(i.searchUrl).catch(onError)}
                               hitSlop={6}
                               className="size-10 items-center justify-center active:opacity-70">
@@ -260,7 +252,7 @@ export function ShoppingPage() {
                           )}
                           <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel="삭제"
+                            accessibilityLabel={t.remove}
                             accessibilityState={{ disabled: saving }}
                             disabled={saving}
                             onPress={() => remove.mutate(i.id, { onError })}

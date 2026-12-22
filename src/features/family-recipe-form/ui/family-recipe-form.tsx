@@ -4,7 +4,10 @@ import { View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import { useFamilyRecipeActions } from '@/entities/family-recipe';
+import { useT } from '@/shared/lib/i18n';
 import { AppBar, BottomCTA, Cta, Field, MiniBtn, Screen, Text, TextArea } from '@/shared/ui';
+
+import { messages } from './messages';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -25,6 +28,7 @@ export function FamilyRecipeForm({
   successToast,
   onSaved,
 }: Props) {
+  const t = useT(messages);
   const { create } = useFamilyRecipeActions();
   const showToast = useStore((s) => s.showToast);
   const [title, setTitle] = useState('');
@@ -40,7 +44,7 @@ export function FamilyRecipeForm({
         kind: 'RECIPE',
         title: title.trim(),
         body:
-          [memo.trim(), minutes ? `조리 시간 ${minutes}분` : ''].filter(Boolean).join('\n') ||
+          [memo.trim(), minutes ? t.cookTime(minutes) : ''].filter(Boolean).join('\n') ||
           title.trim(),
         ingredients: ings
           .filter((i) => i.name.trim())
@@ -55,7 +59,7 @@ export function FamilyRecipeForm({
           showToast(successToast);
           onSaved();
         },
-        onError: () => showToast('레시피를 보내지 못했어요. 다시 시도해 주세요'),
+        onError: () => showToast(t.failed),
       },
     );
 
@@ -75,15 +79,15 @@ export function FamilyRecipeForm({
           <View className="flex-row gap-2">
             <View className="min-w-0 flex-1">
               <Field
-                label="요리 이름"
+                label={t.dish}
                 value={title}
                 onChangeText={setTitle}
-                placeholder="예: 아빠 된장찌개"
+                placeholder={t.dishPlaceholder}
               />
             </View>
             <View className="w-24">
               <Field
-                label="시간 (분)"
+                label={t.minutes}
                 inputMode="numeric"
                 value={minutes}
                 onChangeText={(v) => setMinutes(v.replace(/\D/g, ''))}
@@ -93,29 +97,29 @@ export function FamilyRecipeForm({
         </View>
         <View className="rounded-card bg-card p-5">
           <Text variant="meta" tone="text3">
-            재료
+            {t.ingredients}
           </Text>
           <View className="mt-2 gap-2">
             {ings.map((g, i) => (
               <View key={i} className="flex-row gap-2">
                 <View className="min-w-0 flex-1">
                   <Field
-                    accessibilityLabel={`재료 ${i + 1}`}
+                    accessibilityLabel={t.ingredient(i + 1)}
                     value={g.name}
                     onChangeText={(v) =>
                       setIngs(ings.map((x, j) => (j === i ? { ...x, name: v } : x)))
                     }
-                    placeholder="두부"
+                    placeholder={t.ingredientPlaceholder}
                   />
                 </View>
                 <View className="w-28 shrink-0">
                   <Field
-                    accessibilityLabel={`재료 ${i + 1} 양`}
+                    accessibilityLabel={t.ingredientQty(i + 1)}
                     value={g.qty}
                     onChangeText={(v) =>
                       setIngs(ings.map((x, j) => (j === i ? { ...x, qty: v } : x)))
                     }
-                    placeholder="반 모"
+                    placeholder={t.qtyPlaceholder}
                   />
                 </View>
               </View>
@@ -123,23 +127,19 @@ export function FamilyRecipeForm({
           </View>
           <View className="mt-3 flex-row">
             <MiniBtn icon="plus" onPress={() => setIngs([...ings, { name: '', qty: '' }])}>
-              재료 추가
+              {t.addIngredient}
             </MiniBtn>
           </View>
         </View>
         <View className="rounded-card bg-card p-5">
           <Text variant="meta" tone="text3" className="mb-2">
-            만드는 법 · 한 줄에 한 단계
+            {t.steps}
           </Text>
-          <TextArea
-            value={steps}
-            onChangeText={setSteps}
-            placeholder={'멸치 육수를 먼저 내\n된장 풀고 감자 넣어 10분'}
-          />
+          <TextArea value={steps} onChangeText={setSteps} placeholder={t.stepsPlaceholder} />
           <Text variant="meta" tone="text3" className="mb-2 mt-4">
             {memoLabel}
           </Text>
-          <TextArea value={memo} onChangeText={setMemo} placeholder="불은 약하게. 급하면 다 탄다" />
+          <TextArea value={memo} onChangeText={setMemo} placeholder={t.memoPlaceholder} />
         </View>
         <Text variant="meta" tone="text3" className="px-1">
           {footnote}

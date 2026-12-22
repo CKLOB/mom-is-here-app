@@ -12,7 +12,8 @@
       "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "UIBackgroundModes": ["voip", "audio", "remote-notification"]
+        "UIBackgroundModes": ["audio", "remote-notification"],
+        "CFBundleAllowMixedLocalizations": true
       },
       "associatedDomains": ["applinks:mom-is-here-web.vercel.app"]
     },
@@ -82,6 +83,12 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": ["ko", "en", "ja"]
+        }
       ]
     ],
     "experiments": {
@@ -93,6 +100,11 @@
         "projectId": "e5eb24cb-a84b-4e83-ad95-7d2b3de210a8"
       }
     },
-    "owner": "koreahghg"
+    "owner": "koreahghg",
+    "locales": {
+      "ko": "./assets/locales/ko.json",
+      "en": "./assets/locales/en.json",
+      "ja": "./assets/locales/ja.json"
+    }
   }
 }

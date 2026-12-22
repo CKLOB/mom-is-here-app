@@ -13,3 +13,5 @@ type Native = {
 
 export const checkInCallNative: Native | null =
   Platform.OS === 'ios' ? requireOptionalNativeModule<Native>('CheckInCall') : null;
+
+export const checkInCallSupported = Platform.OS !== 'ios' || checkInCallNative !== null;
