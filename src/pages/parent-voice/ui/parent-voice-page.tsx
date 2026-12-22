@@ -40,6 +40,7 @@ import {
 import { WaveBars } from './wave-bars';
 
 const MIN_LINE_SECONDS = 1;
+const MIN_TOTAL_SECONDS = 11;
 
 const READ_LINES = [
   '오늘 오후에 비 온대. 나갈 때 우산 챙겨.',
@@ -129,6 +130,11 @@ export function ParentVoicePage() {
   const nextLine = async () => {
     setRec('idle');
     if (line + 1 < READ_LINES.length) return setLine(line + 1);
+    if (recorder.total() < MIN_TOTAL_SECONDS) {
+      recorder.reset();
+      setLine(0);
+      return showToast('목소리가 조금 짧아요. 처음부터 천천히 한 번 더 읽어 주세요');
+    }
     try {
       setSampleUri(await recorder.build());
       setStep('verify');
