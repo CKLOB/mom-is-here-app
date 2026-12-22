@@ -14,6 +14,7 @@ import {
 } from '@/entities/shared-post';
 import { InviteSheet } from '@/features/invite';
 import { PostPhoto, ago, usePeople, useReceivedLetters, useSentLetters } from '@/features/family';
+import { withGa } from '@/shared/lib/josa';
 import { cn } from '@/shared/lib/cn';
 import {
   Avatar,
@@ -190,7 +191,7 @@ function AnswerSheet({
           <View className="mt-4 rounded-inset bg-inset p-4">
             <Text>{cur.answer}</Text>
             <Text variant="meta" tone="text3" className="mt-2">
-              {cur.to}가 직접 쓴 답장 · AI 아님
+              {withGa(cur.to)} 직접 쓴 답장 · AI 아님
             </Text>
           </View>
           <View className="mt-5">
