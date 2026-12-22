@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -110,6 +110,7 @@ export function ParentsPage() {
   const [speaking, setSpeaking] = useState<string | null>(null);
   const [speakingLabel, setSpeakingLabel] = useState('기본 합성 음성으로 읽는 중');
   const player = useSpeechPlayer();
+  const stopPlayer = player.stop;
   const speakAnswer = useSpeak();
   const input = useVoiceInput();
   const transcribe = useTranscribe();
@@ -117,6 +118,17 @@ export function ParentsPage() {
     player.stop();
     setSpeaking(null);
   };
+  const focused = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      return () => {
+        focused.current = false;
+        stopPlayer();
+        setSpeaking(null);
+      };
+    }, [stopPlayer]),
+  );
 
   const scroll = useRef<ScrollViewInstance>(null);
   const stick = useRef(true);
@@ -140,6 +152,7 @@ export function ParentsPage() {
       { text: stripMarkdown(answer.content), messageId: answer.id, ownerId },
       {
         onSuccess: (r) => {
+          if (!focused.current) return setSpeaking((cur) => (cur === key ? null : cur));
           setSpeakingLabel(
             r.source === 'CLONED' && activeClone
               ? `${parentName(activeClone.parentLabel)} 목소리를 본뜬 합성 음성으로 읽는 중`
