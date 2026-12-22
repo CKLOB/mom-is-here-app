@@ -1,0 +1,47 @@
+import { defineMessages } from '@/shared/lib/i18n';
+
+export const messages = defineMessages({
+  ko: {
+    failed: '가이드를 만들지 못했어요. 다시 시도해 주세요',
+    title: '맞춤 가이드 받기',
+    creating: '만드는 중…',
+    create: '가이드 만들기',
+    questionPlaceholder: '예: 패딩 세탁은 어떻게 해요?',
+    question: '궁금한 것',
+    environment: '내 환경 (선택)',
+    environmentPlaceholder: '예: 원룸, 드럼 세탁기',
+    experience: '해 본 경험 (선택)',
+    experiencePlaceholder: '예: 처음 해 봐요, 지난번에 얼룩이 남았어요',
+    notFound: '관련 생활 지식이 아직 없어요. 질문을 조금 다르게 적어 보거나, 엄빠에게 물어보세요.',
+    note: '내 환경과 경험을 적으면 더 맞는 안내를 만들어요. 안내는 생활 지식 문서를 바탕으로 해요.',
+  },
+  en: {
+    failed: "Couldn't make the guide. Please try again",
+    title: 'Get a custom guide',
+    creating: 'Making…',
+    create: 'Make guide',
+    questionPlaceholder: 'e.g. How do I wash a puffer jacket?',
+    question: 'Your question',
+    environment: 'Your setup (optional)',
+    environmentPlaceholder: 'e.g. Studio, front-load washer',
+    experience: 'Past experience (optional)',
+    experiencePlaceholder: 'e.g. First time, last time it left a stain',
+    notFound: "We don't have info on that yet. Try rewording it, or ask Mom & Dad.",
+    note: 'Adding your setup and experience makes the guide fit better. Guides are based on life-know-how documents.',
+  },
+  ja: {
+    failed: 'ガイドを作れませんでした。もう一度お試しください',
+    title: 'カスタムガイドをもらう',
+    creating: '作成中…',
+    create: 'ガイドを作る',
+    questionPlaceholder: '例：ダウンジャケットはどう洗いますか？',
+    question: '知りたいこと',
+    environment: '自分の環境（任意）',
+    environmentPlaceholder: '例：ワンルーム、ドラム式洗濯機',
+    experience: 'やってみた経験（任意）',
+    experiencePlaceholder: '例：初めてです、前回シミが残りました',
+    notFound:
+      '関連する生活の知識がまだありません。質問を少し変えてみるか、ママパパに聞いてみてください。',
+    note: '環境や経験を書くと、より合った案内を作ります。案内は生活知識の資料をもとにしています。',
+  },
+});

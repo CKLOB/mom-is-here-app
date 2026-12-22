@@ -15,6 +15,7 @@ import {
 import { InviteSheet } from '@/features/invite';
 import { PostPhoto, ago, usePeople, useSentLetters } from '@/features/family';
 import { cn } from '@/shared/lib/cn';
+import { tr, useT } from '@/shared/lib/i18n';
 import {
   Avatar,
   Banner,
@@ -34,6 +35,8 @@ import {
   TopTabs,
 } from '@/shared/ui';
 
+import { messages } from './messages';
+
 const DATE: Record<string, string> = {
   '12월 2일': '2026.12.02',
   '11월 28일': '2026.11.28',
@@ -46,21 +49,20 @@ function audienceOf(post: SharedPost, people: ConnectedPerson[]) {
   const names = post.targetMemberIds
     .map((id) => people.find((p) => p.memberId === id)?.name)
     .filter((n): n is string => !!n);
-  return names.length ? names.join(', ') : `${post.targetMemberIds.length}명`;
+  return names.length ? names.join(', ') : tr(messages).people(post.targetMemberIds.length);
 }
 
 type ConnectedPerson = ReturnType<typeof usePeople>['people'][number];
 type FeedPost = SharedPost & { mine: boolean };
 
-const TABS = [
-  ['letters', '답장함'],
-  ['feed', '소식'],
-] as const;
+const TAB_KEYS = ['letters', 'feed'] as const;
 
 export function FamilyPage() {
   const params = useLocalSearchParams<{ tab?: string }>();
   const tab = params.tab === 'feed' ? 'feed' : 'letters';
   const qc = useQueryClient();
+  const t = useT(messages);
+  const tabs = TAB_KEYS.map((k) => [k, t.tabs[k]] as const);
   return (
     <Screen
       onRefresh={() => qc.refetchQueries({ type: 'active' })}
@@ -68,7 +70,7 @@ export function FamilyPage() {
         <>
           <MainHeader />
           <TopTabs
-            items={TABS}
+            items={tabs}
             value={tab}
             onChange={(k) => router.setParams({ tab: k === 'feed' ? 'feed' : undefined })}
           />
@@ -88,6 +90,7 @@ function Ring() {
 }
 
 function Letters() {
+  const t = useT(messages);
   const { letters: questions, isPending, isError, refetch } = useSentLetters();
   const clones = useClones().data ?? [];
   const activeN = clones.filter((c) => c.status === 'ACTIVE').length;
@@ -104,27 +107,23 @@ function Letters() {
       <View className="gap-3 pt-4">
         <Banner
           icon="sparkleFill"
-          title="부모 AI 클론 관리"
-          sub={
-            activeN + progressN === 0
-              ? '부모님께 AI 클론을 요청해 보세요'
-              : `${activeN}명 활성 · ${progressN}명 진행 중`
-          }
+          title={t.cloneTitle}
+          sub={activeN + progressN === 0 ? t.cloneEmpty : t.cloneStatus(activeN, progressN)}
           onPress={() => router.push('/family/clone')}
         />
         <Hero
-          date="엄빠 AI가 모르는 건"
-          title={'엄마 아빠한테 직접 물어봐요\n답장은 가족 노하우가 돼요'}
+          date={t.heroDate}
+          title={t.heroTitle}
           art={<Illust name="letter" size={108} glow />}
-          cta="질문 보내기"
+          cta={t.heroCta}
           onCta={() => router.push('/family/ask')}
         />
       </View>
       <View className="-mx-4">
         <Chips
           items={[
-            ['got', `받은 답장 ${got.length}`],
-            ['sent', `보낸 질문 ${sent.length}`],
+            ['got', t.got(got.length)],
+            ['sent', t.sent(sent.length)],
           ]}
           value={box}
           onChange={setBox}
@@ -142,7 +141,7 @@ function Letters() {
               art={<Illust name={q.status === 'answered' ? 'letter' : 'envelope'} size={80} />}
               label={q.status === 'answered' ? 'From.' : 'To.'}
               title={`${q.to} · ${q.text}`}
-              date={q.status === 'answered' ? (DATE[q.asked] ?? q.asked) : '답장 기다리는 중'}
+              date={q.status === 'answered' ? (DATE[q.asked] ?? q.asked) : t.waitingReply}
               onPress={() => {
                 if (q.status !== 'answered') return;
                 setOpen(q);
@@ -166,6 +165,7 @@ function AnswerSheet({
   visible: boolean;
   onClose: () => void;
 }) {
+  const t = useT(messages);
   const cur = q;
   return (
     <Sheet visible={visible && !!cur} onClose={onClose}>
@@ -180,17 +180,17 @@ function AnswerSheet({
           <View className="mt-4 rounded-inset bg-inset p-4">
             <Text>{cur.answer}</Text>
             <Text variant="meta" tone="text3" className="mt-2">
-              {cur.to}가 직접 쓴 답장 · AI 아님
+              {t.writtenBy(cur.to)}
             </Text>
           </View>
           <View className="mt-5">
             {cur.addedToFamily ? (
               <Cta tone="fill" onPress={onClose}>
-                가족 노하우에 저장돼 있어요
+                {t.savedToFamily}
               </Cta>
             ) : (
               <Cta tone="fill" onPress={onClose}>
-                닫기
+                {t.close}
               </Cta>
             )}
           </View>
@@ -201,6 +201,7 @@ function AnswerSheet({
 }
 
 function Feed() {
+  const t = useT(messages);
   const sent = useSentPosts();
   const received = useReceivedPosts();
   const { people } = usePeople();
@@ -213,9 +214,9 @@ function Feed() {
   ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const authorOf = (p: FeedPost) =>
     p.mine
-      ? '나'
+      ? t.me
       : p.displayName?.trim() ||
-        (people.find((x) => x.memberId === p.authorMemberId)?.name ?? '가족');
+        (people.find((x) => x.memberId === p.authorMemberId)?.name ?? t.family);
 
   let list;
   if (sent.isPending || received.isPending) list = <Skeleton variant="list" />;
@@ -231,7 +232,7 @@ function Feed() {
   else if (!posts.length)
     list = (
       <Text variant="sub" tone="text3" className="py-6 text-center">
-        아직 올라온 소식이 없어요
+        {t.noPosts}
       </Text>
     );
   else
@@ -247,14 +248,14 @@ function Feed() {
               </Text>
               <Icon name="lock" size={12} className="text-text-3" />
               <Text variant="meta" tone="text3" numberOfLines={1} className="shrink">
-                {p.mine ? audienceOf(p, people) : '나에게 공유'}
+                {p.mine ? audienceOf(p, people) : t.sharedWithMe}
               </Text>
             </View>
           </View>
           {p.mine && (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="글 관리"
+              accessibilityLabel={t.managePost}
               onPress={() => {
                 setMenu((m) => ({ post: p, key: (m?.key ?? 0) + 1 }));
                 setMenuOpen(true);
@@ -282,7 +283,7 @@ function Feed() {
           <Pressable
             key={p.id}
             accessibilityRole="button"
-            accessibilityLabel={`${p.name} ${p.relation} 관리`}
+            accessibilityLabel={t.managePerson(p.name, p.relation)}
             onPress={() => router.push(`/family/person/${p.id}`)}
             className={cn(
               'w-12 shrink-0 items-center active:opacity-70',
@@ -296,7 +297,7 @@ function Feed() {
               {p.name}
             </Text>
             <Text variant="tiny" tone="text3" numberOfLines={1}>
-              {p.status === 'invited' ? '대기' : p.relation}
+              {p.status === 'invited' ? t.pending : p.relation}
             </Text>
           </Pressable>
         ))}
@@ -308,14 +309,14 @@ function Feed() {
             <Icon name="plus" size={20} className="text-text-2" />
           </View>
           <Text variant="meta" weight="medium" tone="text2" className="mt-2">
-            초대
+            {t.invite}
           </Text>
         </Pressable>
       </ScrollView>
       <Banner
         icon="image"
-        title="오늘 있었던 일 공유하기"
-        sub="고른 사람에게만 보여요"
+        title={t.shareToday}
+        sub={t.shareTodaySub}
         onPress={() => router.push('/family/post')}
       />
       {list}
@@ -333,22 +334,18 @@ function Feed() {
 }
 
 function NoFamily() {
+  const t = useT(messages);
   const [invite, setInvite] = useState<string | null>(null);
   return (
     <>
-      <EmptyState
-        art="heart"
-        title="아직 연결된 가족이 없어요"
-        sub={
-          '가족 없이도 엄빠 AI는 공공기관 자료로 답해요.\n부모님을 초대하면 직접 물어보고 노하우를 남길 수 있어요.'
-        }>
-        <Cta onPress={() => setInvite('부모님')}>부모님 초대하기</Cta>
+      <EmptyState art="heart" title={t.noFamily} sub={t.noFamilySub}>
+        <Cta onPress={() => setInvite('부모님')}>{t.inviteParent}</Cta>
         <Cta tone="fill" onPress={() => setInvite('형제자매 · 친구')}>
-          형제자매 · 친구 초대하기
+          {t.inviteOthers}
         </Cta>
       </EmptyState>
       <Text variant="meta" tone="text3" className="px-1 pt-3 text-center">
-        초대받은 사람에게는 내가 고른 것만 보여요
+        {t.inviteNote}
       </Text>
       <InviteSheet who={invite} onClose={() => setInvite(null)} />
     </>
@@ -364,6 +361,7 @@ function PostMenu({
   visible: boolean;
   onClose: () => void;
 }) {
+  const t = useT(messages);
   const { people } = usePeople();
   const { remove, setTargets } = useSharedPostActions();
   const showToast = useStore((s) => s.showToast);
@@ -377,14 +375,14 @@ function PostMenu({
   if (mode === 'delete') {
     body = (
       <>
-        <Text variant="head">이 글을 지울까요?</Text>
+        <Text variant="head">{t.deleteTitle}</Text>
         <Text variant="sub" tone="text2" className="mt-1.5">
-          사진도 함께 지워지고, 보던 사람에게도 바로 안 보여요.
+          {t.deleteBody}
         </Text>
         <View className="mt-6 flex-row gap-2">
           <View className="flex-1">
             <Cta tone="fill" onPress={onClose}>
-              취소
+              {t.cancel}
             </Cta>
           </View>
           <View className="flex-1">
@@ -392,12 +390,12 @@ function PostMenu({
               tone="danger"
               onPress={() => {
                 remove.mutate(post.id, {
-                  onError: () => showToast('지우지 못했어요. 다시 시도해 주세요'),
+                  onError: () => showToast(t.deleteFailed),
                 });
-                showToast('글을 지웠어요');
+                showToast(t.deleted);
                 onClose();
               }}>
-              지우기
+              {t.delete}
             </Cta>
           </View>
         </View>
@@ -406,9 +404,9 @@ function PostMenu({
   } else if (mode === 'audience') {
     body = (
       <>
-        <Text variant="head">누구에게 보여줄까요?</Text>
+        <Text variant="head">{t.audienceTitle}</Text>
         <Text variant="sub" tone="text2" className="mt-1">
-          빼면 그 사람에게는 바로 안 보여요.
+          {t.audienceSub}
         </Text>
         <View className="mt-5 flex-row flex-wrap gap-4">
           {connected.map((p) => {
@@ -440,12 +438,12 @@ function PostMenu({
           onPress={() => {
             setTargets.mutate(
               { id: post.id, targetMemberIds: to },
-              { onError: () => showToast('바꾸지 못했어요. 다시 시도해 주세요') },
+              { onError: () => showToast(t.changeFailed) },
             );
-            showToast(`${to.length}명에게 보이게 바꿨어요`);
+            showToast(t.changed(to.length));
             onClose();
           }}>
-          저장
+          {t.save}
         </Cta>
       </>
     );
@@ -460,10 +458,10 @@ function PostMenu({
         </Text>
         <View className="mt-5 gap-2">
           <Cta tone="fill" icon="lock" onPress={() => setMode('audience')}>
-            보여줄 사람 바꾸기
+            {t.changeAudience}
           </Cta>
           <Cta tone="danger" icon="trash" onPress={() => setMode('delete')}>
-            글 지우기
+            {t.deletePost}
           </Cta>
         </View>
       </>

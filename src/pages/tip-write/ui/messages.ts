@@ -1,0 +1,47 @@
+import { defineMessages } from '@/shared/lib/i18n';
+
+export const messages = defineMessages({
+  ko: {
+    sources: { direct: '직접 해봄', family: '가족에게 배움', article: '책 · 기사' },
+    title: '생활 팁 공유',
+    requested: '검토를 요청했어요',
+    failed: '팁을 보내지 못했어요. 다시 시도해 주세요',
+    submit: '검토 요청하기',
+    category: '분류',
+    tipTitle: '제목',
+    bodyPlaceholder: '어떻게 하는지, 왜 효과가 있는지 적어주세요',
+    body: '내용',
+    source: '출처',
+    note: '운영자가 확인하기 전까지 ‘확인 전 팁’으로 보여요. 위험한 방법(세제 섞기 등)은 올라가지 않아요.',
+  },
+  en: {
+    sources: {
+      direct: 'Tried it myself',
+      family: 'Learned from family',
+      article: 'Book · article',
+    },
+    title: 'Share a life tip',
+    requested: 'Sent for review',
+    failed: "Couldn't send the tip. Please try again",
+    submit: 'Send for review',
+    category: 'Category',
+    tipTitle: 'Title',
+    bodyPlaceholder: 'Tell us how to do it and why it works',
+    body: 'Details',
+    source: 'Source',
+    note: "Until a moderator checks it, it shows as an 'Unchecked tip'. Risky methods (like mixing cleaners) won't be posted.",
+  },
+  ja: {
+    sources: { direct: '自分で試した', family: '家族に教わった', article: '本 · 記事' },
+    title: '生活のヒントを共有',
+    requested: '確認を依頼しました',
+    failed: 'ヒントを送れませんでした。もう一度お試しください',
+    submit: '確認を依頼する',
+    category: '分類',
+    tipTitle: 'タイトル',
+    bodyPlaceholder: 'やり方と、なぜ効果があるのかを書いてください',
+    body: '内容',
+    source: '出典',
+    note: '運営者が確認するまでは「未確認のヒント」として表示されます。危険な方法（洗剤を混ぜるなど）は掲載されません。',
+  },
+});
