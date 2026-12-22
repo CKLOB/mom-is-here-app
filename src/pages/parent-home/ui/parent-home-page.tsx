@@ -8,7 +8,7 @@ import { PostPhoto, ago, useReceivedLetters, usePeople } from '@/features/family
 import { useMyParentName } from '@/features/parent-clone';
 import { useFamilyRecipeList } from '@/features/knowledge';
 import { cn } from '@/shared/lib/cn';
-import { withGa } from '@/shared/lib/josa';
+import { useT } from '@/shared/lib/i18n';
 import {
   Avatar,
   Banner,
@@ -30,9 +30,11 @@ import {
 } from '@/shared/ui';
 
 import { CloneBanner } from './clone-banner';
+import { messages } from './messages';
 import { ParentManage } from './parent-manage';
 
 function ParentTop({ me }: { me: string }) {
+  const t = useT(messages).home;
   return (
     <View className="h-14 flex-row items-center bg-page px-1">
       <View className="flex-1 flex-row items-center gap-2 pl-4">
@@ -46,7 +48,7 @@ function ParentTop({ me }: { me: string }) {
         onPress={() => router.push('/my')}
         className="mr-2 h-10 justify-center px-2 active:opacity-70">
         <Text variant="sub" weight="semibold" tone="text2">
-          자녀 화면으로
+          {t.toChild}
         </Text>
       </Pressable>
     </View>
@@ -54,6 +56,7 @@ function ParentTop({ me }: { me: string }) {
 }
 
 export function ParentHomePage() {
+  const t = useT(messages).home;
   const me = useMyParentName();
   const { letters: questions } = useReceivedLetters();
   const received = useReceivedPosts();
@@ -62,7 +65,7 @@ export function ParentHomePage() {
   const showToast = useStore((s) => s.showToast);
   const { pending } = useFamilyRecipeList();
   const { approve, reject } = useFamilyRecipeActions();
-  const fail = (e: Error) => showToast(e.message || '처리하지 못했어요');
+  const fail = (e: Error) => showToast(e.message || t.failed);
   const waiting = questions.filter((q) => q.status === 'waiting');
   const answered = questions.filter((q) => q.status === 'answered');
 
@@ -71,18 +74,14 @@ export function ParentHomePage() {
       <CloneBanner />
       {waiting[0] ? (
         <Hero
-          date={`${waiting[0].asked} · ${withGa(waiting[0].from ?? '자녀')} 물어봤어요`}
+          date={t.asked(waiting[0].asked, waiting[0].from ?? t.child)}
           title={waiting[0].text}
           art={<Illust name="envelope" size={120} glow />}
-          cta="답장하기"
+          cta={t.reply}
           onCta={() => router.push(`/parent/reply/${waiting[0].id}`)}
         />
       ) : (
-        <EmptyState
-          art="letter"
-          title="답장할 질문이 없어요"
-          sub={`자녀가 새로 물어보면 알림으로 알려드릴게요`}
-        />
+        <EmptyState art="letter" title={t.emptyTitle} sub={t.emptySub} />
       )}
       {waiting.length > 1 && (
         <ListCard>
@@ -112,12 +111,12 @@ export function ParentHomePage() {
 
       <Banner
         icon="bookFill"
-        title="우리 집 레시피 남기기"
-        sub={`자녀가 장보기 · 요리 가이드에 바로 써요`}
+        title={t.recipeTitle}
+        sub={t.recipeSub}
         onPress={() => router.push('/parent/recipe')}
       />
 
-      <SectionTitle>자녀 소식</SectionTitle>
+      <SectionTitle>{t.news}</SectionTitle>
       {received.isPending ? (
         <Skeleton variant="list" />
       ) : received.isError ? (
@@ -127,7 +126,7 @@ export function ParentHomePage() {
           const author =
             p.displayName?.trim() ||
             people.find((x) => x.memberId === p.authorMemberId)?.name ||
-            '자녀';
+            t.child;
           return (
             <View key={p.id} className="overflow-hidden rounded-card bg-card pb-5">
               <View className="flex-row items-center gap-3 px-5 pt-5">
@@ -145,30 +144,32 @@ export function ParentHomePage() {
           );
         })
       ) : (
-        <EmptyState art="heart" title="아직 공유된 소식이 없어요" />
+        <EmptyState art="heart" title={t.newsEmpty} />
       )}
 
       {pending.length > 0 && (
         <>
-          <SectionTitle>승인을 기다리는 레시피</SectionTitle>
+          <SectionTitle>{t.pendingRecipes}</SectionTitle>
           <ListCard>
             {pending.map((r, i) => (
               <Row
                 key={r.id}
                 divider={i > 0}
                 title={r.title}
-                sub="승인하면 가족 레시피에 올라가요"
+                sub={t.pendingSub}
                 right={
                   <View className="flex-row gap-2">
-                    <MiniBtn onPress={() => reject.mutate(r.id, { onError: fail })}>거절</MiniBtn>
+                    <MiniBtn onPress={() => reject.mutate(r.id, { onError: fail })}>
+                      {t.reject}
+                    </MiniBtn>
                     <MiniBtn
                       onPress={() =>
                         approve.mutate(r.id, {
-                          onSuccess: () => showToast('승인했어요'),
+                          onSuccess: () => showToast(t.approved),
                           onError: fail,
                         })
                       }>
-                      승인
+                      {t.approve}
                     </MiniBtn>
                   </View>
                 }
@@ -182,15 +183,15 @@ export function ParentHomePage() {
 
       {answered.length > 0 && (
         <>
-          <SectionTitle>보낸 답장</SectionTitle>
+          <SectionTitle>{t.sent}</SectionTitle>
           <TileGrid>
             {answered.map((q) => (
               <Tile
                 key={q.id}
                 art={<Illust name="letter" size={80} />}
-                label={`To. 자녀`}
+                label={t.toLabel}
                 title={q.text}
-                date={q.answer ? '답장 보냄' : undefined}
+                date={q.answer ? t.replied : undefined}
                 onPress={() => showToast(q.answer ?? '')}
               />
             ))}

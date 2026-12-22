@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { useAnswerInterview, useGenerateProfile, useInterview } from '@/entities/clone';
 import { useStore } from '@/entities/demo';
 import { useParentClone } from '@/features/parent-clone';
+import { useT } from '@/shared/lib/i18n';
 import {
   BottomCTA,
   Cta,
@@ -19,9 +20,12 @@ import {
   TextArea,
 } from '@/shared/ui';
 
+import { messages } from './messages';
+
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export function ParentInterviewPage() {
+  const t = useT(messages);
   const showToast = useStore((s) => s.showToast);
   const { clone, isPending } = useParentClone();
   const interview = useInterview(clone?.id);
@@ -39,12 +43,9 @@ export function ParentInterviewPage() {
   if (!clone || clone.status === 'RELEASED')
     return (
       <Screen header={<View className="h-14" />} contentClassName="pt-14">
-        <EmptyState
-          art="bubble"
-          title="진행 중인 AI 클론이 없어요"
-          sub="자녀가 클론을 요청하면 여기서 인터뷰를 시작해요">
+        <EmptyState art="bubble" title={t.noCloneTitle} sub={t.noCloneSub}>
           <Cta tone="fill" onPress={goBack}>
-            돌아가기
+            {t.back}
           </Cta>
         </EmptyState>
       </Screen>
@@ -52,12 +53,9 @@ export function ParentInterviewPage() {
   if (clone.status === 'INVITED')
     return (
       <Screen header={<View className="h-14" />} contentClassName="pt-14">
-        <EmptyState
-          art="bubble"
-          title="먼저 동의해 주세요"
-          sub="홈의 안내에서 AI 클론에 동의하면 인터뷰를 시작할 수 있어요">
+        <EmptyState art="bubble" title={t.consentFirstTitle} sub={t.consentFirstSub}>
           <Cta tone="fill" onPress={goBack}>
-            돌아가기
+            {t.back}
           </Cta>
         </EmptyState>
       </Screen>
@@ -81,7 +79,7 @@ export function ParentInterviewPage() {
       await answer.mutateAsync({ no: q.no, answer: text.trim() });
       setText('');
     } catch (e) {
-      showToast(e instanceof Error && e.message ? e.message : '저장하지 못했어요');
+      showToast(e instanceof Error && e.message ? e.message : t.saveFailed);
     }
   };
 
@@ -90,7 +88,7 @@ export function ParentInterviewPage() {
       if (needsProfile) await generate.mutateAsync();
       router.replace('/parent/review');
     } catch (e) {
-      showToast(e instanceof Error && e.message ? e.message : '정리하지 못했어요');
+      showToast(e instanceof Error && e.message ? e.message : t.summarizeFailed);
     }
   };
 
@@ -104,11 +102,11 @@ export function ParentInterviewPage() {
               <Cta
                 disabled={generate.isPending || (needsProfile && answered === 0)}
                 onPress={finish}>
-                {needsProfile ? '정리된 내용 만들기' : '정리된 내용 확인하기'}
+                {needsProfile ? t.makeSummary : t.seeSummary}
               </Cta>
               {skipped.length > 0 && (
                 <Cta tone="fill" onPress={() => setSkipped([])}>
-                  건너뛴 질문 다시 보기
+                  {t.reviewSkipped}
                 </Cta>
               )}
             </View>
@@ -116,12 +114,8 @@ export function ParentInterviewPage() {
         }>
         <StepCard
           art="bubble"
-          title={answered >= total ? '인터뷰를 다 했어요' : '답한 만큼 정리해 볼까요'}
-          sub={
-            answered === 0
-              ? '한 가지라도 답해야 정리할 수 있어요.\n건너뛴 질문을 다시 볼 수 있어요.'
-              : `정리된 내용을 먼저 확인해요.\n승인한 것만 AI에 쓰여요.`
-          }
+          title={answered >= total ? t.doneTitle : t.partialTitle}
+          sub={answered === 0 ? t.noAnswerSub : t.answeredSub}
         />
       </Screen>
     );
@@ -132,7 +126,7 @@ export function ParentInterviewPage() {
         <View className="h-14 flex-row items-center gap-2 px-1">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="닫기"
+            accessibilityLabel={t.close}
             onPress={goBack}
             className="size-11 items-center justify-center">
             <Icon name="close" size={24} />
@@ -155,22 +149,22 @@ export function ParentInterviewPage() {
                   setSkipped([...skipped, q.no]);
                   setText('');
                 }}>
-                건너뛰기
+                {t.skip}
               </Cta>
             </View>
             <View className="flex-1">
               <Cta disabled={!text.trim() || answer.isPending} onPress={send}>
-                다음
+                {t.next}
               </Cta>
             </View>
           </View>
         </BottomCTA>
       }>
-      <StepCard art="bubble" title={q.question} sub="평소 자녀에게 말하듯 써 주세요">
-        <TextArea value={text} onChangeText={setText} placeholder="짧아도 괜찮아요" />
+      <StepCard art="bubble" title={q.question} sub={t.questionSub}>
+        <TextArea value={text} onChangeText={setText} placeholder={t.placeholder} />
       </StepCard>
       <Text variant="meta" tone="text3" className="mt-2 px-1">
-        답하기 어려운 건 건너뛰어도 돼요. 언제든 그만하고 나중에 이어서 할 수 있어요.
+        {t.note}
       </Text>
     </Screen>
   );
