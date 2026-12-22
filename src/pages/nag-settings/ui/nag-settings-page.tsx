@@ -13,6 +13,7 @@ import {
   useUpdateNotificationSetting,
 } from '@/entities/notification';
 import { usePermission } from '@/features/permission';
+import { requestPushPermission } from '@/features/push-token';
 import {
   AppBar,
   Avatar,
@@ -101,7 +102,13 @@ export function NagSettingsPage() {
           </View>
           <Pressable
             accessibilityRole="button"
-            onPress={() => push.request(() => s.showToast('알림을 켰어요'))}
+            onPress={() =>
+              push.request(async () => {
+                await requestPushPermission();
+                const on = useStore.getState().perms.push === 'granted';
+                s.showToast(on ? '알림을 켰어요' : '휴대폰 설정에서 알림을 켜 주세요');
+              })
+            }
             className="h-9 shrink-0 justify-center rounded-chip bg-accent-soft px-3.5 active:opacity-70">
             <Text variant="sub" weight="semibold" tone="accentInk">
               켜기

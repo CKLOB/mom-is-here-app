@@ -19,6 +19,7 @@ import {
   TopTabs,
 } from '@/shared/ui';
 
+import { PushPrompt } from './push-prompt';
 import { Routine } from './routine';
 import { Today } from './today';
 
@@ -81,6 +82,7 @@ export function LifePage() {
           </StateGate>
         )}
       </ScrollView>
+      <PushPrompt />
     </View>
   );
 }
