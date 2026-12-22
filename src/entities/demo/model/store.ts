@@ -38,6 +38,7 @@ export type Store = {
   personaId: number | null;
   myGuideIds: number[];
   perms: Record<PermKey, Perm>;
+  pushAsked: boolean;
 
   finishOnboarding: (style: StyleId, areas: string[]) => void;
   setStyle: (s: StyleId) => void;
@@ -84,6 +85,7 @@ const seed = () => ({
   personaId: null as number | null,
   myGuideIds: [] as number[],
   perms: { mic: 'ask', calendar: 'granted', push: 'ask' } as Record<PermKey, Perm>,
+  pushAsked: false,
 });
 
 const REMOVED = [
@@ -121,7 +123,7 @@ export const useStore = create<Store>()(
     (set, get) => ({
       ...seed(),
       finishOnboarding: (style, helpAreas) =>
-        set({ onboarded: true, style, helpAreas, tutorialPending: true }),
+        set({ onboarded: true, style, helpAreas, tutorialPending: true, pushAsked: true }),
       setStyle: (style) => set({ style }),
       set: (p) => set(p),
       toggleConsent: (k) => set((s) => ({ consents: { ...s.consents, [k]: !s.consents[k] } })),
