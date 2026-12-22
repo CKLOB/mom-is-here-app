@@ -2,9 +2,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { useTranscribe } from '@/entities/ai-voice';
 import { useStore } from '@/entities/demo';
 import { useAnswerQuestion } from '@/entities/parent-question';
 import { useReceivedLetters } from '@/features/family';
+import { useVoiceInput, VOICE_TYPE, VoiceMicDenied } from '@/features/voice-chat';
 import { withGa } from '@/shared/lib/josa';
 import {
   AppBar,
@@ -22,9 +24,6 @@ import {
 
 import { WaveBars } from './wave-bars';
 
-const VOICE_SAMPLE =
-  '아무 기름이나 바르면 먼지 붙어서 더 망가져. 자전거 가게에서 체인 오일 사서, 헝겊으로 닦고 조금씩 발라. 다 바르고 겉에 남은 건 꼭 닦아내.';
-
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export function ParentReplyPage() {
@@ -36,6 +35,28 @@ export function ParentReplyPage() {
   const [text, setText] = useState('');
   const [toFamily, setToFamily] = useState(true);
   const [listening, setListening] = useState(false);
+  const input = useVoiceInput();
+  const transcribe = useTranscribe();
+  const listen = async () => {
+    try {
+      await input.start();
+      setListening(true);
+    } catch (e) {
+      showToast(e instanceof VoiceMicDenied ? e.message : '녹음을 시작하지 못했어요');
+    }
+  };
+  const finishListening = async () => {
+    setListening(false);
+    const uri = await input.stop().catch(() => null);
+    if (!uri) return showToast('조금 더 길게 말해 주세요');
+    try {
+      const heard = (await transcribe.mutateAsync({ uri, type: VOICE_TYPE })).trim();
+      if (!heard) return showToast('말소리를 알아듣지 못했어요. 다시 말해 주세요');
+      setText((t) => (t.trim() ? `${t.trim()} ${heard}` : heard));
+    } catch {
+      showToast('말을 글로 바꾸지 못했어요. 다시 시도해 주세요');
+    }
+  };
   const [sent, setSent] = useState(false);
 
   if (isPending)
@@ -136,12 +157,10 @@ export function ParentReplyPage() {
               active={listening}
               icon={listening ? 'squareFill' : 'microphone'}
               onPress={() => {
-                if (listening) {
-                  setText(VOICE_SAMPLE);
-                  setListening(false);
-                } else setListening(true);
+                if (transcribe.isPending) return;
+                void (listening ? finishListening() : listen());
               }}>
-              {listening ? '다 말했어요' : '말로 답하기'}
+              {transcribe.isPending ? '글로 바꾸는 중' : listening ? '다 말했어요' : '말로 답하기'}
             </MiniBtn>
           </View>
         </View>
