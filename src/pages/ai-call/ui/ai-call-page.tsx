@@ -23,7 +23,6 @@ import {
   AppBar,
   Avatar,
   BottomCTA,
-  CallButton,
   Cta,
   ErrorState,
   Field,
@@ -38,6 +37,8 @@ import {
   StepCard,
   Text,
 } from '@/shared/ui';
+
+import { PhoneBackdrop, PhoneButton, PhoneText } from './phone-call';
 
 const PERSONAS: readonly [Persona, string][] = [
   ['MOM', 'AI 엄마'],
@@ -166,41 +167,34 @@ export function AiCallPage() {
     return () => clearInterval(tick);
   }, [live]);
   const avatar = chosenPersona ? (
-    <PersonaAvatar persona={chosenPersona} size={160} />
+    <PersonaAvatar persona={chosenPersona} size={180} />
   ) : (
-    <Avatar name={label} size={160} ai />
+    <Avatar name={label} size={180} ai />
   );
 
   const header = <AppBar title="AI 엄빠 통화" onBack={goBack} />;
 
   if (ringing && call.phase === 'idle')
     return (
-      <Screen
-        scroll={false}
-        contentClassName="flex-1 items-center justify-center"
-        footer={
-          <BottomCTA>
-            <View className="flex-row justify-around pb-4">
-              <CallButton
-                icon="close"
-                label="거절"
-                tone="danger"
-                onPress={() => setRinging(false)}
-              />
-              <CallButton icon="phoneFill" label="응답" tone="accent" onPress={answer} />
-            </View>
-          </BottomCTA>
-        }>
-        <View accessibilityLiveRegion="polite" className="items-center">
-          <Text variant="sub" tone="text3">
+      <PhoneBackdrop>
+        <View accessibilityLiveRegion="polite" className="items-center gap-1">
+          <PhoneText size="sub" soft>
             엄마왔다 음성 통화
-          </Text>
-          <Text variant="title" weight="bold" className="mt-2">
-            {`${label}에게서 전화가 와요`}
-          </Text>
-          <View className="mt-10">{avatar}</View>
+          </PhoneText>
+          <PhoneText size="name">{label}</PhoneText>
         </View>
-      </Screen>
+        <View className="flex-1 items-center justify-center">{avatar}</View>
+        <View className="flex-row justify-between px-6">
+          <PhoneButton
+            icon="phoneFill"
+            hangUp
+            label="거절"
+            tone="decline"
+            onPress={() => setRinging(false)}
+          />
+          <PhoneButton icon="phoneFill" label="응답" tone="accept" onPress={answer} />
+        </View>
+      </PhoneBackdrop>
     );
 
   if (call.phase === 'idle')
@@ -365,59 +359,60 @@ export function AiCallPage() {
           : '듣고 있어요';
 
   return (
-    <Screen
-      scroll={false}
-      header={<AppBar title="" onBack={live ? call.end : goBack} />}
-      contentClassName="flex-1 items-center justify-center"
-      footer={
-        <BottomCTA>
-          <View className="gap-6 pb-4">
-            <View className="flex-row justify-around">
-              <CallButton
-                icon="microphoneSlash"
-                label={call.muted ? '음소거 해제' : '음소거'}
-                on={call.muted}
-                disabled={!live}
-                onPress={call.toggleMute}
-              />
-              <CallButton
-                icon="squareFill"
-                label="말 멈추기"
-                disabled={!live}
-                onPress={call.interrupt}
-              />
-            </View>
-            <View className="items-center">
-              <CallButton
-                icon="close"
-                label="종료"
-                tone="danger"
-                disabled={!live}
-                onPress={call.end}
-              />
-            </View>
-          </View>
-        </BottomCTA>
-      }>
-      <View accessibilityLiveRegion="polite" className="items-center">
-        <Text variant="head" weight="medium" tone="text2">
+    <PhoneBackdrop>
+      <View accessibilityLiveRegion="polite" className="items-center gap-1">
+        <PhoneText size="sub" soft>
           {live ? clock(elapsed) : status}
-        </Text>
-        <Text variant="title" weight="bold" className="mt-2">
-          {label}
-        </Text>
+        </PhoneText>
+        <PhoneText size="name">{label}</PhoneText>
         {live && (
-          <Text variant="sub" tone="text3" className="mt-1">
+          <PhoneText size="sub" soft>
             {status}
-          </Text>
-        )}
-        <View className="mt-10">{avatar}</View>
-        {!!call.notice && (
-          <Note className="mt-6">
-            <Text variant="sub">{call.notice}</Text>
-          </Note>
+          </PhoneText>
         )}
       </View>
-    </Screen>
+      <View className="flex-1 items-center justify-center gap-6 px-6">
+        {avatar}
+        {!!call.notice && (
+          <PhoneText size="sub" soft>
+            {call.notice}
+          </PhoneText>
+        )}
+      </View>
+      <View className="gap-7 px-6">
+        <View className="flex-row justify-between">
+          <PhoneButton
+            icon="speakerWave"
+            label="스피커"
+            on={call.speaker}
+            disabled={!live}
+            onPress={call.toggleSpeaker}
+          />
+          <PhoneButton
+            icon="microphoneSlash"
+            label="소리 끔"
+            on={call.muted}
+            disabled={!live}
+            onPress={call.toggleMute}
+          />
+          <PhoneButton
+            icon="squareFill"
+            label="말 멈추기"
+            disabled={!live}
+            onPress={call.interrupt}
+          />
+        </View>
+        <View className="items-center">
+          <PhoneButton
+            icon="phoneFill"
+            hangUp
+            label="종료"
+            tone="decline"
+            disabled={call.phase === 'ending'}
+            onPress={live ? call.end : goBack}
+          />
+        </View>
+      </View>
+    </PhoneBackdrop>
   );
 }
