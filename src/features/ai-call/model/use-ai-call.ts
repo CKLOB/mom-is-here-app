@@ -178,9 +178,14 @@ export function useAiCall() {
   }, []);
 
   const toggleSpeaker = useCallback(() => {
-    speaker.current = !speaker.current;
-    patch({ speaker: speaker.current });
-    void audio.current?.setSpeaker(speaker.current).catch(() => undefined);
+    const next = !speaker.current;
+    speaker.current = next;
+    patch({ speaker: next });
+    void audio.current?.setSpeaker(next).catch(() => {
+      if (speaker.current !== next) return;
+      speaker.current = !next;
+      patch({ speaker: !next });
+    });
   }, []);
 
   const interrupt = useCallback(() => session.current?.control('interrupt'), []);

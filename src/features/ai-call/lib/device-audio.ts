@@ -93,10 +93,8 @@ export function createDeviceAudio(
     async setSpeaker(on) {
       speaker = on;
       applyRoute(on);
-      if (Platform.OS === 'android' && context) {
-        await AudioManager.setAudioSessionActivity(false);
-        await AudioManager.setAudioSessionActivity(true);
-      }
+      if (Platform.OS === 'android' && context)
+        await AudioManager.setCommunicationDevice(on ? 'speaker' : 'earpiece');
     },
 
     async stop() {
