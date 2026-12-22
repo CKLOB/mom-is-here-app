@@ -27,7 +27,12 @@ export function useRefreshRoutines() {
 
 export function useRoutineActions() {
   const qc = useQueryClient();
-  const refresh = () => qc.invalidateQueries({ queryKey: KEY });
+  const refresh = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: KEY }),
+      qc.invalidateQueries({ queryKey: ['calendar-month'] }),
+      qc.invalidateQueries({ queryKey: ['briefing-today'] }),
+    ]);
 
   const optimistic = async (change: (list: Routine[]) => Routine[]) => {
     await qc.cancelQueries({ queryKey: KEY });
