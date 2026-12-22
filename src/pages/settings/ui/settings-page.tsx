@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { useConversation } from '@/entities/ai-chat';
 import { permInfo, terms, useStore, type PermKey } from '@/entities/demo';
@@ -102,10 +102,16 @@ export function SettingsPage() {
       <SectionTitle>휴대폰 권한</SectionTitle>
       <ListCard>
         {(Object.keys(permInfo) as PermKey[]).map((k, i) => (
-          <View
+          <Pressable
             key={k}
+            accessibilityRole="button"
+            onPress={() =>
+              k === 'push'
+                ? go('/my/nag')
+                : Linking.openSettings().catch(() => s.showToast('설정을 열지 못했어요'))
+            }
             className={cn(
-              'flex-row items-center gap-3 px-5 py-4',
+              'flex-row items-center gap-3 px-5 py-4 active:opacity-70',
               i > 0 && 'border-t border-divider', // ds-ok: 리스트 행 구분선
             )}>
             <View className="flex-1">
@@ -125,11 +131,13 @@ export function SettingsPage() {
                   ? '꺼짐'
                   : '아직 안 물어봄'}
             </Text>
-          </View>
+            <Icon name="chevronRight" size={20} className="text-text-off" />
+          </Pressable>
         ))}
       </ListCard>
       <Text variant="meta" tone="text3" className="mt-2 px-1">
-        기능을 처음 쓸 때 하나씩 물어봐요. 휴대폰 설정에서 언제든 바꿀 수 있어요.
+        기능을 처음 쓸 때 하나씩 물어봐요. 누르면 휴대폰 설정에서 바꿀 수 있고, 알림은 받을 종류와
+        시간을 정할 수 있어요.
       </Text>
 
       <SectionTitle>화면</SectionTitle>
