@@ -13,6 +13,7 @@ import {
   useUnreadCount,
   type NotificationItem,
 } from '@/entities/notification';
+import { fetchReceivedQuestions } from '@/entities/parent-question';
 import { useReceivedLetters } from '@/features/family';
 import { cn } from '@/shared/lib/cn';
 import {
@@ -46,6 +47,17 @@ export function NotificationsPage() {
   const list = filter === 'all' ? notis : notis.filter((n) => !n.readAt);
   const { letters: received } = useReceivedLetters();
   const receivedIds = useMemo(() => new Set(received.map((q) => q.id)), [received]);
+  const open = async (id: number, readAt: unknown, link: NotificationItem['deepLink']) => {
+    if (!readAt) read.mutate(id);
+    const qid = link?.match(/^\/family\/questions\/([^/?#]+)/)?.[1];
+    const ids =
+      qid && !receivedIds.has(qid)
+        ? await fetchReceivedQuestions()
+            .then((qs) => new Set(qs.map((q) => String(q.id))))
+            .catch(() => receivedIds)
+        : receivedIds;
+    router.push(resolveDeepLink(link, ids) as Href);
+  };
 
   return (
     <Screen
@@ -120,10 +132,7 @@ export function NotificationsPage() {
                         <Pressable
                           key={n.id}
                           accessibilityRole="button"
-                          onPress={() => {
-                            if (!n.readAt) read.mutate(n.id);
-                            router.push(resolveDeepLink(n.deepLink, receivedIds) as Href);
-                          }}
+                          onPress={() => void open(n.id, n.readAt, n.deepLink)}
                           className={cn(
                             'flex-row items-start gap-3.5 px-5 py-4 active:bg-inset',
                             // ds-ok: 리스트 행 구분선
