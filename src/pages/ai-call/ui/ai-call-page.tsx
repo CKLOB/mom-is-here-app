@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Vibration, View } from 'react-native';
 
 import { PersonaAvatar, usePersonas } from '@/entities/ai-persona';
 import { parentName, useClones } from '@/entities/clone';
@@ -23,6 +23,7 @@ import {
   AppBar,
   Avatar,
   BottomCTA,
+  CallButton,
   Cta,
   ErrorState,
   Field,
@@ -67,6 +68,12 @@ const draftFrom = (index: number, c: TaskCandidate): TaskDraft => ({
 });
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+const RING_MS = 30_000;
+const RING_PATTERN = [0, 800, 1200];
+
+const clock = (sec: number) =>
+  `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 
 export function AiCallPage() {
   const call = useAiCall();
@@ -130,8 +137,71 @@ export function AiCallPage() {
   }, [checkInCallId]);
   const label = target.label;
   const chosenPersona = myPersonas?.find((p) => p.id === target.personaId);
+  const [ringing, setRinging] = useState(false);
+  useEffect(() => {
+    if (!ringing) return;
+    Vibration.vibrate(RING_PATTERN, true);
+    const timer = setTimeout(() => {
+      setRinging(false);
+      showToast('전화를 받지 않았어요');
+    }, RING_MS);
+    return () => {
+      clearTimeout(timer);
+      Vibration.cancel();
+    };
+  }, [ringing, showToast]);
+  const answer = () => {
+    setRinging(false);
+    void call.start(withCheckIn(target.body));
+  };
+  const startedAt = useRef<number | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+  const live = call.phase === 'live';
+  useEffect(() => {
+    if (!live) return;
+    startedAt.current ??= Date.now();
+    const tick = setInterval(() => {
+      setElapsed(Math.floor((Date.now() - (startedAt.current ?? Date.now())) / 1000));
+    }, 1000);
+    return () => clearInterval(tick);
+  }, [live]);
+  const avatar = chosenPersona ? (
+    <PersonaAvatar persona={chosenPersona} size={160} />
+  ) : (
+    <Avatar name={label} size={160} ai />
+  );
 
   const header = <AppBar title="AI 엄빠 통화" onBack={goBack} />;
+
+  if (ringing && call.phase === 'idle')
+    return (
+      <Screen
+        scroll={false}
+        contentClassName="flex-1 items-center justify-center"
+        footer={
+          <BottomCTA>
+            <View className="flex-row justify-around pb-4">
+              <CallButton
+                icon="close"
+                label="거절"
+                tone="danger"
+                onPress={() => setRinging(false)}
+              />
+              <CallButton icon="phoneFill" label="응답" tone="accent" onPress={answer} />
+            </View>
+          </BottomCTA>
+        }>
+        <View accessibilityLiveRegion="polite" className="items-center">
+          <Text variant="sub" tone="text3">
+            엄마왔다 음성 통화
+          </Text>
+          <Text variant="title" weight="bold" className="mt-2">
+            {`${label}에게서 전화가 와요`}
+          </Text>
+          <View className="mt-10">{avatar}</View>
+        </View>
+      </Screen>
+    );
 
   if (call.phase === 'idle')
     return (
@@ -139,7 +209,7 @@ export function AiCallPage() {
         header={header}
         footer={
           <BottomCTA>
-            <Cta icon="phoneFill" onPress={() => call.start(withCheckIn(target.body))}>
+            <Cta icon="phoneFill" onPress={() => setRinging(true)}>
               {`${label}에게 전화하기`}
             </Cta>
           </BottomCTA>
@@ -296,46 +366,57 @@ export function AiCallPage() {
 
   return (
     <Screen
-      header={<AppBar title={label} onBack={call.phase === 'live' ? call.end : goBack} />}
+      scroll={false}
+      header={<AppBar title="" onBack={live ? call.end : goBack} />}
+      contentClassName="flex-1 items-center justify-center"
       footer={
         <BottomCTA>
-          {call.phase === 'live' && (
-            <View className="flex-row gap-2">
-              <View className="flex-1">
-                <Cta
-                  tone="fill"
-                  icon={call.muted ? 'microphone' : 'microphoneSlash'}
-                  onPress={call.toggleMute}>
-                  {call.muted ? '음소거 해제' : '음소거'}
-                </Cta>
-              </View>
-              <View className="flex-1">
-                <Cta tone="fill" icon="squareFill" onPress={call.interrupt}>
-                  말 멈추기
-                </Cta>
-              </View>
+          <View className="gap-6 pb-4">
+            <View className="flex-row justify-around">
+              <CallButton
+                icon="microphoneSlash"
+                label={call.muted ? '음소거 해제' : '음소거'}
+                on={call.muted}
+                disabled={!live}
+                onPress={call.toggleMute}
+              />
+              <CallButton
+                icon="squareFill"
+                label="말 멈추기"
+                disabled={!live}
+                onPress={call.interrupt}
+              />
             </View>
-          )}
-          <Cta tone="danger" icon="close" disabled={call.phase !== 'live'} onPress={call.end}>
-            통화 끝내기
-          </Cta>
+            <View className="items-center">
+              <CallButton
+                icon="close"
+                label="종료"
+                tone="danger"
+                disabled={!live}
+                onPress={call.end}
+              />
+            </View>
+          </View>
         </BottomCTA>
       }>
-      <View accessibilityLiveRegion="polite">
-        <StepCard art="bubble" title={label} sub={status}>
-          <View className="items-center">
-            {chosenPersona ? (
-              <PersonaAvatar persona={chosenPersona} size={64} />
-            ) : (
-              <Avatar name={label} size={64} ai />
-            )}
-          </View>
-          {!!call.notice && (
-            <Note className="mt-4">
-              <Text variant="sub">{call.notice}</Text>
-            </Note>
-          )}
-        </StepCard>
+      <View accessibilityLiveRegion="polite" className="items-center">
+        <Text variant="head" weight="medium" tone="text2">
+          {live ? clock(elapsed) : status}
+        </Text>
+        <Text variant="title" weight="bold" className="mt-2">
+          {label}
+        </Text>
+        {live && (
+          <Text variant="sub" tone="text3" className="mt-1">
+            {status}
+          </Text>
+        )}
+        <View className="mt-10">{avatar}</View>
+        {!!call.notice && (
+          <Note className="mt-6">
+            <Text variant="sub">{call.notice}</Text>
+          </Note>
+        )}
       </View>
     </Screen>
   );

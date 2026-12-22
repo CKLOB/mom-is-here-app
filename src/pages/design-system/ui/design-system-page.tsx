@@ -7,6 +7,7 @@ import { useThemeColors } from '@/shared/lib/theme';
 import {
   AppBar,
   Avatar,
+  CallButton,
   Banner,
   Check,
   Chips,
@@ -226,6 +227,11 @@ export function DesignSystemPage() {
         <Cta tone="fill">보조 행동</Cta>
         <Cta tone="danger">가족에서 나가기</Cta>
         <Cta disabled>비활성</Cta>
+        <View className="flex-row justify-around">
+          <CallButton icon="close" label="거절" tone="danger" />
+          <CallButton icon="microphoneSlash" label="음소거" on />
+          <CallButton icon="phoneFill" label="응답" tone="accent" />
+        </View>
       </View>
 
       <SectionTitle>소셜 로그인</SectionTitle>

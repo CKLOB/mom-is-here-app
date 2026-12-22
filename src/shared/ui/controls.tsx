@@ -66,6 +66,39 @@ export function Cta({ children, icon, onPress, disabled, tone = 'accent', classN
   );
 }
 
+type CallButtonProps = {
+  icon: IconName;
+  label: string;
+  onPress?: () => void;
+  tone?: CtaTone;
+  on?: boolean;
+  disabled?: boolean;
+};
+
+export function CallButton({ icon, label, onPress, tone = 'fill', on, disabled }: CallButtonProps) {
+  return (
+    <View className="w-20 items-center gap-2">
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled, selected: on }}
+        onPress={onPress}
+        disabled={disabled}
+        scaleTo={0.94}
+        className={cn(
+          'size-[72px] items-center justify-center rounded-chip',
+          on ? 'bg-chip-on' : CTA_BG[tone],
+          disabled && 'opacity-35',
+        )}>
+        <Icon name={icon} size={28} className={on ? 'text-on-accent' : CTA_ICON[tone]} />
+      </PressableScale>
+      <Text variant="sub" weight="medium" tone="text2" numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
 type MiniBtnProps = {
   children: string;
   icon?: IconName;
