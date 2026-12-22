@@ -6,6 +6,7 @@ import { AppState, Platform } from 'react-native';
 import { useStore, type Perm } from '@/entities/demo';
 
 import { registerDeviceToken } from '../api/device-token';
+import { openFromPush } from './open-from-push';
 
 let lastSent: string | null = null;
 
@@ -91,8 +92,17 @@ export function usePushRegistration() {
             send(String(data)).catch(warn);
           }),
           Notifications.addNotificationReceivedListener(refresh),
-          Notifications.addNotificationResponseReceivedListener(refresh),
+          Notifications.addNotificationResponseReceivedListener((r) => {
+            refresh();
+            Notifications.clearLastNotificationResponse();
+            openFromPush(r).catch(warn);
+          }),
         );
+        const last = Notifications.getLastNotificationResponse();
+        if (last) {
+          Notifications.clearLastNotificationResponse();
+          openFromPush(last).catch(warn);
+        }
       })
       .catch(warn);
     return () => {
