@@ -1,3 +1,5 @@
+import { getLang } from '@/shared/lib/i18n';
+
 import { clearTokens, getTokens, setTokens, type Tokens } from './token-store';
 
 export class ApiError extends Error {
@@ -28,7 +30,10 @@ export function createApiClient({ baseUrl, onSessionExpired, fetchImpl = fetch }
 
   async function send(path: string, init: RequestInit, accessToken: string | null) {
     const form = typeof FormData !== 'undefined' && init.body instanceof FormData;
-    const headers: Record<string, string> = { Accept: 'application/json' };
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+      'Accept-Language': getLang(),
+    };
     if (init.body !== undefined && !form) headers['Content-Type'] = 'application/json';
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
     return fetchImpl(url(path), {
