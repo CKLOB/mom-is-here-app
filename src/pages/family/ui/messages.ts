@@ -1,10 +1,15 @@
 import { defineMessages } from '@/shared/lib/i18n';
+import { withGa } from '@/shared/lib/josa';
 
 export const messages = defineMessages({
   ko: {
     people: (n: number) => `${n}명`,
     tabs: { letters: '답장함', feed: '소식' },
     cloneTitle: '부모 AI 클론 관리',
+    toReply: (n: number) => `답장할 질문 ${n}개`,
+    received: '받은 질문',
+    toReplySub: '자녀가 보낸 질문에 답장해 주세요',
+    receivedSub: '내가 답장한 질문을 볼 수 있어요',
     cloneEmpty: '부모님께 AI 클론을 요청해 보세요',
     cloneStatus: (a: number, p: number) => `${a}명 활성 · ${p}명 진행 중`,
     heroDate: '엄빠 AI가 모르는 건',
@@ -13,7 +18,7 @@ export const messages = defineMessages({
     got: (n: number) => `받은 답장 ${n}`,
     sent: (n: number) => `보낸 질문 ${n}`,
     waitingReply: '답장 기다리는 중',
-    writtenBy: (name: string) => `${name}가 직접 쓴 답장 · AI 아님`,
+    writtenBy: (name: string) => `${withGa(name)} 직접 쓴 답장 · AI 아님`,
     savedToFamily: '가족 노하우에 저장돼 있어요',
     close: '닫기',
     me: '나',
@@ -50,6 +55,10 @@ export const messages = defineMessages({
     people: (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`,
     tabs: { letters: 'Replies', feed: 'Updates' },
     cloneTitle: 'Manage parent AI clones',
+    toReply: (n: number) => `${n} ${n === 1 ? 'question' : 'questions'} to answer`,
+    received: 'Questions for you',
+    toReplySub: 'Reply to the questions your kids sent',
+    receivedSub: 'See the questions you answered',
     cloneEmpty: 'Ask your parent for an AI clone',
     cloneStatus: (a: number, p: number) => `${a} active · ${p} in progress`,
     heroDate: "When Mom & Dad AI doesn't know",
@@ -95,6 +104,10 @@ export const messages = defineMessages({
     people: (n: number) => `${n}人`,
     tabs: { letters: '返信', feed: '近況' },
     cloneTitle: '親のAIクローン管理',
+    toReply: (n: number) => `返事待ちの質問 ${n}件`,
+    received: '届いた質問',
+    toReplySub: '子どもから届いた質問に返事してください',
+    receivedSub: '返事した質問を見られます',
     cloneEmpty: '親にAIクローンをお願いしてみましょう',
     cloneStatus: (a: number, p: number) => `${a}人有効 · ${p}人進行中`,
     heroDate: 'ママパパAIが知らないことは',

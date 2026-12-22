@@ -41,6 +41,7 @@ import { messages } from './messages';
 import { WaveBars } from './wave-bars';
 
 const MIN_LINE_SECONDS = 1;
+const MIN_TOTAL_SECONDS = 11;
 
 const STEP_ICONS = ['write', 'microphone', 'lock'] as const satisfies readonly IconName[];
 
@@ -114,6 +115,11 @@ export function ParentVoicePage() {
   const nextLine = async () => {
     setRec('idle');
     if (line + 1 < t.readLines.length) return setLine(line + 1);
+    if (recorder.total() < MIN_TOTAL_SECONDS) {
+      recorder.reset();
+      setLine(0);
+      return showToast(t.totalTooShort);
+    }
     try {
       setSampleUri(await recorder.build());
       setStep('verify');

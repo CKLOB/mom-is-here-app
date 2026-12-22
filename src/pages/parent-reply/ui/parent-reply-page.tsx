@@ -2,9 +2,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { useTranscribe } from '@/entities/ai-voice';
 import { useStore } from '@/entities/demo';
 import { useAnswerQuestion } from '@/entities/parent-question';
 import { useReceivedLetters } from '@/features/family';
+import { useVoiceInput, VOICE_TYPE, VoiceMicDenied } from '@/features/voice-chat';
 import { useT } from '@/shared/lib/i18n';
 import {
   AppBar,
@@ -35,6 +37,28 @@ export function ParentReplyPage() {
   const [text, setText] = useState('');
   const [toFamily, setToFamily] = useState(true);
   const [listening, setListening] = useState(false);
+  const input = useVoiceInput();
+  const transcribe = useTranscribe();
+  const listen = async () => {
+    try {
+      await input.start();
+      setListening(true);
+    } catch (e) {
+      showToast(e instanceof VoiceMicDenied ? e.message : t.recStartFailed);
+    }
+  };
+  const finishListening = async () => {
+    setListening(false);
+    const uri = await input.stop().catch(() => null);
+    if (!uri) return showToast(t.tooShort);
+    try {
+      const heard = (await transcribe.mutateAsync({ uri, type: VOICE_TYPE })).trim();
+      if (!heard) return showToast(t.notHeard);
+      setText((t) => (t.trim() ? `${t.trim()} ${heard}` : heard));
+    } catch {
+      showToast(t.transcribeFailed);
+    }
+  };
   const [sent, setSent] = useState(false);
 
   if (isPending)
@@ -128,12 +152,10 @@ export function ParentReplyPage() {
               active={listening}
               icon={listening ? 'squareFill' : 'microphone'}
               onPress={() => {
-                if (listening) {
-                  setText(t.voiceSample);
-                  setListening(false);
-                } else setListening(true);
+                if (transcribe.isPending) return;
+                void (listening ? finishListening() : listen());
               }}>
-              {listening ? t.doneTalking : t.talk}
+              {transcribe.isPending ? t.transcribing : listening ? t.doneTalking : t.talk}
             </MiniBtn>
           </View>
         </View>

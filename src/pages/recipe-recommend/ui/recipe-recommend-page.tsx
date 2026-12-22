@@ -81,7 +81,8 @@ function Result({ r }: { r: RecipeRecommendation }) {
             fromRecipe.mutate(
               { recipeName: r.title, ingredients: r.missingIngredients.map((m) => m.name) },
               {
-                onSuccess: () => showToast(t.added(r.missingIngredients.length)),
+                onSuccess: (added) =>
+                  showToast(added.length ? t.added(added.length) : t.alreadyInCart),
                 onError: () => showToast(t.failed),
               },
             )

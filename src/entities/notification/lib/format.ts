@@ -26,9 +26,15 @@ export function timeLabel(createdAt: string): string {
   return tr(messages).time(h, m);
 }
 
-export function resolveDeepLink(link: NotificationItem['deepLink']): string {
+export function resolveDeepLink(
+  link: NotificationItem['deepLink'],
+  receivedQuestionIds: ReadonlySet<string> = new Set(),
+): string {
   if (!link) return '/';
   if (link === '/routines') return '/?tab=routine';
-  if (link.startsWith('/family/questions/')) return '/family';
+  if (link.startsWith('/family/questions/')) {
+    const id = link.slice('/family/questions/'.length);
+    return receivedQuestionIds.has(id) ? `/parent/reply/${id}` : '/family';
+  }
   return '/';
 }

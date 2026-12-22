@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Share, View } from 'react-native';
 
 import { useInviteActions, type RelationType } from '@/entities/connection';
@@ -34,6 +34,7 @@ const choicesOf = (name: string | null): Choice[] =>
       : ['PARENT', 'SIBLING', 'FRIEND'];
 
 export function InviteSheet({ who, onClose }: Props) {
+  const sharing = useRef(false);
   const t = useT(messages);
   const showToast = useStore((s) => s.showToast);
   const [shown, setShown] = useState(who);
@@ -123,11 +124,17 @@ export function InviteSheet({ who, onClose }: Props) {
             <Cta
               icon="send"
               disabled={!link}
-              onPress={() => {
-                Share.share({
+              onPress={async () => {
+                if (sharing.current) return;
+                sharing.current = true;
+                const result = await Share.share({
                   message: t.shareMessage(link),
-                }).catch(() => {});
-                onClose();
+                })
+                  .catch(() => null)
+                  .finally(() => {
+                    sharing.current = false;
+                  });
+                if (result?.action === Share.sharedAction) onClose();
               }}>
               {t.send}
             </Cta>

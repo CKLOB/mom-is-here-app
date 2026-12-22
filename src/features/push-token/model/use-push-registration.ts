@@ -8,6 +8,7 @@ import { tr } from '@/shared/lib/i18n';
 
 import { registerDeviceToken } from '../api/device-token';
 import { messages } from './messages';
+import { openFromPush } from './open-from-push';
 
 let lastSent: string | null = null;
 
@@ -93,8 +94,17 @@ export function usePushRegistration() {
             send(String(data)).catch(warn);
           }),
           Notifications.addNotificationReceivedListener(refresh),
-          Notifications.addNotificationResponseReceivedListener(refresh),
+          Notifications.addNotificationResponseReceivedListener((r) => {
+            refresh();
+            Notifications.clearLastNotificationResponse();
+            openFromPush(r, refresh).catch(warn);
+          }),
         );
+        const last = Notifications.getLastNotificationResponse();
+        if (last) {
+          Notifications.clearLastNotificationResponse();
+          openFromPush(last, refresh).catch(warn);
+        }
       })
       .catch(warn);
     return () => {

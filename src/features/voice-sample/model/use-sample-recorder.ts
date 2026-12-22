@@ -57,6 +57,8 @@ export function useSampleRecorder() {
     return seconds;
   };
 
+  const total = () => lines.current.flat().reduce((n, c) => n + c.length, 0) / SAMPLE_RATE;
+
   const build = async (): Promise<string> => {
     const file = new File(Paths.cache, 'voice-sample.wav');
     if (file.exists) file.delete();
@@ -86,5 +88,5 @@ export function useSampleRecorder() {
     [],
   );
 
-  return { start, stop, build, reset };
+  return { start, stop, total, build, reset };
 }

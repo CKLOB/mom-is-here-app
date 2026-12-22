@@ -21,6 +21,7 @@ export type CallState = {
   phase: CallPhase;
   notice: string;
   muted: boolean;
+  speaker: boolean;
   summary: string;
   candidates: TaskCandidate[];
   endedByLimit: boolean;
@@ -33,6 +34,7 @@ const INITIAL: CallState = {
   phase: 'idle',
   notice: '',
   muted: false,
+  speaker: true,
   summary: '',
   candidates: [],
   endedByLimit: false,
@@ -53,6 +55,7 @@ export function useAiCall() {
   const checkIn = useRef<number | null>(null);
   const startSeq = useRef(0);
   const muted = useRef(false);
+  const speaker = useRef(true);
   const gotSummary = useRef(false);
   const summaryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -90,7 +93,7 @@ export function useAiCall() {
 
   const start = useCallback(
     async (body: StartAiCallBody) => {
-      setState({ ...INITIAL, phase: 'connecting' });
+      setState({ ...INITIAL, phase: 'connecting', speaker: speaker.current });
       const token = ++startSeq.current;
       const cancelled = () => startSeq.current !== token;
       userEnded.current = false;
@@ -98,7 +101,10 @@ export function useAiCall() {
       muted.current = false;
       gotSummary.current = false;
       try {
-        const device = createDeviceAudio((frame) => session.current?.sendAudio(frame));
+        const device = createDeviceAudio(
+          (frame) => session.current?.sendAudio(frame),
+          speaker.current,
+        );
         audio.current = device;
         await device.start();
         if (cancelled()) {
@@ -170,6 +176,17 @@ export function useAiCall() {
     patch({ muted: muted.current });
   }, []);
 
+  const toggleSpeaker = useCallback(() => {
+    const next = !speaker.current;
+    speaker.current = next;
+    patch({ speaker: next });
+    void audio.current?.setSpeaker(next).catch(() => {
+      if (speaker.current !== next) return;
+      speaker.current = !next;
+      patch({ speaker: !next });
+    });
+  }, []);
+
   const interrupt = useCallback(() => session.current?.control('interrupt'), []);
 
   const end = useCallback(() => {
@@ -194,7 +211,7 @@ export function useAiCall() {
     [refreshRoutines],
   );
 
-  const reset = useCallback(() => setState(INITIAL), []);
+  const reset = useCallback(() => setState({ ...INITIAL, speaker: speaker.current }), []);
 
   useEffect(() => {
     const native = checkInCallNative;
@@ -217,5 +234,5 @@ export function useAiCall() {
     [cleanup, endNative],
   );
 
-  return { ...state, start, toggleMute, interrupt, end, registerTask, reset };
+  return { ...state, start, toggleMute, toggleSpeaker, interrupt, end, registerTask, reset };
 }

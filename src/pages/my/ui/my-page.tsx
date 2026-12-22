@@ -96,7 +96,7 @@ export function MyPage() {
       <ListCard>
         <LinkRow title={t.nag} sub={nagSub} onPress={() => go('/my/nag')} />
         <LinkRow
-          title={t.myAiMom}
+          title={t.myAiFamily}
           sub={personas.data ? t.personaCount(personas.data.length) : undefined}
           onPress={() => go('/my/personas')}
           divider

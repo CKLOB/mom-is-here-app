@@ -20,8 +20,9 @@ import {
   Avatar,
   Banner,
   Chips,
-  LinkRow,
+  Icon,
   ListCard,
+  Row,
   Screen,
   SectionTitle,
   Text,
@@ -120,9 +121,10 @@ export function NagSettingsPage() {
           </View>
           <Toggle label={t.receive} on={enabled} onChange={() => save({ enabled: !enabled })} />
         </View>
-        <LinkRow
+        <Row
           title={t.phoneSettings}
           sub={t.phoneSettingsSub}
+          right={<Icon name="chevronRight" size={20} className="text-text-off" />}
           onPress={() => Linking.openSettings().catch(() => s.showToast(t.openSettingsFailed))}
           divider
         />

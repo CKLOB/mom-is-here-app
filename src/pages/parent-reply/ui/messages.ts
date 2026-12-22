@@ -3,8 +3,11 @@ import { withGa } from '@/shared/lib/josa';
 
 export const messages = defineMessages({
   ko: {
-    voiceSample:
-      '아무 기름이나 바르면 먼지 붙어서 더 망가져. 자전거 가게에서 체인 오일 사서, 헝겊으로 닦고 조금씩 발라. 다 바르고 겉에 남은 건 꼭 닦아내.',
+    recStartFailed: '녹음을 시작하지 못했어요',
+    tooShort: '조금 더 길게 말해 주세요',
+    notHeard: '말소리를 알아듣지 못했어요. 다시 말해 주세요',
+    transcribeFailed: '말을 글로 바꾸지 못했어요. 다시 시도해 주세요',
+    transcribing: '글로 바꾸는 중',
     child: '자녀',
     notFoundTitle: '질문을 찾을 수 없어요',
     notFoundSub: '이미 답장했거나 자녀가 질문을 지웠어요',
@@ -27,8 +30,11 @@ export const messages = defineMessages({
     saveFamilySub: '저장하면 엄빠 AI가 이 답을 근거로 써요',
   },
   en: {
-    voiceSample:
-      "Don't just use any oil, dust sticks and it gets worse. Get chain oil from a bike shop, wipe it with a rag, and put on a little at a time. Then wipe off whatever's left on the outside.",
+    recStartFailed: "Couldn't start recording",
+    tooShort: 'Please talk a little longer',
+    notHeard: "Couldn't make out what you said. Please try again",
+    transcribeFailed: "Couldn't turn your voice into text. Please try again",
+    transcribing: 'Turning into text',
     child: 'Your child',
     notFoundTitle: "Can't find this question",
     notFoundSub: 'You already replied, or your child deleted it',
@@ -51,8 +57,11 @@ export const messages = defineMessages({
     saveFamilySub: 'Mom & Dad AI will use this answer as a source',
   },
   ja: {
-    voiceSample:
-      '適当な油を塗るとほこりがついて余計に傷むよ。自転車屋でチェーンオイルを買って、布で拭いてから少しずつ塗って。塗り終わったら外に残った分は必ず拭き取ってね。',
+    recStartFailed: '録音を開始できませんでした',
+    tooShort: 'もう少し長く話してください',
+    notHeard: '声を聞き取れませんでした。もう一度話してください',
+    transcribeFailed: '声を文字にできませんでした。もう一度お試しください',
+    transcribing: '文字に変換中',
     child: '子ども',
     notFoundTitle: '質問が見つかりません',
     notFoundSub: 'すでに返事したか、子どもが質問を削除しました',

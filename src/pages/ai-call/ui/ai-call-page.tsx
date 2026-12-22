@@ -1,6 +1,6 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { BackHandler, Vibration, View } from 'react-native';
 
 import { PersonaAvatar, usePersonas } from '@/entities/ai-persona';
 import { parentName, useClones } from '@/entities/clone';
@@ -19,7 +19,7 @@ import {
   type StartAiCallBody,
   type TaskCandidate,
 } from '@/features/ai-call';
-import { useT } from '@/shared/lib/i18n';
+import { tr, useT } from '@/shared/lib/i18n';
 import {
   AppBar,
   Avatar,
@@ -40,6 +40,7 @@ import {
 } from '@/shared/ui';
 
 import { messages } from './messages';
+import { PhoneBackdrop, PhoneButton, PhoneText } from './phone-call';
 
 const PERSONAS: readonly Persona[] = ['MOM', 'DAD'];
 
@@ -67,6 +68,12 @@ const draftFrom = (index: number, c: TaskCandidate): TaskDraft => ({
 });
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+const RING_MS = 30_000;
+const RING_PATTERN = [0, 800, 1200];
+
+const clock = (sec: number) =>
+  `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 
 export function AiCallPage() {
   const t = useT(messages);
@@ -132,8 +139,81 @@ export function AiCallPage() {
   }, [checkInCallId]);
   const label = target.label;
   const chosenPersona = myPersonas?.find((p) => p.id === target.personaId);
+  const [ringing, setRinging] = useState(false);
+  useEffect(() => {
+    if (!ringing) return;
+    Vibration.vibrate(RING_PATTERN, true);
+    const timer = setTimeout(() => {
+      setRinging(false);
+      showToast(tr(messages).noAnswer);
+    }, RING_MS);
+    return () => {
+      clearTimeout(timer);
+      Vibration.cancel();
+    };
+  }, [ringing, showToast]);
+  const answer = () => {
+    setRinging(false);
+    void call.start(withCheckIn(target.body));
+  };
+  const startedAt = useRef<number | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+  const live = call.phase === 'live';
+  useEffect(() => {
+    if (!live) return;
+    startedAt.current = Date.now();
+    const tick = setInterval(() => {
+      setElapsed(Math.floor((Date.now() - (startedAt.current ?? Date.now())) / 1000));
+    }, 1000);
+    return () => {
+      clearInterval(tick);
+      setElapsed(0);
+    };
+  }, [live]);
+  const inCall = ringing || call.phase === 'connecting' || live || call.phase === 'ending';
+  const ringingIdle = ringing && call.phase === 'idle';
+  const endCall = call.end;
+  useEffect(() => {
+    if (!inCall) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (ringingIdle) setRinging(false);
+      else if (live) endCall();
+      return true;
+    });
+    return () => sub.remove();
+  }, [inCall, ringingIdle, live, endCall]);
+  const lock = <Stack.Screen options={{ gestureEnabled: !inCall }} />;
+  const avatar = chosenPersona ? (
+    <PersonaAvatar persona={chosenPersona} size={180} />
+  ) : (
+    <Avatar name={label} size={180} ai />
+  );
 
   const header = <AppBar title={t.title} onBack={goBack} />;
+
+  if (ringing && call.phase === 'idle')
+    return (
+      <PhoneBackdrop>
+        {lock}
+        <View accessibilityLiveRegion="polite" className="items-center gap-1">
+          <PhoneText size="sub" soft>
+            {t.incoming}
+          </PhoneText>
+          <PhoneText size="name">{label}</PhoneText>
+        </View>
+        <View className="flex-1 items-center justify-center">{avatar}</View>
+        <View className="flex-row justify-between px-6">
+          <PhoneButton
+            icon="phoneFill"
+            hangUp
+            label={t.decline}
+            tone="decline"
+            onPress={() => setRinging(false)}
+          />
+          <PhoneButton icon="phoneFill" label={t.accept} tone="accept" onPress={answer} />
+        </View>
+      </PhoneBackdrop>
+    );
 
   if (call.phase === 'idle')
     return (
@@ -141,7 +221,7 @@ export function AiCallPage() {
         header={header}
         footer={
           <BottomCTA>
-            <Cta icon="phoneFill" onPress={() => call.start(withCheckIn(target.body))}>
+            <Cta icon="phoneFill" onPress={() => setRinging(true)}>
               {t.callTo(label)}
             </Cta>
           </BottomCTA>
@@ -284,48 +364,61 @@ export function AiCallPage() {
           : t.listening;
 
   return (
-    <Screen
-      header={<AppBar title={label} onBack={call.phase === 'live' ? call.end : goBack} />}
-      footer={
-        <BottomCTA>
-          {call.phase === 'live' && (
-            <View className="flex-row gap-2">
-              <View className="flex-1">
-                <Cta
-                  tone="fill"
-                  icon={call.muted ? 'microphone' : 'microphoneSlash'}
-                  onPress={call.toggleMute}>
-                  {call.muted ? t.unmute : t.mute}
-                </Cta>
-              </View>
-              <View className="flex-1">
-                <Cta tone="fill" icon="squareFill" onPress={call.interrupt}>
-                  {t.stopTalking}
-                </Cta>
-              </View>
-            </View>
-          )}
-          <Cta tone="danger" icon="close" disabled={call.phase !== 'live'} onPress={call.end}>
-            {t.endCall}
-          </Cta>
-        </BottomCTA>
-      }>
-      <View accessibilityLiveRegion="polite">
-        <StepCard art="bubble" title={label} sub={status}>
-          <View className="items-center">
-            {chosenPersona ? (
-              <PersonaAvatar persona={chosenPersona} size={64} />
-            ) : (
-              <Avatar name={label} size={64} ai />
-            )}
-          </View>
-          {!!call.notice && (
-            <Note className="mt-4">
-              <Text variant="sub">{call.notice}</Text>
-            </Note>
-          )}
-        </StepCard>
+    <PhoneBackdrop>
+      {lock}
+      <View accessibilityLiveRegion="polite" className="items-center gap-1">
+        <PhoneText size="sub" soft>
+          {live ? clock(elapsed) : status}
+        </PhoneText>
+        <PhoneText size="name">{label}</PhoneText>
+        {live && (
+          <PhoneText size="sub" soft>
+            {status}
+          </PhoneText>
+        )}
       </View>
-    </Screen>
+      <View className="flex-1 items-center justify-center gap-6 px-6">
+        {avatar}
+        {!!call.notice && (
+          <PhoneText size="sub" soft>
+            {call.notice}
+          </PhoneText>
+        )}
+      </View>
+      <View className="gap-7 px-6">
+        <View className="flex-row justify-between">
+          <PhoneButton
+            icon="speakerWave"
+            label={t.speaker}
+            on={call.speaker}
+            disabled={!live}
+            onPress={call.toggleSpeaker}
+          />
+          <PhoneButton
+            icon="microphoneSlash"
+            label={t.mute}
+            on={call.muted}
+            disabled={!live}
+            onPress={call.toggleMute}
+          />
+          <PhoneButton
+            icon="squareFill"
+            label={t.stopTalking}
+            disabled={!live}
+            onPress={call.interrupt}
+          />
+        </View>
+        <View className="items-center">
+          <PhoneButton
+            icon="phoneFill"
+            hangUp
+            label={t.endCall}
+            tone="decline"
+            disabled={call.phase === 'ending'}
+            onPress={live ? call.end : goBack}
+          />
+        </View>
+      </View>
+    </PhoneBackdrop>
   );
 }
