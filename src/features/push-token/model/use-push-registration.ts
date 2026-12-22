@@ -1,4 +1,5 @@
 import { requireOptionalNativeModule } from 'expo';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 
@@ -65,6 +66,7 @@ export const requestPushPermission = () => register().catch(warn);
 
 export function usePushRegistration() {
   const granted = useStore((s) => s.perms.push === 'granted');
+  const qc = useQueryClient();
 
   useEffect(() => {
     if (!supported()) return;
@@ -78,19 +80,24 @@ export function usePushRegistration() {
   useEffect(() => {
     if (!granted || !supported()) return;
     register().catch(warn);
-    let sub: { remove: () => void } | undefined;
+    const subs: { remove: () => void }[] = [];
     let cancelled = false;
+    const refresh = () => qc.invalidateQueries();
     import('expo-notifications')
       .then((Notifications) => {
         if (cancelled) return;
-        sub = Notifications.addPushTokenListener(({ data }) => {
-          send(String(data)).catch(warn);
-        });
+        subs.push(
+          Notifications.addPushTokenListener(({ data }) => {
+            send(String(data)).catch(warn);
+          }),
+          Notifications.addNotificationReceivedListener(refresh),
+          Notifications.addNotificationResponseReceivedListener(refresh),
+        );
       })
       .catch(warn);
     return () => {
       cancelled = true;
-      sub?.remove();
+      subs.forEach((s) => s.remove());
     };
-  }, [granted]);
+  }, [granted, qc]);
 }
