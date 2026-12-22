@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Share, View } from 'react-native';
 
 import { useInviteActions, type RelationType } from '@/entities/connection';
@@ -35,6 +35,7 @@ const choicesOf = (name: string | null): Choice[] =>
       : ['PARENT', 'SIBLING', 'FRIEND'];
 
 export function InviteSheet({ who, onClose }: Props) {
+  const sharing = useRef(false);
   const showToast = useStore((s) => s.showToast);
   const [shown, setShown] = useState(who);
   const [relation, setRelation] = useState<Choice | null>(fixedOf(who));
@@ -124,9 +125,15 @@ export function InviteSheet({ who, onClose }: Props) {
               icon="send"
               disabled={!link}
               onPress={async () => {
+                if (sharing.current) return;
+                sharing.current = true;
                 const result = await Share.share({
                   message: `엄마왔다에서 초대했어요. 링크를 열어 수락해 주세요.\n${link}`,
-                }).catch(() => null);
+                })
+                  .catch(() => null)
+                  .finally(() => {
+                    sharing.current = false;
+                  });
                 if (result?.action === Share.sharedAction) onClose();
               }}>
               초대 보내기
