@@ -160,11 +160,14 @@ export function AiCallPage() {
   const live = call.phase === 'live';
   useEffect(() => {
     if (!live) return;
-    startedAt.current ??= Date.now();
+    startedAt.current = Date.now();
     const tick = setInterval(() => {
       setElapsed(Math.floor((Date.now() - (startedAt.current ?? Date.now())) / 1000));
     }, 1000);
-    return () => clearInterval(tick);
+    return () => {
+      clearInterval(tick);
+      setElapsed(0);
+    };
   }, [live]);
   const inCall = ringing || call.phase === 'connecting' || live || call.phase === 'ending';
   const ringingIdle = ringing && call.phase === 'idle';
