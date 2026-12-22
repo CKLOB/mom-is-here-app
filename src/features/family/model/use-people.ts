@@ -13,7 +13,7 @@ const RELATION: Record<RelationType, string> = {
   PARENT: '부모',
   SIBLING: '형제자매',
   FRIEND: '친구',
-  OTHER: '기타',
+  OTHER: '가족',
 };
 
 function toPeople(list: Connection[]): (Person & { memberId: number })[] {

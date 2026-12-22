@@ -10,9 +10,9 @@ const CYCLES = [
   ['weekly', '일주일에 한 번'],
 ] as const satisfies readonly (readonly [CheckInCycle, string])[];
 const SLOTS = [
-  ['morning', '아침 (9~12시)'],
-  ['afternoon', '오후 (14~17시)'],
-  ['evening', '저녁 (18~21시)'],
+  ['morning', '아침 (8~12시)'],
+  ['afternoon', '오후 (12~18시)'],
+  ['evening', '저녁 (18~22시)'],
 ] as const satisfies readonly (readonly [CheckInSlot, string])[];
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/my'));
@@ -70,9 +70,7 @@ export function CheckInSettingsPage() {
         </Text>
       </View>
 
-      <Note>
-        설정은 서버에 저장돼요. 전화 수신 화면은 준비 중이라 아직 실제 전화는 오지 않아요.
-      </Note>
+      <Note>정한 시간대 안에서 아무 때나 한 번 전화가 와요.</Note>
     </Screen>
   );
 }

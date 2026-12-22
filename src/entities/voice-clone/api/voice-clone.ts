@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 
+import { filePart } from '@/shared/lib/file-part';
 import { request } from '@/shared/api';
 
 export type MyVoice = { registered: boolean; createdAt: string | null };
@@ -23,7 +24,7 @@ export async function registerMyVoice(b: RegisterVoiceBody) {
   if (Platform.OS === 'web') {
     form.append('sample', await (await fetch(b.sampleUri)).blob(), name);
   } else {
-    form.append('sample', { uri: b.sampleUri, name, type: b.sampleType } as unknown as Blob);
+    form.append('sample', filePart(b.sampleUri, name, b.sampleType));
   }
   form.append('reauthProvider', b.reauthProvider);
   form.append('reauthIdToken', b.reauthIdToken);

@@ -23,6 +23,7 @@ import { quickAsks, useStore } from '@/entities/demo';
 import { MainHeader } from '@/features/main-header';
 import { usePermission } from '@/features/permission';
 import {
+  hasMicPermission,
   requestMicPermission,
   useSpeechPlayer,
   useVoiceInput,
@@ -78,12 +79,17 @@ export function ParentsPage() {
   const [report, setReport] = useState<string | null>(null);
   const [perm, setPerm] = useState(false);
   const mic = usePermission('mic');
-  const openVoice = () =>
+  const openVoice = async () => {
+    if (await hasMicPermission()) {
+      useStore.getState().setPerm('mic', 'granted');
+      return setVoice(true);
+    }
     mic.request(async () => {
       if (await requestMicPermission()) return setVoice(true);
       setMicPerm('denied');
       showToast('마이크를 허용하지 않아 음성 질문을 쓸 수 없어요');
     });
+  };
   const [persona, setPersona] = useState<Persona>('basic');
   const myPersonas = usePersonas().data;
   const personaId = useStore((s) => s.personaId);

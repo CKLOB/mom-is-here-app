@@ -7,5 +7,12 @@ export default function InviteRoute() {
   if (who === 'dad' || who === 'mom') return <InviteLandingPage />;
   if (type === 'parent')
     return <Redirect href={{ pathname: '/invite/[who]', params: { who: 'dad', code: who } }} />;
-  return <Redirect href={{ pathname: '/invite/friend', params: { code: who } }} />;
+  return (
+    <Redirect
+      href={{
+        pathname: '/invite/friend',
+        params: type === 'sibling' ? { code: who, type } : { code: who },
+      }}
+    />
+  );
 }

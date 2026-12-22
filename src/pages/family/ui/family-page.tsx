@@ -1,4 +1,5 @@
 import { useClones } from '@/entities/clone';
+import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -59,8 +60,10 @@ const TABS = [
 export function FamilyPage() {
   const params = useLocalSearchParams<{ tab?: string }>();
   const tab = params.tab === 'feed' ? 'feed' : 'letters';
+  const qc = useQueryClient();
   return (
     <Screen
+      onRefresh={() => qc.refetchQueries({ type: 'active' })}
       header={
         <>
           <MainHeader />

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import {
@@ -19,6 +19,7 @@ import {
   Avatar,
   Banner,
   Chips,
+  LinkRow,
   ListCard,
   Screen,
   SectionTitle,
@@ -130,6 +131,12 @@ export function NagSettingsPage() {
           </View>
           <Toggle label="알림 받기" on={enabled} onChange={() => save({ enabled: !enabled })} />
         </View>
+        <LinkRow
+          title="휴대폰 알림 설정"
+          sub="소리 · 잠금 화면 표시 · 알림 끄기는 휴대폰에서 바꿔요"
+          onPress={() => Linking.openSettings().catch(() => s.showToast('설정을 열지 못했어요'))}
+          divider
+        />
       </ListCard>
       <View className="rounded-card bg-card pb-5">
         <Text variant="meta" tone="text3" className="px-5 pt-5">

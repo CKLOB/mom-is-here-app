@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 
+import { filePart } from '@/shared/lib/file-part';
 import { apiUrl, request } from '@/shared/api';
 
 export type PersonaTone = 'GENTLE' | 'METICULOUS' | 'CHEERFUL' | 'PRACTICAL';
@@ -48,7 +49,7 @@ export async function uploadPersonaPhoto(id: number, file: PersonaPhotoFile) {
   if (Platform.OS === 'web') {
     form.append('photo', await (await fetch(file.uri)).blob(), name);
   } else {
-    form.append('photo', { uri: file.uri, name, type } as unknown as Blob);
+    form.append('photo', filePart(file.uri, name, type));
   }
   return request<AiPersona>(`/v1/ai-personas/${id}/photo`, { method: 'PUT', body: form });
 }

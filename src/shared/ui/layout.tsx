@@ -1,11 +1,12 @@
 import { router, useSegments } from 'expo-router';
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { brandImages } from '@/shared/config';
 import { cn } from '@/shared/lib/cn';
+import { useRefreshOnFocus } from '@/shared/lib/query';
 import { useTheme } from '@/shared/lib/theme';
 
 import { Icon } from './icon';
@@ -19,6 +20,7 @@ type ScreenProps = {
   scroll?: boolean;
   contentClassName?: string;
   avoidKeyboard?: boolean;
+  onRefresh?: () => Promise<unknown>;
   children: ReactNode;
 };
 
@@ -28,9 +30,23 @@ export function Screen({
   scroll = true,
   contentClassName,
   avoidKeyboard = true,
+  onRefresh,
   children,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
+  useRefreshOnFocus();
+  const { colors } = useTheme();
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = onRefresh
+    ? async () => {
+        setRefreshing(true);
+        try {
+          await onRefresh();
+        } finally {
+          setRefreshing(false);
+        }
+      }
+    : undefined;
   const inTabs = (useSegments() as string[]).includes('(tabs)');
   const bottomInset = inTabs || footer ? 0 : insets.bottom;
   const body = cn('px-4 pb-10', contentClassName);
@@ -44,7 +60,18 @@ export function Screen({
           contentContainerStyle={bodyStyle}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive">
+          keyboardDismissMode="interactive"
+          refreshControl={
+            refresh ? (
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={refresh}
+                tintColor={colors.text3}
+                colors={[colors.accent]}
+                progressBackgroundColor={colors.card}
+              />
+            ) : undefined
+          }>
           {children}
         </ScrollView>
       ) : (

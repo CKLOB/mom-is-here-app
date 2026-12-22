@@ -1,5 +1,6 @@
 export { useSpeechPlayer } from './model/use-speech-player';
 export {
+  hasMicPermission,
   requestMicPermission,
   useVoiceInput,
   VOICE_TYPE,
