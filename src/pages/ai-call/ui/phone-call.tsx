@@ -58,7 +58,7 @@ export function PhoneText({
         numberOfLines={1}
         adjustsFontSizeToFit
         className="px-6 text-center"
-        style={{ color }}>
+        style={{ color, fontSize: 38, lineHeight: 48 }}>
         {children}
       </Text>
     );
