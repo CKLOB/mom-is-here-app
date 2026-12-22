@@ -7,6 +7,7 @@ import { useRegionLabel, useStore, useStyles } from '@/entities/demo';
 import { useMyProfile } from '@/entities/member';
 import { dailyLimit, useNotificationSetting } from '@/entities/notification';
 import { usePermission } from '@/features/permission';
+import { checkInCallSupported } from '@/shared/lib/check-in-call-native';
 import { useT } from '@/shared/lib/i18n';
 import {
   Avatar,
@@ -101,12 +102,14 @@ export function MyPage() {
           onPress={() => go('/my/personas')}
           divider
         />
-        <LinkRow
-          title={t.checkIn}
-          sub={s.checkIn.enabled ? t.on : t.offShort}
-          onPress={() => go('/my/check-in')}
-          divider
-        />
+        {checkInCallSupported && (
+          <LinkRow
+            title={t.checkIn}
+            sub={s.checkIn.enabled ? t.on : t.offShort}
+            onPress={() => go('/my/check-in')}
+            divider
+          />
+        )}
         <LinkRow
           title={t.patterns}
           sub={t.patternsSub}
