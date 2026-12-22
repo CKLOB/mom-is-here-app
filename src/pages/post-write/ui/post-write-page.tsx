@@ -7,7 +7,10 @@ import { useStore } from '@/entities/demo';
 import { useSharedPostActions } from '@/entities/shared-post';
 import { usePeople } from '@/features/family';
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import { AppBar, Avatar, BottomCTA, Cta, Icon, Image, Screen, Text, TextArea } from '@/shared/ui';
+
+import { messages } from './messages';
 
 const MAX_TEXT = 500;
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -18,6 +21,7 @@ function Ring() {
 }
 
 export function PostWritePage() {
+  const t = useT(messages);
   const showToast = useStore((s) => s.showToast);
   const { people } = usePeople();
   const { create } = useSharedPostActions();
@@ -32,7 +36,7 @@ export function PostWritePage() {
     if (res.canceled) return;
     const asset = res.assets[0];
     if (asset.fileSize && asset.fileSize > MAX_BYTES) {
-      showToast('5MB 이하 사진만 올릴 수 있어요');
+      showToast(t.tooBig);
       return;
     }
     setPhoto(asset);
@@ -52,10 +56,10 @@ export function PostWritePage() {
       },
       {
         onSuccess: ({ imageFailed }) => {
-          showToast(imageFailed ? '글은 공유했지만 사진은 올리지 못했어요' : '공유했어요');
+          showToast(imageFailed ? t.photoFailed : t.shared);
           router.dismissTo('/family?tab=feed');
         },
-        onError: () => showToast('공유하지 못했어요. 다시 시도해 주세요'),
+        onError: () => showToast(t.shareFailed),
       },
     );
 
@@ -64,14 +68,14 @@ export function PostWritePage() {
       <Screen
         header={
           <AppBar
-            title="소식 공유"
+            title={t.title}
             onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
           />
         }
         footer={
           <BottomCTA>
             <Cta disabled={!text.trim() || !to.length || create.isPending} onPress={submit}>
-              {`${to.length}명에게 공유`}
+              {t.shareTo(to.length)}
             </Cta>
           </BottomCTA>
         }
@@ -81,12 +85,12 @@ export function PostWritePage() {
             <Image
               source={{ uri: photo.uri }}
               contentFit="cover"
-              accessibilityLabel="첨부한 사진"
+              accessibilityLabel={t.attached}
               className="size-full"
             />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="사진 빼기"
+              accessibilityLabel={t.removePhoto}
               onPress={() => setPhoto(null)}
               hitSlop={8}
               className="absolute right-2 top-2 size-7 items-center justify-center rounded-chip bg-toast active:opacity-70">
@@ -100,10 +104,10 @@ export function PostWritePage() {
             className="h-44 w-full items-center justify-center gap-2 rounded-card bg-card active:opacity-70">
             <Icon name="camera" size={28} className="text-text-3" />
             <Text variant="sub" tone="text3">
-              사진 추가
+              {t.addPhoto}
             </Text>
             <Text variant="meta" tone="text3">
-              1장 · 5MB 이하
+              {t.photoLimit}
             </Text>
           </Pressable>
         )}
@@ -113,17 +117,17 @@ export function PostWritePage() {
             onChangeText={setText}
             numberOfLines={4}
             maxLength={MAX_TEXT}
-            placeholder="오늘 뭐 했어?"
-            accessibilityLabel="소식"
+            placeholder={t.placeholder}
+            accessibilityLabel={t.post}
           />
         </View>
         <View className="rounded-card bg-card p-5">
           <Text variant="meta" tone="text3">
-            누구에게 보여줄까요?
+            {t.who}
           </Text>
           {connected.length === 0 ? (
             <Text variant="sub" tone="text2" className="mt-3">
-              소식을 볼 수 있는 연결된 사람이 아직 없어요
+              {t.nobody}
             </Text>
           ) : (
             <View className="mt-3 flex-row flex-wrap gap-4">
@@ -151,7 +155,7 @@ export function PostWritePage() {
           <View className="mt-4 flex-row items-center gap-1.5">
             <Icon name="lock" size={14} className="text-text-3" />
             <Text variant="meta" tone="text3" className="shrink">
-              고른 사람만 봐요. 나중에 바꾸거나 지울 수 있어요.
+              {t.privacy}
             </Text>
           </View>
         </View>

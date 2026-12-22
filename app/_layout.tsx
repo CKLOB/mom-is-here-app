@@ -13,6 +13,7 @@ import { useStore } from '@/entities/demo';
 import '@/features/incoming-call';
 import { setSessionExpiredHandler } from '@/shared/api';
 import { fontFiles } from '@/shared/config';
+import { defineMessages, tr, useLangStore } from '@/shared/lib/i18n';
 import { ThemeProvider, useTheme } from '@/shared/lib/theme';
 import { Toast } from '@/shared/ui';
 
@@ -29,12 +30,24 @@ const queryClient = new QueryClient({
 
 export const unstable_settings = { anchor: 'onboarding' };
 
+const m = defineMessages({
+  ko: { expired: '로그인이 만료됐어요. 다시 로그인해 주세요' },
+  en: { expired: 'Your session has expired. Please log in again' },
+  ja: { expired: 'ログインの有効期限が切れました。もう一度ログインしてください' },
+});
+
 function useHydrated() {
-  return useSyncExternalStore(
+  const app = useSyncExternalStore(
     (onChange) => useStore.persist.onFinishHydration(onChange),
     () => useStore.persist.hasHydrated(),
     () => false,
   );
+  const lang = useSyncExternalStore(
+    (onChange) => useLangStore.persist.onFinishHydration(onChange),
+    () => useLangStore.persist.hasHydrated(),
+    () => false,
+  );
+  return app && lang;
 }
 
 function Navigation() {
@@ -58,7 +71,7 @@ function Navigation() {
     setSessionExpiredHandler(() => {
       const { set, showToast } = useStore.getState();
       set({ onboarded: false });
-      showToast('로그인이 만료됐어요. 다시 로그인해 주세요');
+      showToast(tr(m).expired);
     });
   }, []);
 

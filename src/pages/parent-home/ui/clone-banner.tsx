@@ -6,9 +6,13 @@ import { useConsentClone, useInterview } from '@/entities/clone';
 import { useUpdateConsent } from '@/entities/consent';
 import { useStore } from '@/entities/demo';
 import { useParentClone } from '@/features/parent-clone';
+import { useT } from '@/shared/lib/i18n';
 import { Banner, Cta, Note, Sheet, Text } from '@/shared/ui';
 
+import { messages } from './messages';
+
 export function CloneBanner() {
+  const t = useT(messages).banner;
   const { clone } = useParentClone();
   const showToast = useStore((s) => s.showToast);
   const interviewing = clone?.status === 'CONSENTED' || clone?.status === 'INTERVIEWING';
@@ -26,10 +30,10 @@ export function CloneBanner() {
       await accept.mutateAsync();
       useStore.getState().set({ consents: { ...useStore.getState().consents, clone: true } });
       setAsking(false);
-      showToast('동의했어요. 이제 AI 인터뷰를 시작해요');
+      showToast(t.agreed);
       router.push('/parent/interview');
     } catch (e) {
-      showToast(e instanceof Error && e.message ? e.message : '동의하지 못했어요');
+      showToast(e instanceof Error && e.message ? e.message : t.agreeFailed);
     }
   };
 
@@ -38,33 +42,29 @@ export function CloneBanner() {
       <>
         <Banner
           icon="sparkleFill"
-          title="자녀가 내 AI 클론을 요청했어요"
-          sub="내용을 확인하고 동의해 주세요"
+          title={t.invitedTitle}
+          sub={t.invitedSub}
           onPress={() => setAsking(true)}
         />
         <Sheet visible={asking} onClose={() => setAsking(false)}>
-          <Text variant="head">AI 클론에 동의할까요?</Text>
+          <Text variant="head">{t.askTitle}</Text>
           <View className="mt-3 gap-1.5">
-            <Text variant="sub" tone="text2">
-              · 인터뷰에 답한 내용으로 내 말투와 노하우를 AI가 정리해요
-            </Text>
-            <Text variant="sub" tone="text2">
-              · 정리된 내용을 내가 직접 보고 고른 것만 AI 답변에 쓰여요
-            </Text>
-            <Text variant="sub" tone="text2">
-              · 언제든 클론을 해제하면 답변과 프로필이 지워져요
-            </Text>
+            {t.askBullets.map((b) => (
+              <Text key={b} variant="sub" tone="text2">
+                {b}
+              </Text>
+            ))}
           </View>
-          <Note className="mt-4">동의해도 인터뷰는 원하는 만큼만 답하고 멈출 수 있어요.</Note>
+          <Note className="mt-4">{t.askNote}</Note>
           <View className="mt-6 flex-row gap-2">
             <View className="flex-1">
               <Cta tone="fill" onPress={() => setAsking(false)}>
-                나중에
+                {t.later}
               </Cta>
             </View>
             <View className="flex-1">
               <Cta disabled={busy} onPress={agree}>
-                동의하기
+                {t.agree}
               </Cta>
             </View>
           </View>
@@ -76,8 +76,8 @@ export function CloneBanner() {
     return (
       <Banner
         icon="sparkleFill"
-        title="AI가 정리한 내용을 확인해 주세요"
-        sub="승인한 것만 AI 답변에 쓰여요"
+        title={t.reviewingTitle}
+        sub={t.reviewingSub}
         onPress={() => router.push('/parent/review')}
       />
     );
@@ -86,8 +86,8 @@ export function CloneBanner() {
     return (
       <Banner
         icon="sparkleFill"
-        title="내 AI 클론이 켜져 있어요"
-        sub="승인한 내용 확인하기"
+        title={t.activeTitle}
+        sub={t.activeSub}
         onPress={() => router.push('/parent/review')}
       />
     );
@@ -97,12 +97,8 @@ export function CloneBanner() {
   return (
     <Banner
       icon="sparkleFill"
-      title={questions.length ? `AI 인터뷰 ${answered}/${questions.length}` : 'AI 인터뷰'}
-      sub={
-        questions.length && answered >= questions.length
-          ? '정리된 내용 만들기'
-          : '질문에 답하면 내 말투가 AI에 담겨요'
-      }
+      title={questions.length ? t.interviewProgress(answered, questions.length) : t.interview}
+      sub={questions.length && answered >= questions.length ? t.interviewDone : t.interviewSub}
       onPress={() => router.push('/parent/interview')}
     />
   );

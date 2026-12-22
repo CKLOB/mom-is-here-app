@@ -2,44 +2,40 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { useStore, type CheckInCycle, type CheckInSlot } from '@/entities/demo';
+import { useT } from '@/shared/lib/i18n';
 import { AppBar, Avatar, Chips, ListCard, Note, Screen, Text, Toggle } from '@/shared/ui';
 
-const CYCLES = [
-  ['daily', '매일'],
-  ['every2', '이틀에 한 번'],
-  ['weekly', '일주일에 한 번'],
-] as const satisfies readonly (readonly [CheckInCycle, string])[];
-const SLOTS = [
-  ['morning', '아침 (8~12시)'],
-  ['afternoon', '오후 (12~18시)'],
-  ['evening', '저녁 (18~22시)'],
-] as const satisfies readonly (readonly [CheckInSlot, string])[];
+import { messages } from './messages';
+
+const CYCLES: readonly CheckInCycle[] = ['daily', 'every2', 'weekly'];
+const SLOTS: readonly CheckInSlot[] = ['morning', 'afternoon', 'evening'];
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/my'));
 
 export function CheckInSettingsPage() {
+  const t = useT(messages);
   const checkIn = useStore((s) => s.checkIn);
   const set = useStore((s) => s.set);
   const showToast = useStore((s) => s.showToast);
   const change = (patch: Partial<typeof checkIn>) => set({ checkIn: { ...checkIn, ...patch } });
 
   return (
-    <Screen header={<AppBar title="엄마 안부 전화" onBack={back} />} contentClassName="gap-3">
+    <Screen header={<AppBar title={t.title} onBack={back} />} contentClassName="gap-3">
       <ListCard>
         <View className="flex-row items-center gap-3 px-5 py-4">
           <Avatar name="엄마" ai size={36} />
           <View className="min-w-0 flex-1">
-            <Text weight="medium">엄마가 먼저 전화해요</Text>
+            <Text weight="medium">{t.momCalls}</Text>
             <Text variant="sub" tone="text2">
-              정한 시간대에 안부를 물어보러 전화가 와요
+              {t.momCallsSub}
             </Text>
           </View>
           <Toggle
-            label="엄마 안부 전화"
+            label={t.title}
             on={checkIn.enabled}
             onChange={() => {
               change({ enabled: !checkIn.enabled });
-              showToast(checkIn.enabled ? '안부 전화를 껐어요' : '안부 전화를 켰어요');
+              showToast(checkIn.enabled ? t.turnedOff : t.turnedOn);
             }}
           />
         </View>
@@ -50,27 +46,27 @@ export function CheckInSettingsPage() {
           checkIn.enabled ? 'rounded-card bg-card pb-5' : 'rounded-card bg-card pb-5 opacity-50'
         }>
         <Text variant="meta" tone="text3" className="px-5 pt-5">
-          얼마나 자주
+          {t.howOften}
         </Text>
         <Chips
-          items={CYCLES}
+          items={CYCLES.map((k) => [k, t.cycles[k]] as const)}
           value={checkIn.cycle}
           onChange={(v) => checkIn.enabled && change({ cycle: v })}
         />
         <Text variant="meta" tone="text3" className="px-5 pt-2">
-          언제쯤
+          {t.when}
         </Text>
         <Chips
-          items={SLOTS}
+          items={SLOTS.map((k) => [k, t.slots[k]] as const)}
           value={checkIn.slot}
           onChange={(v) => checkIn.enabled && change({ slot: v })}
         />
         <Text variant="meta" tone="text3" className="mx-5 mt-1">
-          조용한 시간과 ‘오늘 그만’으로 쉬는 동안에는 전화하지 않아요.
+          {t.quietNote}
         </Text>
       </View>
 
-      <Note>정한 시간대 안에서 아무 때나 한 번 전화가 와요.</Note>
+      <Note>{t.note}</Note>
     </Screen>
   );
 }

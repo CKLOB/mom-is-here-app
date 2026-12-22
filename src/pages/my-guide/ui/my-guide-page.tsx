@@ -4,9 +4,16 @@ import { Pressable, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import { useGuide, useGuideRoutine, useSetGuideItem, type GuideItem } from '@/entities/guide';
-import { CYCLE_DAYS, DEFAULT_CYCLE_DAYS, ROUTINE_CATEGORIES, cycleLabel } from '@/entities/routine';
+import {
+  CYCLE_DAYS,
+  DEFAULT_CYCLE_DAYS,
+  cycleLabel,
+  useRoutineCategories,
+  type RoutineCategory,
+} from '@/entities/routine';
 import { useShoppingActions } from '@/entities/shopping';
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import { openExternalUrl } from '@/shared/lib/open-external-url';
 import {
   AppBar,
@@ -24,6 +31,8 @@ import {
   Skeleton,
   Text,
 } from '@/shared/ui';
+
+import { messages } from './messages';
 
 const DIVIDER = 'border-t border-divider'; // ds-ok: 리스트 행 구분선
 
@@ -70,25 +79,27 @@ function Items({
 export function MyGuidePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const guideId = Number(id);
+  const t = useT(messages);
+  const routineCategories = useRoutineCategories();
   const showToast = useStore((s) => s.showToast);
   const guide = useGuide(Number.isFinite(guideId) ? guideId : undefined);
   const setItem = useSetGuideItem(guideId);
   const routine = useGuideRoutine(guideId);
   const { add } = useShoppingActions();
   const [sheet, setSheet] = useState(false);
-  const [category, setCategory] = useState<(typeof ROUTINE_CATEGORIES)[number][0]>('OTHER');
+  const [category, setCategory] = useState<RoutineCategory>('OTHER');
   const [cycle, setCycle] = useState<number>(DEFAULT_CYCLE_DAYS);
 
   const g = guide.data;
   if (guide.isPending)
     return (
-      <Screen header={<AppBar title="맞춤 가이드" onBack={goBack} />}>
+      <Screen header={<AppBar title={t.title} onBack={goBack} />}>
         <Skeleton variant="list" />
       </Screen>
     );
   if (guide.isError || !g)
     return (
-      <Screen header={<AppBar title="맞춤 가이드" onBack={goBack} />}>
+      <Screen header={<AppBar title={t.title} onBack={goBack} />}>
         <ErrorState onRetry={() => guide.refetch()} />
       </Screen>
     );
@@ -96,35 +107,32 @@ export function MyGuidePage() {
   const toggle = (it: GuideItem) =>
     setItem.mutate(
       { itemId: it.id, checked: !it.checked },
-      { onError: () => showToast('저장하지 못했어요. 다시 시도해 주세요') },
+      { onError: () => showToast(t.saveFailed) },
     );
   const need = g.supplies.filter((s) => !s.checked);
   const addSupplies = () => {
     need.forEach((s) =>
-      add.mutate(
-        { name: s.content },
-        { onError: () => showToast(`${s.content}을(를) 담지 못했어요`) },
-      ),
+      add.mutate({ name: s.content }, { onError: () => showToast(t.addFailed(s.content)) }),
     );
-    showToast(`준비물 ${need.length}개를 장보기에 담았어요`);
+    showToast(t.added(need.length));
   };
 
   return (
     <>
       <Screen
-        header={<AppBar title="맞춤 가이드" onBack={goBack} />}
+        header={<AppBar title={t.title} onBack={goBack} />}
         contentClassName="pb-6"
         footer={
           <BottomCTA>
             <View className="flex-row gap-2">
               <View className="flex-1">
                 <Cta tone="fill" disabled={need.length === 0} onPress={addSupplies}>
-                  준비물 담기
+                  {t.addSupplies}
                 </Cta>
               </View>
               <View className="flex-1">
                 <Cta disabled={!!g.routineTaskId} onPress={() => setSheet(true)}>
-                  {g.routineTaskId ? '할 일에 추가됨' : '할 일로 추가'}
+                  {g.routineTaskId ? t.inTasks : t.addTask}
                 </Cta>
               </View>
             </View>
@@ -132,28 +140,26 @@ export function MyGuidePage() {
         }>
         <View className="rounded-card bg-card px-5 pb-5 pt-5">
           <Text variant="meta" tone="text3">
-            내 상황에 맞춘 안내
+            {t.forYou}
           </Text>
           <Text variant="title" accessibilityRole="header" className="mt-1">
             {g.title}
           </Text>
         </View>
 
-        <Items title="준비물" items={g.supplies} onToggle={toggle} />
-        <Items title="단계별 안내" items={g.steps} numbered onToggle={toggle} />
-        <Items title="마친 뒤 확인" items={g.checklist} onToggle={toggle} />
+        <Items title={t.supplies} items={g.supplies} onToggle={toggle} />
+        <Items title={t.steps} items={g.steps} numbered onToggle={toggle} />
+        <Items title={t.checklist} items={g.checklist} onToggle={toggle} />
 
         {g.sources.length > 0 && (
           <>
-            <SectionTitle>근거 출처</SectionTitle>
+            <SectionTitle>{t.sources}</SectionTitle>
             <ListCard>
               {g.sources.map((s, i) => (
                 <Pressable
                   key={s.sourceUrl + i}
                   accessibilityRole="button"
-                  onPress={() =>
-                    openExternalUrl(s.sourceUrl).catch(() => showToast('원문을 열지 못했어요'))
-                  }
+                  onPress={() => openExternalUrl(s.sourceUrl).catch(() => showToast(t.openFailed))}
                   className={cn(
                     'flex-row items-center gap-3 px-5 py-4 active:bg-inset',
                     i > 0 && DIVIDER,
@@ -180,24 +186,24 @@ export function MyGuidePage() {
           onPress={() => router.push('/parents')}
           className="mt-3 w-full items-center py-3 active:opacity-70">
           <Text variant="sub" tone="text3">
-            막히면 엄빠에게 물어보기
+            {t.askParents}
           </Text>
         </Pressable>
       </Screen>
 
       <Sheet visible={sheet} onClose={() => setSheet(false)}>
-        <Text variant="head">반복 할 일로 추가할까요?</Text>
+        <Text variant="head">{t.sheetTitle}</Text>
         <Text variant="sub" tone="text2" className="mt-1">
-          “{g.title}”을(를) 정해 둔 주기마다 알려드려요.
+          {t.sheetSub(g.title)}
         </Text>
         <Text variant="meta" tone="text3" className="mt-4">
-          분야
+          {t.category}
         </Text>
         <View className="-mx-4">
-          <Chips items={ROUTINE_CATEGORIES} value={category} onChange={setCategory} />
+          <Chips items={routineCategories} value={category} onChange={setCategory} />
         </View>
         <Text variant="meta" tone="text3" className="mt-2">
-          처음 주기
+          {t.firstCycle}
         </Text>
         <View className="-mx-4">
           <Chips
@@ -206,11 +212,11 @@ export function MyGuidePage() {
             onChange={(v) => setCycle(Number(v))}
           />
         </View>
-        <Note className="mt-3">주기는 실제로 한 기록을 보고 서버가 조금씩 맞춰 가요.</Note>
+        <Note className="mt-3">{t.cycleNote}</Note>
         <View className="mt-6 flex-row gap-2">
           <View className="flex-1">
             <Cta tone="fill" onPress={() => setSheet(false)}>
-              취소
+              {t.cancel}
             </Cta>
           </View>
           <View className="flex-1">
@@ -222,13 +228,13 @@ export function MyGuidePage() {
                   {
                     onSuccess: () => {
                       setSheet(false);
-                      showToast('할 일에 추가했어요');
+                      showToast(t.addedTask);
                     },
-                    onError: () => showToast('추가하지 못했어요. 다시 시도해 주세요'),
+                    onError: () => showToast(t.addTaskFailed),
                   },
                 )
               }>
-              추가하기
+              {t.add}
             </Cta>
           </View>
         </View>

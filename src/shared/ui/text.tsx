@@ -3,6 +3,7 @@ import { StyleSheet, Text as RNText, type TextProps } from 'react-native';
 
 import type { FontWeightName, ThemeColors, TypeVariant } from '@/shared/config';
 import { hasBlankGlyph, systemFontFallback } from '@/shared/lib/font-gaps';
+import { useLang } from '@/shared/lib/i18n';
 import { useTheme } from '@/shared/lib/theme';
 
 export type TextTone = Extract<
@@ -28,12 +29,13 @@ export function Text({
   ...rest
 }: Props) {
   const { type, font, colors } = useTheme();
+  const lang = useLang();
   const base = [type[variant], { color: colors[tone] }, weight && font(weight), style];
   const blank = hasBlankGlyph(plainText(rest.children));
   return (
     <RNText
       maxFontSizeMultiplier={MAX_FONT_MULTIPLIER}
-      lineBreakStrategyIOS="hangul-word"
+      lineBreakStrategyIOS={lang === 'ko' ? 'hangul-word' : 'standard'}
       {...rest}
       className={className}
       style={blank ? [base, systemFontFallback(StyleSheet.flatten(base)?.fontFamily)] : base}

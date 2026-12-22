@@ -5,7 +5,10 @@ import { Pressable, Share, View } from 'react-native';
 
 import { useInviteActions, type RelationType } from '@/entities/connection';
 import { useStore } from '@/entities/demo';
+import { useT } from '@/shared/lib/i18n';
 import { Cta, Note, Pill, Sheet, Text } from '@/shared/ui';
+
+import { messages } from './messages';
 
 type Props = {
   who: string | null;
@@ -14,18 +17,14 @@ type Props = {
 
 type Choice = Exclude<RelationType, 'OTHER'>;
 
-const LABEL: Record<Choice, string> = {
-  PARENT: '부모님',
-  SIBLING: '형제자매',
-  FRIEND: '친구',
-};
-
 const fixedOf = (name: string | null): Choice | null => {
   if (name === '부모님' || name === '엄마' || name === '아빠') return 'PARENT';
   if (name === '형제자매') return 'SIBLING';
   if (name === '친구') return 'FRIEND';
   return null;
 };
+
+const NAME_KEY: Record<string, 'mom' | 'dad'> = { 엄마: 'mom', 아빠: 'dad' };
 
 const choicesOf = (name: string | null): Choice[] =>
   fixedOf(name)
@@ -35,6 +34,7 @@ const choicesOf = (name: string | null): Choice[] =>
       : ['PARENT', 'SIBLING', 'FRIEND'];
 
 export function InviteSheet({ who, onClose }: Props) {
+  const t = useT(messages);
   const showToast = useStore((s) => s.showToast);
   const [shown, setShown] = useState(who);
   const [relation, setRelation] = useState<Choice | null>(fixedOf(who));
@@ -70,20 +70,22 @@ export function InviteSheet({ who, onClose }: Props) {
       <Text variant="head" weight="bold">
         {choices.length
           ? relation
-            ? `${LABEL[relation]} 초대하기`
-            : '누구를 초대할까요?'
-          : `${name} 초대하기`}
+            ? t.inviteWho(t.relation[relation])
+            : t.pickWho
+          : t.inviteWho(
+              name && NAME_KEY[name]
+                ? t.names[NAME_KEY[name]]
+                : t.relation[fixedOf(name) ?? 'PARENT'],
+            )}
       </Text>
       <Text variant="sub" tone="text2" className="mt-1">
-        {choices.length && !relation
-          ? '관계를 고르면 초대 링크를 만들어요. 부모님으로 초대해야 AI 클론과 질문을 쓸 수 있어요.'
-          : '링크를 받은 사람이 수락해야 연결돼요. 7일 뒤 만료돼요.'}
+        {choices.length && !relation ? t.pickHint : t.linkHint}
       </Text>
       {choices.length > 0 && (
         <View className="mt-4 flex-row gap-2">
           {choices.map((c) => (
             <Pill key={c} on={relation === c} onPress={() => setRelation(c)}>
-              {LABEL[c]}
+              {t.relation[c]}
             </Pill>
           ))}
         </View>
@@ -92,30 +94,28 @@ export function InviteSheet({ who, onClose }: Props) {
         <>
           <View className="mt-5 flex-row items-center gap-2 rounded-inset bg-inset py-1.5 pl-4 pr-1.5">
             <Text weight="medium" numberOfLines={1} className="min-w-0 flex-1">
-              {link || (invite.isError ? '초대 코드를 만들지 못했어요' : '초대 코드를 만드는 중…')}
+              {link || (invite.isError ? t.codeFailed : t.codeMaking)}
             </Text>
             <Pressable
               accessibilityRole="button"
               disabled={!link}
               onPress={() => {
                 Clipboard.setStringAsync(link).catch(() => {});
-                showToast('초대 링크를 복사했어요');
+                showToast(t.copied);
               }}
               className="h-10 shrink-0 justify-center rounded-inset bg-card px-3.5 active:opacity-60">
               <Text variant="sub" weight="medium">
-                복사
+                {t.copy}
               </Text>
             </Pressable>
           </View>
           <Note className="mt-3">
             <View>
               <Text variant="meta" tone="text3">
-                상대에게 보이는 것
+                {t.visibleTitle}
               </Text>
               <Text variant="sub" tone="text2" className="mt-1">
-                {parent
-                  ? '이름 · 내가 보낸 질문 · 내가 공유한 소식만 보여요. 할 일과 위치는 보이지 않아요.'
-                  : '내가 공유한 소식만 보여요.'}
+                {parent ? t.visibleParent : t.visibleOther}
               </Text>
             </View>
           </Note>
@@ -125,11 +125,11 @@ export function InviteSheet({ who, onClose }: Props) {
               disabled={!link}
               onPress={() => {
                 Share.share({
-                  message: `엄마왔다에서 초대했어요. 링크를 열어 수락해 주세요.\n${link}`,
+                  message: t.shareMessage(link),
                 }).catch(() => {});
                 onClose();
               }}>
-              초대 보내기
+              {t.send}
             </Cta>
             <Cta
               tone="fill"
@@ -144,7 +144,7 @@ export function InviteSheet({ who, onClose }: Props) {
                       },
                 );
               }}>
-              받는 사람 화면 미리보기
+              {t.preview}
             </Cta>
           </View>
         </>

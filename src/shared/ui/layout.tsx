@@ -6,11 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { brandImages } from '@/shared/config';
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import { useRefreshOnFocus } from '@/shared/lib/query';
 import { useTheme } from '@/shared/lib/theme';
 
 import { Icon } from './icon';
 import { Image } from './image';
+import { uiMessages } from './messages';
 import { KeyboardAvoid, useKeyboard } from './motion';
 import { Text } from './text';
 
@@ -92,17 +94,18 @@ export function Screen({
 
 export function Logo({ size = 'md' }: { size?: 'md' | 'lg' }) {
   const { type, font } = useTheme();
+  const t = useT(uiMessages);
   const v = size === 'lg' ? type.title : type.head;
   return (
     <View
       className="flex-row items-center gap-1.5"
       accessibilityRole="header"
-      accessibilityLabel="엄마왔다">
+      accessibilityLabel={t.appName}>
       <Image source={brandImages.mascot} className={size === 'lg' ? 'size-10' : 'size-8'} />
       <Text
         variant={size === 'lg' ? 'title' : 'head'}
         style={[font('extrabold'), { letterSpacing: v.fontSize * -0.05 }]}>
-        엄마왔다
+        {t.appName}
       </Text>
     </View>
   );
@@ -115,11 +118,12 @@ type BrandHeaderProps = {
 };
 
 export function BrandHeader({ unread = 0, onPressBell, right }: BrandHeaderProps) {
+  const t = useT(uiMessages);
   return (
     <View className="h-14 flex-row items-center justify-between px-5">
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel="홈으로"
+        accessibilityLabel={t.home}
         onPress={() => router.navigate('/')}
         hitSlop={8}
         className="active:opacity-70">
@@ -129,7 +133,7 @@ export function BrandHeader({ unread = 0, onPressBell, right }: BrandHeaderProps
         {right}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={unread ? `알림 ${unread}개 안 읽음` : '알림'}
+          accessibilityLabel={unread ? t.bellUnread(unread) : t.bell}
           onPress={onPressBell}
           className="size-11 items-center justify-center">
           <Icon name="bellFill" size={24} className="text-text-off" />
@@ -180,11 +184,12 @@ type AppBarProps = {
 };
 
 export function AppBar({ title, onBack, right }: AppBarProps) {
+  const t = useT(uiMessages);
   return (
     <View className="h-14 flex-row items-center px-1">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="뒤로"
+        accessibilityLabel={t.back}
         onPress={onBack}
         className="size-11 items-center justify-center">
         <Icon name="chevronLeft" size={24} />

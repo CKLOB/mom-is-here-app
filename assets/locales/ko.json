@@ -1,0 +1,10 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "엄마왔다",
+    "NSMicrophoneUsageDescription": "음성 질문, AI 엄빠와 통화, 부모님 목소리 등록에 마이크가 필요해요.",
+    "NSPhotoLibraryUsageDescription": "공유할 사진을 고르려면 사진 보관함에 접근해야 해요."
+  },
+  "android": {
+    "app_name": "엄마왔다"
+  }
+}

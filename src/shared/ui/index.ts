@@ -18,7 +18,7 @@ export {
 } from './motion';
 export { Sheet, Toast } from './overlay';
 export { ScreenPlaceholder } from './screen-placeholder';
-export { SOCIAL_LABEL, SOCIAL_PROVIDERS, SocialButton } from './social-button';
+export { SOCIAL_PROVIDERS, SocialButton, useSocialLabel } from './social-button';
 export { EmptyState, ErrorState, Skeleton } from './states';
 export { Text, type TextTone } from './text';
 export { RichText } from './rich-text';

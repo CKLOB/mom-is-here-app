@@ -1,17 +1,17 @@
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import { useThemeColors } from '@/shared/lib/theme';
 
 import { BrandMark, type SocialProvider } from './icon/brand-mark';
+import { uiMessages } from './messages';
 import { PressableScale } from './motion';
 import { Text } from './text';
 
 export const SOCIAL_PROVIDERS: SocialProvider[] = ['kakao', 'google', 'apple'];
 
-export const SOCIAL_LABEL: Record<SocialProvider, string> = {
-  kakao: '카카오',
-  google: 'Google',
-  apple: 'Apple',
-};
+export function useSocialLabel(): Record<SocialProvider, string> {
+  return useT(uiMessages).social;
+}
 
 const BG: Record<SocialProvider, string> = {
   kakao: 'bg-kakao',
@@ -35,6 +35,7 @@ type Props = {
 
 export function SocialButton({ provider, onPress, children, disabled, className }: Props) {
   const colors = useThemeColors();
+  const t = useT(uiMessages);
   return (
     <PressableScale
       accessibilityRole="button"
@@ -51,7 +52,7 @@ export function SocialButton({ provider, onPress, children, disabled, className 
       )}>
       <BrandMark provider={provider} size={20} className={MARK[provider]} />
       <Text weight="semibold" numberOfLines={1} style={{ color: colors[INK[provider]] }}>
-        {children ?? `${SOCIAL_LABEL[provider]}로 시작하기`}
+        {children ?? t.startWith(t.social[provider])}
       </Text>
     </PressableScale>
   );

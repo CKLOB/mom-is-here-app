@@ -5,11 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useStore } from '@/entities/demo';
 import { brandImages, motion } from '@/shared/config';
+import { useT } from '@/shared/lib/i18n';
 import { useTheme } from '@/shared/lib/theme';
 import { Cta, Image, Text } from '@/shared/ui';
 
 import { STEPS } from '../model/steps';
 import { useTutorial, type Rect } from '../model/use-tutorial';
+import { messages } from './messages';
 
 const FILL = { position: 'absolute' } as const;
 const PAD = 6;
@@ -22,9 +24,11 @@ export function TutorialOverlay() {
   const { colors, cssVars } = useTheme();
   const insets = useSafeAreaInsets();
   const { height: H } = useWindowDimensions();
+  const t = useT(messages);
   if (!pending) return null;
 
   const step = STEPS[index];
+  const [title, body] = t.steps[index];
   const last = index === STEPS.length - 1;
   const target = step.tab ? rects[step.tab] : undefined;
   const hole: Rect | undefined = target && {
@@ -78,7 +82,7 @@ export function TutorialOverlay() {
                 <Image source={brandImages.mascot} style={{ width: 44, height: 44 }} />
               </View>
               <View className="min-w-0 flex-1">
-                <Text variant="head">{step.title}</Text>
+                <Text variant="head">{title}</Text>
                 <Text variant="meta" tone="text3">
                   {index + 1} / {STEPS.length}
                 </Text>
@@ -86,20 +90,20 @@ export function TutorialOverlay() {
               {!last && (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="튜토리얼 건너뛰기"
+                  accessibilityLabel={t.skipLabel}
                   onPress={close}
                   hitSlop={10}
                   className="h-9 justify-center px-2 active:opacity-60">
                   <Text variant="sub" tone="text3">
-                    건너뛰기
+                    {t.skip}
                   </Text>
                 </Pressable>
               )}
             </View>
-            <Text className="mt-3">{step.body}</Text>
+            <Text className="mt-3">{body}</Text>
             {!step.tap && (
               <Cta className="mt-4" onPress={() => (last ? close() : next())}>
-                {last ? '시작할게요' : index === 0 ? '좋아요' : '다음'}
+                {last ? t.start : index === 0 ? t.ok : t.next}
               </Cta>
             )}
             {hole && (

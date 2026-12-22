@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { useT } from '@/shared/lib/i18n';
 import { Cta, Pill, Sheet, Text } from '@/shared/ui';
+
+import { timeSheetMessages } from './messages';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
 const MINUTES = ['00', '10', '20', '30', '40', '50'];
@@ -15,6 +18,7 @@ type Props = {
 };
 
 export function TimeSheet({ visible, title, value, onSave, onClose }: Props) {
+  const t = useT(timeSheetMessages);
   const [h0, m0] = value.split(':');
   const [h, setH] = useState(h0 ?? '00');
   const [m, setM] = useState(m0 ?? '00');
@@ -22,7 +26,7 @@ export function TimeSheet({ visible, title, value, onSave, onClose }: Props) {
     <Sheet visible={visible} onClose={onClose}>
       <Text variant="head">{title}</Text>
       <Text variant="meta" tone="text3" className="mt-4">
-        시
+        {t.hour}
       </Text>
       <View className="mt-2 flex-row flex-wrap gap-2">
         {HOURS.map((x) => (
@@ -32,7 +36,7 @@ export function TimeSheet({ visible, title, value, onSave, onClose }: Props) {
         ))}
       </View>
       <Text variant="meta" tone="text3" className="mt-5">
-        분
+        {t.minute}
       </Text>
       <View className="mt-2 flex-row flex-wrap gap-2">
         {MINUTES.map((x) => (
@@ -47,7 +51,7 @@ export function TimeSheet({ visible, title, value, onSave, onClose }: Props) {
           onSave(`${h}:${m}`);
           onClose();
         }}>
-        저장
+        {t.save}
       </Cta>
     </Sheet>
   );

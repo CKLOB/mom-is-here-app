@@ -1,0 +1,47 @@
+import { defineMessages } from '@/shared/lib/i18n';
+
+export const messages = defineMessages({
+  ko: {
+    cycles: { daily: '매일', every2: '이틀에 한 번', weekly: '일주일에 한 번' },
+    slots: { morning: '아침 (8~12시)', afternoon: '오후 (12~18시)', evening: '저녁 (18~22시)' },
+    title: '엄마 안부 전화',
+    momCalls: '엄마가 먼저 전화해요',
+    momCallsSub: '정한 시간대에 안부를 물어보러 전화가 와요',
+    turnedOff: '안부 전화를 껐어요',
+    turnedOn: '안부 전화를 켰어요',
+    howOften: '얼마나 자주',
+    when: '언제쯤',
+    quietNote: '조용한 시간과 ‘오늘 그만’으로 쉬는 동안에는 전화하지 않아요.',
+    note: '정한 시간대 안에서 아무 때나 한 번 전화가 와요.',
+  },
+  en: {
+    cycles: { daily: 'Daily', every2: 'Every 2 days', weekly: 'Weekly' },
+    slots: {
+      morning: 'Morning (8–12)',
+      afternoon: 'Afternoon (12–18)',
+      evening: 'Evening (18–22)',
+    },
+    title: "Mom's check-in call",
+    momCalls: 'Mom calls you first',
+    momCallsSub: 'She calls to check in during the time you pick',
+    turnedOff: 'Check-in calls off',
+    turnedOn: 'Check-in calls on',
+    howOften: 'How often',
+    when: 'When',
+    quietNote: "No calls during quiet hours or while you've paused with ‘Done for today.’",
+    note: 'You get one call at a random time within the window you pick.',
+  },
+  ja: {
+    cycles: { daily: '毎日', every2: '2日に1回', weekly: '週に1回' },
+    slots: { morning: '朝（8〜12時）', afternoon: '午後（12〜18時）', evening: '夜（18〜22時）' },
+    title: 'お母さんの見守りコール',
+    momCalls: 'お母さんから電話します',
+    momCallsSub: '決めた時間帯に様子を聞く電話がかかってきます',
+    turnedOff: '見守りコールをオフにしました',
+    turnedOn: '見守りコールをオンにしました',
+    howOften: '頻度',
+    when: '時間帯',
+    quietNote: 'おやすみ時間と「今日はやめる」でお休み中は電話しません。',
+    note: '決めた時間帯のどこかで1回電話がかかってきます。',
+  },
+});

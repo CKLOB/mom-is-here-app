@@ -9,3 +9,4 @@ export {
   useTipSave,
   useTips,
 } from './model/use-tips';
+export { TIP_CATEGORIES, useTipCategoryLabel } from './model/use-tip-category';

@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 
 import { TutorialOverlay, TutorialTabButton } from '@/features/tutorial';
+import { defineMessages, useT } from '@/shared/lib/i18n';
 import { useTheme } from '@/shared/lib/theme';
 import { Icon, type IconName } from '@/shared/ui';
 
@@ -14,16 +15,17 @@ const tabIcons = {
 
 type TabName = keyof typeof tabIcons;
 
-const TABS: readonly (readonly [TabName, string])[] = [
-  ['index', '생활'],
-  ['parents', '엄빠'],
-  ['knowhow', '노하우'],
-  ['family', '가족'],
-  ['my', '마이'],
-];
+const TABS: readonly TabName[] = ['index', 'parents', 'knowhow', 'family', 'my'];
+
+const messages = defineMessages({
+  ko: { index: '생활', parents: '엄빠', knowhow: '노하우', family: '가족', my: '마이' },
+  en: { index: 'Life', parents: 'Mom & Dad', knowhow: 'Know-how', family: 'Family', my: 'Me' },
+  ja: { index: '生活', parents: 'ママパパ', knowhow: 'ノウハウ', family: '家族', my: 'マイ' },
+});
 
 export default function TabLayout() {
   const { colors, type, font } = useTheme();
+  const t = useT(messages);
 
   return (
     <>
@@ -41,12 +43,12 @@ export default function TabLayout() {
             return <Icon name={focused ? fill : line} size={26} color={color} />;
           },
         })}>
-        {TABS.map(([name, title]) => (
+        {TABS.map((name) => (
           <Tabs.Screen
             key={name}
             name={name}
             options={{
-              title,
+              title: t[name],
               tabBarButton: (props) => <TutorialTabButton {...props} id={name} />,
             }}
           />

@@ -3,9 +3,11 @@ import { TextInput, View, type TextInputProps } from 'react-native';
 
 import { cn } from '@/shared/lib/cn';
 import { hasBlankGlyph, systemFontFallback } from '@/shared/lib/font-gaps';
+import { useT } from '@/shared/lib/i18n';
 import { useTheme } from '@/shared/lib/theme';
 
 import { Icon } from './icon';
+import { uiMessages } from './messages';
 import { PressableScale } from './motion';
 import { Text, TextOrNode } from './text';
 
@@ -110,6 +112,7 @@ export function NumberStepper({
   incLabel,
 }: NumberStepperProps) {
   const { type, font } = useTheme();
+  const t = useT(uiMessages);
   const [text, setText] = useState(String(value));
   const [seen, setSeen] = useState(value);
   if (seen !== value) {
@@ -128,7 +131,7 @@ export function NumberStepper({
       <View className="items-center">
         <View className="flex-row items-center">
           <TextInput
-            accessibilityLabel={`${unit} 단위 숫자`}
+            accessibilityLabel={t.unitNumber(unit)}
             value={text}
             keyboardType="number-pad"
             maxLength={String(max).length}

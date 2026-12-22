@@ -8,11 +8,19 @@ import { MainHeader } from '@/features/main-header';
 import { useFamilyRecipeActions } from '@/entities/family-recipe';
 import { useGuide } from '@/entities/guide';
 import { useMyProfile } from '@/entities/member';
-import { KNOWLEDGE_LABEL, useKnowledgeDocs, type KnowledgeCategory } from '@/entities/knowledge';
-import { toMyTipView, useDeleteTip, useMyTips, useReportTip, useTipSave } from '@/entities/tip';
+import { useKnowledgeDocs, useKnowledgeLabel, type KnowledgeCategory } from '@/entities/knowledge';
+import {
+  toMyTipView,
+  useDeleteTip,
+  useMyTips,
+  useReportTip,
+  useTipCategoryLabel,
+  useTipSave,
+} from '@/entities/tip';
 import { useFamilyRecipeList, useTipFeed } from '@/features/knowledge';
 import { cn } from '@/shared/lib/cn';
 import { dateLabel } from '@/shared/lib/date-label';
+import { useT } from '@/shared/lib/i18n';
 import { useTheme } from '@/shared/lib/theme';
 import {
   Banner,
@@ -33,6 +41,8 @@ import {
   type IllustName,
 } from '@/shared/ui';
 
+import { messages } from './messages';
+
 const CAT_ART: Record<KnowledgeCategory, IllustName> = {
   COOKING: 'pot',
   LAUNDRY: 'shirt',
@@ -40,22 +50,12 @@ const CAT_ART: Record<KnowledgeCategory, IllustName> = {
   HOUSING: 'house',
   GROCERY: 'basket',
 };
-const CATS = [
-  ['all', '전체'],
-  ['COOKING', '요리'],
-  ['LAUNDRY', '세탁'],
-  ['CLEANING', '청소'],
-  ['HOUSING', '주거'],
-  ['GROCERY', '장보기'],
-] as const;
-const TABS = [
-  ['guide', '생활 가이드'],
-  ['recipe', '레시피'],
-  ['tips', '노하우 공유'],
-] as const;
-type Tab = (typeof TABS)[number][0];
+const CAT_KEYS = ['all', 'COOKING', 'LAUNDRY', 'CLEANING', 'HOUSING', 'GROCERY'] as const;
+const TAB_KEYS = ['guide', 'recipe', 'tips'] as const;
+type Tab = (typeof TAB_KEYS)[number];
 
 function MyGuideRow({ id }: { id: number }) {
+  const m = useT(messages);
   const g = useGuide(id);
   if (!g.data) return null;
   const all = [...g.data.supplies, ...g.data.steps, ...g.data.checklist];
@@ -72,7 +72,7 @@ function MyGuideRow({ id }: { id: number }) {
           {g.data.title}
         </Text>
         <Text variant="sub" tone="text3">
-          {done}/{all.length} 완료
+          {m.done(done, all.length)}
         </Text>
       </View>
       <Icon name="chevronRight" size={20} className="text-text-off" />
@@ -83,7 +83,12 @@ function MyGuideRow({ id }: { id: number }) {
 export function KnowhowPage() {
   const params = useLocalSearchParams<{ tab?: string; mine?: string }>();
   const tab: Tab = params.tab === 'recipe' || params.tab === 'tips' ? params.tab : 'guide';
-  const [cat, setCat] = useState<(typeof CATS)[number][0]>('all');
+  const m = useT(messages);
+  const knowledgeLabel = useKnowledgeLabel();
+  const tipCategory = useTipCategoryLabel();
+  const cats = CAT_KEYS.map((k) => [k, k === 'all' ? m.all : knowledgeLabel[k]] as const);
+  const tabs = TAB_KEYS.map((k) => [k, m.tabs[k]] as const);
+  const [cat, setCat] = useState<(typeof CAT_KEYS)[number]>('all');
   const [tcat, setTcat] = useState<'all' | 'saved' | 'mine'>(() => (params.mine ? 'mine' : 'all'));
   const [searching, setSearching] = useState(false);
   const [q, setQ] = useState('');
@@ -113,15 +118,15 @@ export function KnowhowPage() {
   const tl = feed.tips;
   const ml = myTips.filter((t) => (t.title + t.body).includes(q));
   const confirmDelete = (id: number) =>
-    Alert.alert('팁을 삭제할까요?', '저장한 사람의 목록에서도 사라져요.', [
-      { text: '취소', style: 'cancel' },
+    Alert.alert(m.deleteTitle, m.deleteBody, [
+      { text: m.cancel, style: 'cancel' },
       {
-        text: '삭제',
+        text: m.delete,
         style: 'destructive',
         onPress: () =>
           deleteTip.mutate(id, {
-            onSuccess: () => showToast('팁을 삭제했어요'),
-            onError: () => showToast('삭제하지 못했어요. 다시 시도해 주세요'),
+            onSuccess: () => showToast(m.deleted),
+            onError: () => showToast(m.deleteFailed),
           }),
       },
     ]);
@@ -132,7 +137,7 @@ export function KnowhowPage() {
         right={
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="검색"
+            accessibilityLabel={m.search}
             onPress={() => {
               setSearching(!searching);
               setQ('');
@@ -150,9 +155,9 @@ export function KnowhowPage() {
               autoFocus
               value={q}
               onChangeText={setQ}
-              placeholder="곰팡이, 분리수거, 김치찌개…"
+              placeholder={m.searchPlaceholder}
               placeholderTextColor={colors.textOff}
-              accessibilityLabel="검색"
+              accessibilityLabel={m.search}
               className="h-12 w-full rounded-cta bg-card px-4 py-0 text-text-1"
               style={[
                 { fontSize: type.body.fontSize, letterSpacing: type.body.letterSpacing },
@@ -163,17 +168,17 @@ export function KnowhowPage() {
         </Animated.View>
       )}
       <TopTabs
-        items={TABS}
+        items={tabs}
         value={tab}
         onChange={(k) => router.setParams({ tab: k === 'guide' ? undefined : k })}
       />
-      {tab === 'guide' && <Chips items={CATS} value={cat} onChange={setCat} />}
+      {tab === 'guide' && <Chips items={cats} value={cat} onChange={setCat} />}
       {tab === 'tips' && (
         <Chips
           items={[
-            ['all', '전체'],
-            ['saved', '저장한 팁'],
-            ['mine', `내가 쓴 팁 ${myTips.length}`],
+            ['all', m.all],
+            ['saved', m.savedTips],
+            ['mine', m.myTips(myTips.length)],
           ]}
           value={tcat}
           onChange={setTcat}
@@ -189,8 +194,8 @@ export function KnowhowPage() {
           <View className="mb-3 gap-2.5">
             <Banner
               icon="write"
-              title="내 상황에 맞는 가이드 받기"
-              sub="궁금한 걸 적으면 준비물과 단계를 만들어요"
+              title={m.guideBanner}
+              sub={m.guideBannerSub}
               onPress={() => router.push('/knowhow/ask')}
             />
             {myGuideIds.slice(0, 5).map((id) => (
@@ -211,7 +216,7 @@ export function KnowhowPage() {
                 <Tile
                   key={g.id}
                   art={<Illust name={CAT_ART[g.category]} size={80} />}
-                  label={KNOWLEDGE_LABEL[g.category]}
+                  label={knowledgeLabel[g.category]}
                   title={g.title}
                   date={g.sourceName}
                   onPress={() => router.push(`/knowhow/guide/${g.id}`)}
@@ -224,49 +229,49 @@ export function KnowhowPage() {
           <View className="mb-3 gap-2.5">
             <Banner
               icon="write"
-              title="우리 집 레시피 적기"
-              sub="가족이 확인하면 가족 레시피에 올라와요"
+              title={m.recipeWrite}
+              sub={m.recipeWriteSub}
               onPress={() => router.push('/knowhow/recipe-write')}
             />
             <Banner
               icon="sparkleFill"
-              title="가진 재료로 요리 추천받기"
-              sub="가족 레시피를 먼저, 없으면 AI가 제안해요"
+              title={m.recommend}
+              sub={m.recommendSub}
               onPress={() => router.push('/knowhow/recommend')}
             />
           </View>
         )}
         {tab === 'recipe' && pendingRecipes.length > 0 && (
           <View className="mb-3">
-            <SectionTitle>승인을 기다리는 레시피</SectionTitle>
+            <SectionTitle>{m.pendingTitle}</SectionTitle>
             <ListCard>
               {pendingRecipes.map((r, i) => {
                 const mine = r.authorMemberId === myId;
-                const fail = () => showToast('처리하지 못했어요. 다시 시도해 주세요');
+                const fail = () => showToast(m.actionFailed);
                 return (
                   <Row
                     key={r.id}
                     divider={i > 0}
                     title={r.title}
-                    sub={mine ? '가족이 확인하면 올라와요' : '승인하면 가족 레시피에 올라가요'}
+                    sub={mine ? m.pendingMine : m.pendingOther}
                     right={
                       mine ? (
                         <Text variant="sub" weight="medium" tone="text3">
-                          대기 중
+                          {m.waiting}
                         </Text>
                       ) : (
                         <View className="flex-row gap-2">
                           <MiniBtn onPress={() => reject.mutate(r.id, { onError: fail })}>
-                            거절
+                            {m.reject}
                           </MiniBtn>
                           <MiniBtn
                             onPress={() =>
                               approve.mutate(r.id, {
-                                onSuccess: () => showToast('승인했어요'),
+                                onSuccess: () => showToast(m.approved),
                                 onError: fail,
                               })
                             }>
-                            승인
+                            {m.approve}
                           </MiniBtn>
                         </View>
                       )
@@ -290,7 +295,7 @@ export function KnowhowPage() {
                     art={<Illust name="pot" size={80} />}
                     label={`From. ${r.by}`}
                     title={r.title}
-                    date={`${r.minutes ? `${r.minutes}분 · ` : ''}살 것 ${need}개`}
+                    date={m.recipeMeta(r.minutes, need)}
                     onPress={() => router.push(`/knowhow/recipe/${r.id}`)}
                   />
                 );
@@ -302,8 +307,8 @@ export function KnowhowPage() {
           <View className="gap-2.5">
             <Banner
               icon="write"
-              title="내 생활 팁 공유하기"
-              sub="운영자가 확인하면 모두에게 보여요"
+              title={m.tipShare}
+              sub={m.tipShareSub}
               onPress={() => router.push('/knowhow/write')}
             />
             {tcat === 'mine' &&
@@ -311,7 +316,7 @@ export function KnowhowPage() {
                 <View key={t.id} className="rounded-card bg-card px-5 pb-4 pt-5">
                   <View className="flex-row items-center gap-1.5">
                     <Text variant="meta" tone="text3">
-                      {t.category}
+                      {tipCategory(t.category)}
                     </Text>
                     <Text variant="meta" tone="text3">
                       ·
@@ -338,11 +343,7 @@ export function KnowhowPage() {
                               ? 'accentInk'
                               : 'danger'
                         }>
-                        {t.status === 'posted'
-                          ? '게시됨'
-                          : t.status === 'review'
-                            ? '검토 중'
-                            : '숨김'}
+                        {m.status[t.status]}
                       </Text>
                     </View>
                   </View>
@@ -358,10 +359,10 @@ export function KnowhowPage() {
                   {t.status === 'review' && (
                     <>
                       <Text variant="meta" tone="text3" className="mt-3">
-                        운영자가 확인하고 있어요. 보통 하루 안에 끝나요. 그동안은 나만 볼 수 있어요.
+                        {m.reviewNote}
                       </Text>
                       <View className="mt-2.5 flex-row">
-                        <MiniBtn onPress={() => confirmDelete(t.id)}>삭제</MiniBtn>
+                        <MiniBtn onPress={() => confirmDelete(t.id)}>{m.delete}</MiniBtn>
                       </View>
                     </>
                   )}
@@ -369,10 +370,10 @@ export function KnowhowPage() {
                     <View className="mt-3 flex-row items-center gap-1.5">
                       <Icon name="bookmark" size={14} className="text-text-3" />
                       <Text variant="meta" tone="text3">
-                        {t.saves}명이 저장했어요
+                        {m.saves(t.saves)}
                       </Text>
                       <View className="ml-auto">
-                        <MiniBtn onPress={() => confirmDelete(t.id)}>삭제</MiniBtn>
+                        <MiniBtn onPress={() => confirmDelete(t.id)}>{m.delete}</MiniBtn>
                       </View>
                     </View>
                   )}
@@ -383,15 +384,15 @@ export function KnowhowPage() {
                       </Text>
                       <View className="mt-2.5 flex-row gap-2">
                         <MiniBtn icon="pencil" onPress={() => router.push('/knowhow/write')}>
-                          고쳐서 다시 요청
+                          {m.resubmit}
                         </MiniBtn>
-                        <MiniBtn onPress={() => confirmDelete(t.id)}>삭제</MiniBtn>
+                        <MiniBtn onPress={() => confirmDelete(t.id)}>{m.delete}</MiniBtn>
                       </View>
                     </View>
                   )}
                 </View>
               ))}
-            {tcat === 'mine' && ml.length === 0 && <EmptyNote>아직 쓴 팁이 없어요</EmptyNote>}
+            {tcat === 'mine' && ml.length === 0 && <EmptyNote>{m.noMine}</EmptyNote>}
             {tcat !== 'mine' && feed.isPending && <Skeleton variant="list" />}
             {tcat !== 'mine' &&
               tl.map((t) => (
@@ -404,7 +405,7 @@ export function KnowhowPage() {
                       ·
                     </Text>
                     <Text variant="meta" tone="text3">
-                      {t.category}
+                      {tipCategory(t.category)}
                     </Text>
                     <View
                       className={cn(
@@ -415,7 +416,7 @@ export function KnowhowPage() {
                         variant="tiny"
                         weight="medium"
                         tone={t.verified ? 'text2' : 'accentInk'}>
-                        {t.verified ? '운영자 확인' : '확인 전 팁'}
+                        {t.verified ? m.verified : m.unverified}
                       </Text>
                     </View>
                   </View>
@@ -428,14 +429,14 @@ export function KnowhowPage() {
                   <View className="mt-3 flex-row items-center">
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={t.saved ? '저장 취소' : '저장'}
+                      accessibilityLabel={t.saved ? m.unsave : m.save}
                       accessibilityState={{ selected: !!t.saved }}
                       onPress={() => {
                         const raw = feed.raw.find((x) => String(x.id) === t.id);
                         if (raw)
                           tipSave.mutate(
                             { tip: raw, save: !t.saved },
-                            { onError: () => showToast('저장하지 못했어요. 다시 시도해 주세요') },
+                            { onError: () => showToast(m.saveFailed) },
                           );
                       }}
                       className="-ml-2 h-9 flex-row items-center gap-1.5 px-2 active:opacity-70">
@@ -448,7 +449,7 @@ export function KnowhowPage() {
                         variant="sub"
                         weight={t.saved ? 'semibold' : undefined}
                         tone={t.saved ? 'text1' : 'text3'}>
-                        {t.saves > 0 ? t.saves.toLocaleString() : t.saved ? '저장함' : '저장'}
+                        {t.saves > 0 ? t.saves.toLocaleString() : t.saved ? m.saved : m.save}
                       </Text>
                     </Pressable>
                     <Pressable
@@ -457,24 +458,22 @@ export function KnowhowPage() {
                         report.mutate(
                           { id: Number(t.id), reason: '부적절한 내용' },
                           {
-                            onSuccess: () => showToast('신고가 접수됐어요. 운영자가 검토할게요'),
-                            onError: () => showToast('신고하지 못했어요. 다시 시도해 주세요'),
+                            onSuccess: () => showToast(m.reported),
+                            onError: () => showToast(m.reportFailed),
                           },
                         )
                       }
                       className="ml-auto h-9 flex-row items-center gap-1 px-2 active:opacity-70">
                       <Icon name="flag" size={14} className="text-text-off" />
                       <Text variant="sub" tone="textOff">
-                        신고
+                        {m.report}
                       </Text>
                     </Pressable>
                   </View>
                 </View>
               ))}
             {tcat !== 'mine' && !feed.isPending && tl.length === 0 && (
-              <EmptyNote>
-                {tcat === 'saved' ? '아직 저장한 팁이 없어요' : '아직 올라온 팁이 없어요'}
-              </EmptyNote>
+              <EmptyNote>{tcat === 'saved' ? m.noSaved : m.noTips}</EmptyNote>
             )}
           </View>
         )}
@@ -494,5 +493,6 @@ function EmptyNote({ children }: { children: string }) {
 }
 
 function Empty() {
-  return <EmptyNote>찾는 게 없어요. 엄빠에게 물어볼까요?</EmptyNote>;
+  const m = useT(messages);
+  return <EmptyNote>{m.empty}</EmptyNote>;
 }

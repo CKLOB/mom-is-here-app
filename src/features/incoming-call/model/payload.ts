@@ -1,3 +1,7 @@
+import { tr } from '@/shared/lib/i18n';
+
+import { messages } from './messages';
+
 export type IncomingCall = { checkInCallId: number; callerName: string };
 
 const num = (v: unknown) => {
@@ -21,7 +25,7 @@ export function parseIncomingCall(raw: unknown): IncomingCall | null {
     const o = v as Record<string, unknown>;
     const id = num(o.checkInCallId);
     if (o.type === 'CHECK_IN_CALL' && id) {
-      return { checkInCallId: id, callerName: String(o.callerName || '엄마') };
+      return { checkInCallId: id, callerName: String(o.callerName || tr(messages).mom) };
     }
     for (const k of [
       'data',

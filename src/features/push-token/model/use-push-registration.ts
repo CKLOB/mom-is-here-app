@@ -4,8 +4,10 @@ import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { useStore, type Perm } from '@/entities/demo';
+import { tr } from '@/shared/lib/i18n';
 
 import { registerDeviceToken } from '../api/device-token';
+import { messages } from './messages';
 
 let lastSent: string | null = null;
 
@@ -35,7 +37,7 @@ async function register() {
   const { AndroidImportance } = Notifications;
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
-      name: '기본',
+      name: tr(messages).defaultChannel,
       importance: AndroidImportance.DEFAULT,
     });
   }

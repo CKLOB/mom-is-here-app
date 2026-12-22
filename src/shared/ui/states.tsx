@@ -8,10 +8,12 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 
 import { Cta } from './controls';
 import { Icon } from './icon';
 import { Illust, type IllustName } from './illust';
+import { uiMessages } from './messages';
 import { Text } from './text';
 
 type EmptyStateProps = {
@@ -41,24 +43,21 @@ export function EmptyState({ art, title, sub, children, className }: EmptyStateP
 
 type ErrorStateProps = { title?: string; sub?: string; onRetry: () => void };
 
-export function ErrorState({
-  title = '연결이 잠깐 끊겼어요',
-  sub = '인터넷 연결을 확인하고 다시 시도해 주세요.',
-  onRetry,
-}: ErrorStateProps) {
+export function ErrorState({ title, sub, onRetry }: ErrorStateProps) {
+  const t = useT(uiMessages);
   return (
     <View className="items-center rounded-card bg-card px-6 pb-6 pt-8">
       <View className="size-16 items-center justify-center rounded-chip bg-fill">
         <Icon name="flag" size={30} className="text-text-3" />
       </View>
       <Text variant="head" className="mt-4 text-center">
-        {title}
+        {title ?? t.errorTitle}
       </Text>
       <Text variant="sub" tone="text2" className="mt-1.5 text-center">
-        {sub}
+        {sub ?? t.errorSub}
       </Text>
       <Cta tone="fill" onPress={onRetry} className="mt-5">
-        다시 시도
+        {t.retry}
       </Cta>
     </View>
   );
@@ -83,8 +82,9 @@ function Block({ w, h, round, className }: BlockProps) {
 }
 
 export function Skeleton({ variant = 'feed' }: { variant?: 'feed' | 'tiles' | 'list' }) {
+  const t = useT(uiMessages);
   return (
-    <View className="gap-3" accessibilityLabel="불러오는 중" accessibilityState={{ busy: true }}>
+    <View className="gap-3" accessibilityLabel={t.loading} accessibilityState={{ busy: true }}>
       {variant !== 'tiles' && (
         <View className="rounded-card bg-card p-5">
           <Block w={96} h={12} />

@@ -21,6 +21,7 @@ Play Console과 App Store Connect 화면에 그대로 붙여 넣을 값이다. �
 
 - 앱 이름: 엄마왔다
 - 기본 언어: 한국어(대한민국) – ko-KR
+- 번역 추가: 영어(미국) – en-US, 일본어 – ja-JP. 앱 이름은 Mom Is Here · ママが来た (`assets/locales/*.json`과 맞춘다). 스토어 설명·스크린샷도 언어별로 넣는다
 - 앱 또는 게임: 앱
 - 유료 또는 무료: 무료
 
@@ -115,6 +116,7 @@ Play Console과 App Store Connect 화면에 그대로 붙여 넣을 값이다. �
 - 플랫폼: iOS
 - 이름: 엄마왔다
 - 기본 언어: 한국어
+- 현지화 추가: 영어(미국), 일본어. 이름은 Mom Is Here · ママが来た (`assets/locales/*.json`과 맞춘다). 설명·키워드·스크린샷도 언어별로 넣는다
 - 번들 ID: `com.cklob.momishere`
 - SKU: `momishere`
 - 사용자 액세스: 전체 액세스

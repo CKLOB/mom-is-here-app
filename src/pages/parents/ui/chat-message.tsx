@@ -4,10 +4,12 @@ import { Linking, Pressable, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { SourceTag, useStore } from '@/entities/demo';
+import { useT } from '@/shared/lib/i18n';
 import { openExternalUrl } from '@/shared/lib/open-external-url';
 import { Avatar, Icon, MiniBtn, RichText, Text } from '@/shared/ui';
 
 import type { ChatView } from '../model/chat-view';
+import { messages } from './messages';
 
 export function Rise({ className, children }: { className?: string; children: ReactNode }) {
   return (
@@ -38,6 +40,7 @@ export function ChatMessage({
   onDiscard,
   aiAvatar,
 }: Props) {
+  const t = useT(messages);
   const feedback = useStore((s) => s.feedback[m.key]);
   const setFeedback = useStore((s) => s.setFeedback);
   const showToast = useStore((s) => s.showToast);
@@ -45,11 +48,11 @@ export function ChatMessage({
   if (m.kind === 'failed')
     return (
       <Rise className="flex-row items-start gap-2.5">
-        {aiAvatar ?? <Avatar name="엄빠" ai size={32} />}
+        {aiAvatar ?? <Avatar name={t.momDad} ai size={32} />}
         <View className="max-w-[82%] shrink rounded-card rounded-tl-tag bg-card px-4 py-3.5">
           <View className="flex-row items-center gap-1.5">
             <Icon name="flag" size={16} className="text-text-3" />
-            <Text weight="medium">답을 가져오지 못했어요</Text>
+            <Text weight="medium">{t.failedTitle}</Text>
           </View>
           <Text variant="sub" tone="text2" className="mt-1">
             {m.reason}
@@ -60,7 +63,7 @@ export function ChatMessage({
               onPress={onRetry}
               className="h-9 justify-center rounded-inset bg-fill px-3 active:opacity-60">
               <Text variant="sub" weight="medium" tone="text2">
-                다시 시도
+                {t.retry}
               </Text>
             </Pressable>
             <Pressable
@@ -68,7 +71,7 @@ export function ChatMessage({
               onPress={onDiscard}
               className="h-9 justify-center rounded-inset px-3 active:opacity-60">
               <Text variant="sub" weight="medium" tone="text3">
-                질문 지우기
+                {t.discard}
               </Text>
             </Pressable>
           </View>
@@ -87,7 +90,7 @@ export function ChatMessage({
 
   return (
     <Rise className="flex-row items-start gap-2.5">
-      {aiAvatar ?? <Avatar name="엄빠" ai size={32} />}
+      {aiAvatar ?? <Avatar name={t.momDad} ai size={32} />}
       <View className="min-w-0 max-w-[82%] shrink">
         <View className="rounded-card rounded-tl-tag bg-card px-4 py-3.5">
           <RichText>{m.text}</RichText>
@@ -99,10 +102,8 @@ export function ChatMessage({
                   <Pressable
                     key={s.key}
                     accessibilityRole="link"
-                    accessibilityLabel={`출처 ${s.source.label} 열기`}
-                    onPress={() =>
-                      openExternalUrl(url).catch(() => showToast('출처를 열지 못했어요'))
-                    }
+                    accessibilityLabel={t.openSource(s.source.label)}
+                    onPress={() => openExternalUrl(url).catch(() => showToast(t.openSourceFailed))}
                     className="max-w-full active:opacity-60">
                     <SourceTag source={s.source} />
                   </Pressable>
@@ -125,7 +126,7 @@ export function ChatMessage({
                 className="ml-auto flex-row items-center gap-1 active:opacity-60">
                 <Icon name="squareFill" size={12} />
                 <Text variant="meta" weight="medium">
-                  정지
+                  {t.stop}
                 </Text>
               </Pressable>
             </View>
@@ -135,10 +136,10 @@ export function ChatMessage({
           <View className="mt-2 rounded-card bg-card px-4 pb-4 pt-3.5">
             <View className="flex-row items-center gap-1.5">
               <Icon name="triangleExclamationFill" size={18} />
-              <Text weight="medium">건강 · 응급은 전문가에게</Text>
+              <Text weight="medium">{t.safetyTitle}</Text>
             </View>
             <Text variant="meta" tone="text3" className="mt-0.5">
-              야간 · 휴일 의료 상담 120 다산콜 · 129 보건복지상담
+              {t.safetyLines}
             </Text>
             <View className="mt-3 flex-row gap-2">
               <Pressable
@@ -147,13 +148,11 @@ export function ChatMessage({
                 className="h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-inset bg-accent active:bg-accent-press">
                 <Icon name="phoneFill" size={16} className="text-on-accent" />
                 <Text variant="sub" weight="semibold" tone="onAccent">
-                  119 전화
+                  {t.call119}
                 </Text>
               </Pressable>
               <View className="flex-1">
-                <MiniBtn onPress={() => showToast('가까운 병원 · 약국 지도를 열어요')}>
-                  병원 · 약국 찾기
-                </MiniBtn>
+                <MiniBtn onPress={() => showToast(t.findHospitalToast)}>{t.findHospital}</MiniBtn>
               </View>
             </View>
           </View>
@@ -166,13 +165,13 @@ export function ChatMessage({
               <Pressable
                 key={v}
                 accessibilityRole="button"
-                accessibilityLabel={v === 'up' ? '도움이 됐어요' : '틀렸거나 불편해요'}
+                accessibilityLabel={v === 'up' ? t.helpful : t.notHelpful}
                 accessibilityState={{ selected: on }}
                 onPress={() => {
                   if (v === 'down' && !on) onReport();
                   else {
                     setFeedback(m.key, on ? null : v);
-                    if (!on) showToast('알려줘서 고마워요');
+                    if (!on) showToast(t.feedbackThanks);
                   }
                 }}
                 hitSlop={6}
@@ -184,22 +183,22 @@ export function ChatMessage({
         </View>
         {(m.tasks.length > 0 || m.askParent) && (
           <View className="mt-2 flex-row flex-wrap gap-1.5">
-            {m.tasks.map((t) => (
+            {m.tasks.map((task) => (
               <Pressable
-                key={t.title}
+                key={task.title}
                 accessibilityRole="button"
-                accessibilityLabel={`${t.title} 루틴으로 추가`}
+                accessibilityLabel={t.addAsRoutine(task.title)}
                 onPress={() =>
                   router.push({
                     pathname: '/routine/new',
-                    params: { name: t.title, hint: t.dueHint ?? '', from: 'chat' },
+                    params: { name: task.title, hint: task.dueHint ?? '', from: 'chat' },
                   })
                 }
                 // ds-ok: 외곽선 칩 (웹 inset 1px hairline)
                 className="h-8 max-w-full flex-row items-center gap-1 rounded-chip border border-hairline px-3.5 active:opacity-60">
                 <Icon name="plus" size={14} className="text-text-2" />
                 <Text variant="sub" weight="medium" numberOfLines={1} className="shrink">
-                  {t.dueHint ? `${t.title} · ${t.dueHint}` : t.title}
+                  {task.dueHint ? `${task.title} · ${task.dueHint}` : task.title}
                 </Text>
               </Pressable>
             ))}
@@ -218,7 +217,7 @@ export function ChatMessage({
                 }
                 className="h-8 justify-center rounded-chip bg-accent-soft px-3.5 active:opacity-60">
                 <Text variant="sub" weight="medium" tone="accentInk">
-                  부모님께 직접 물어보기
+                  {t.askParent}
                 </Text>
               </Pressable>
             )}

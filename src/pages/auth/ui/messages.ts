@@ -1,0 +1,40 @@
+import { defineMessages } from '@/shared/lib/i18n';
+
+export const messages = defineMessages({
+  ko: {
+    back: '이전',
+    sub: '필수 항목에 동의하면 바로 시작할 수 있어요',
+    agreeStart: '동의하고 시작하기',
+    title: '약관에 동의해 주세요',
+    agreeAll: '모두 동의하기',
+    required: '필수',
+    optional: '선택',
+    viewLabel: (label: string) => `${label} 내용 보기`,
+    readFull: '전문 보기',
+    agree: '동의해요',
+  },
+  en: {
+    back: 'Back',
+    sub: 'Agree to the required items to get started',
+    agreeStart: 'Agree and start',
+    title: 'Please agree to the terms',
+    agreeAll: 'Agree to all',
+    required: 'Required',
+    optional: 'Optional',
+    viewLabel: (label: string) => `View ${label}`,
+    readFull: 'Read full text',
+    agree: 'I agree',
+  },
+  ja: {
+    back: '戻る',
+    sub: '必須項目に同意すると、すぐに始められます',
+    agreeStart: '同意してはじめる',
+    title: '規約に同意してください',
+    agreeAll: 'すべてに同意する',
+    required: '必須',
+    optional: '任意',
+    viewLabel: (label: string) => `${label}の内容を見る`,
+    readFull: '全文を見る',
+    agree: '同意します',
+  },
+});

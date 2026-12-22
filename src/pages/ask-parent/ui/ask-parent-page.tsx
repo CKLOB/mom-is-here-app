@@ -7,6 +7,7 @@ import { useAskParent } from '@/entities/parent-question';
 import { useParents } from '@/features/family';
 import { InviteSheet } from '@/features/invite';
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import {
   AppBar,
   Avatar,
@@ -20,12 +21,15 @@ import {
   TextArea,
 } from '@/shared/ui';
 
+import { messages } from './messages';
+
 export function AskParentPage() {
   const params = useLocalSearchParams<{
     question?: string;
     aiMessageId?: string;
     reason?: string;
   }>();
+  const t = useT(messages);
   const aiMessageId = params.aiMessageId ? Number(params.aiMessageId) : undefined;
   const showToast = useStore((s) => s.showToast);
   const ask = useAskParent();
@@ -34,13 +38,13 @@ export function AskParentPage() {
   const [invite, setInvite] = useState(false);
   const [text, setText] = useState(params.question ?? '');
   const target = parents.find((x) => x.memberId === picked) ?? parents[0];
-  const to = target?.name ?? '부모님';
+  const to = target?.name ?? t.parents;
   return (
     <>
       <Screen
         header={
           <AppBar
-            title="질문 보내기"
+            title={t.title}
             onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
           />
         }
@@ -54,15 +58,15 @@ export function AskParentPage() {
                   { parentMemberId: target.memberId, question: text.trim(), aiMessageId },
                   {
                     onSuccess: () => {
-                      showToast(`${to}에게 질문을 보냈어요`);
+                      showToast(t.sent(to));
                       if (aiMessageId != null && router.canGoBack()) router.back();
                       else router.dismissTo('/family');
                     },
-                    onError: (e) => showToast(e.message || '질문을 보내지 못했어요'),
+                    onError: (e) => showToast(e.message || t.sendFailed),
                   },
                 );
               }}>
-              {`${to}에게 보내기`}
+              {t.sendTo(to)}
             </Cta>
           </BottomCTA>
         }>
@@ -97,12 +101,9 @@ export function AskParentPage() {
           </View>
           {!isPending && parents.length === 0 && (
             <>
-              <Note className="mt-3">
-                부모님으로 연결된 사람이 없어요. 가족으로 연결했다면 연결을 끊고 부모님으로 다시
-                초대해 주세요.
-              </Note>
+              <Note className="mt-3">{t.noParents}</Note>
               <Cta tone="fill" className="mt-3" onPress={() => setInvite(true)}>
-                부모님 초대하기
+                {t.inviteParents}
               </Cta>
             </>
           )}
@@ -111,8 +112,8 @@ export function AskParentPage() {
             value={text}
             onChangeText={setText}
             numberOfLines={4}
-            accessibilityLabel="질문"
-            placeholder="예: 무생채 할 때 무에서 물이 너무 많이 나오는데 어떻게 해?"
+            accessibilityLabel={t.question}
+            placeholder={t.placeholder}
             className="mt-3"
           />
         </View>
