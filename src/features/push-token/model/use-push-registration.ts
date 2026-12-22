@@ -1,16 +1,35 @@
 import { requireOptionalNativeModule } from 'expo';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
-import { useStore } from '@/entities/demo';
+import { useStore, type Perm } from '@/entities/demo';
 
 import { registerDeviceToken } from '../api/device-token';
 
 let lastSent: string | null = null;
 
+const supported = () =>
+  (Platform.OS === 'android' || Platform.OS === 'ios') &&
+  !!requireOptionalNativeModule('ExpoPushTokenManager');
+
+const toPerm = (p: { granted: boolean; status: string; canAskAgain: boolean }): Perm =>
+  p.granted ? 'granted' : p.status === 'denied' && !p.canAskAgain ? 'denied' : 'ask';
+
+const save = (perm: Perm) => {
+  const { perms, setPerm } = useStore.getState();
+  if (perms.push !== perm) setPerm('push', perm);
+};
+
+export async function syncPushPermission(): Promise<Perm | null> {
+  if (!supported()) return null;
+  const Notifications = await import('expo-notifications');
+  const perm = toPerm(await Notifications.getPermissionsAsync());
+  save(perm);
+  return perm;
+}
+
 async function register() {
-  if (Platform.OS !== 'android' && Platform.OS !== 'ios') return;
-  if (!requireOptionalNativeModule('ExpoPushTokenManager')) return;
+  if (!supported()) return;
   const Notifications = await import('expo-notifications');
   const { AndroidImportance } = Notifications;
   if (Platform.OS === 'android') {
@@ -21,6 +40,7 @@ async function register() {
   }
   const cur = await Notifications.getPermissionsAsync();
   const perm = cur.granted ? cur : await Notifications.requestPermissionsAsync();
+  save(toPerm(perm));
   if (!perm.granted) return;
   const { data } = await Notifications.getDevicePushTokenAsync();
   await send(String(data));
@@ -45,9 +65,18 @@ export const requestPushPermission = () => register().catch(warn);
 
 export function usePushRegistration() {
   const granted = useStore((s) => s.perms.push === 'granted');
+
   useEffect(() => {
-    if (!granted || (Platform.OS !== 'android' && Platform.OS !== 'ios')) return;
-    if (!requireOptionalNativeModule('ExpoPushTokenManager')) return;
+    if (!supported()) return;
+    syncPushPermission().catch(warn);
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') syncPushPermission().catch(warn);
+    });
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!granted || !supported()) return;
     register().catch(warn);
     let sub: { remove: () => void } | undefined;
     let cancelled = false;
