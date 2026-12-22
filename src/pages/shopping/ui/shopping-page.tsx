@@ -15,7 +15,9 @@ import {
   ErrorState,
   Icon,
   Illust,
+  LinkRow,
   ListCard,
+  Note,
   Screen,
   SectionTitle,
   Skeleton,
@@ -171,6 +173,21 @@ export function ShoppingPage() {
                       ))}
                     </View>
                   ))}
+                </ListCard>
+              </>
+            )}
+            {pantry.length === 0 && suggestions.isSuccess && (
+              <>
+                <SectionTitle>집에 있는지 알려줘</SectionTitle>
+                <Note>
+                  레시피에서 담은 재료나 산 지 오래된 재료가 생기면 여기서 집에 있는지 물어봐요.
+                  있다고 하면 장보기에서 빼고, 사야 하면 목록에 넣어요.
+                </Note>
+                <ListCard className="mt-2">
+                  <LinkRow
+                    title="레시피 추천 받고 재료 담기"
+                    onPress={() => router.push('/knowhow/recommend')}
+                  />
                 </ListCard>
               </>
             )}
