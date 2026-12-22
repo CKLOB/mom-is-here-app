@@ -12,6 +12,9 @@ const MIN_SECONDS = 0.4;
 export const requestMicPermission = async () =>
   (await AudioManager.requestRecordingPermissions()) === 'Granted';
 
+export const hasMicPermission = async () =>
+  (await AudioManager.checkRecordingPermissions().catch(() => null)) === 'Granted';
+
 export class VoiceMicDenied extends Error {
   constructor() {
     super('마이크 권한이 필요해요.');
