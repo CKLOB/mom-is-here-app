@@ -25,7 +25,7 @@ export function useSpeechPlayer() {
     stop();
     const mine = turn.current;
     AudioManager.setSystemOptions({
-      ios: { category: 'playback', mode: 'spokenAudio', options: ['defaultToSpeaker'] },
+      ios: { category: 'playback', mode: 'spokenAudio', options: [] },
     });
     await AudioManager.setAudioSessionActivity(true);
     if (mine !== turn.current) return;
