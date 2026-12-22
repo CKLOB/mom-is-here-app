@@ -67,18 +67,20 @@ function useTwoWay<T>(
   setLocal: (v: T) => void,
   push: (v: T) => void,
 ) {
-  const last = useRef<string | undefined>(undefined);
+  const seen = useRef<string | undefined>(undefined);
+  const sent = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (server === undefined) return;
     const s = JSON.stringify(server);
     const l = JSON.stringify(local);
-    if (last.current === undefined || s !== last.current) {
-      last.current = s;
+    if (s !== seen.current) {
+      seen.current = s;
+      sent.current = undefined;
       if (l !== s) setLocal(server);
       return;
     }
-    if (l !== last.current) {
-      last.current = l;
+    if (l !== s && l !== sent.current) {
+      sent.current = l;
       push(local);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
