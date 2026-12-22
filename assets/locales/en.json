@@ -1,0 +1,10 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Mom Is Here",
+    "NSMicrophoneUsageDescription": "The microphone is used for voice questions, calls with Mom & Dad AI, and recording a parent's voice.",
+    "NSPhotoLibraryUsageDescription": "Photo library access is needed to pick photos to share."
+  },
+  "android": {
+    "app_name": "Mom Is Here"
+  }
+}
