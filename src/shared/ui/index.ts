@@ -1,6 +1,6 @@
 export { Avatar, IconDot, Tag } from './badges';
 export { Banner, Hero, ListCard, Note, Row, SectionTitle, StepCard, Tile, TileGrid } from './cards';
-export { CallButton, Check, Chips, Cta, MiniBtn, Pill, Progress, Toggle } from './controls';
+export { Check, Chips, Cta, MiniBtn, Pill, Progress, Toggle } from './controls';
 export { Field, NumberStepper, TextArea } from './field';
 export { Icon, ICON_NAMES, type IconName } from './icon';
 export { BrandMark, type SocialProvider } from './icon/brand-mark';
