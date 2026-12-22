@@ -19,8 +19,9 @@ import {
   Avatar,
   Banner,
   Chips,
-  LinkRow,
+  Icon,
   ListCard,
+  Row,
   Screen,
   SectionTitle,
   Text,
@@ -131,9 +132,10 @@ export function NagSettingsPage() {
           </View>
           <Toggle label="알림 받기" on={enabled} onChange={() => save({ enabled: !enabled })} />
         </View>
-        <LinkRow
+        <Row
           title="휴대폰 알림 설정"
           sub="소리 · 잠금 화면 표시 · 알림 끄기는 휴대폰에서 바꿔요"
+          right={<Icon name="chevronRight" size={20} className="text-text-off" />}
           onPress={() => Linking.openSettings().catch(() => s.showToast('설정을 열지 못했어요'))}
           divider
         />
