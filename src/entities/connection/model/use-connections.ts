@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { LIVE } from '@/shared/lib/query';
+
 import {
   acceptInvite,
   createInvite,
@@ -12,12 +14,15 @@ import {
 
 const KEY = ['connections'] as const;
 
-export const useConnections = () => useQuery({ queryKey: KEY, queryFn: fetchConnections });
+export const useConnections = () => useQuery({ queryKey: KEY, queryFn: fetchConnections, ...LIVE });
 
 export function useInviteActions() {
   const qc = useQueryClient();
   return {
-    create: useMutation({ mutationFn: createInvite }),
+    create: useMutation({
+      mutationFn: createInvite,
+      onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+    }),
     accept: useMutation({
       mutationFn: acceptInvite,
       onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),

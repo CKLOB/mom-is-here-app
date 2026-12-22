@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { LIVE } from '@/shared/lib/query';
+
 import {
   answerQuestion,
   askParent,
@@ -11,10 +13,11 @@ import {
 const SENT = ['parent-questions', 'sent'] as const;
 const RECEIVED = ['parent-questions', 'received'] as const;
 
-export const useSentQuestions = () => useQuery({ queryKey: SENT, queryFn: fetchSentQuestions });
+export const useSentQuestions = () =>
+  useQuery({ queryKey: SENT, queryFn: fetchSentQuestions, ...LIVE });
 
 export const useReceivedQuestions = () =>
-  useQuery({ queryKey: RECEIVED, queryFn: fetchReceivedQuestions });
+  useQuery({ queryKey: RECEIVED, queryFn: fetchReceivedQuestions, ...LIVE });
 
 export function useAskParent() {
   const qc = useQueryClient();

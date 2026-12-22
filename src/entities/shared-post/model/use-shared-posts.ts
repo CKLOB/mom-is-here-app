@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { LIVE } from '@/shared/lib/query';
+
 import { authHeaders } from '@/shared/api';
 
 import {
@@ -18,9 +20,10 @@ const KEY = ['shares'] as const;
 const SENT = [...KEY, 'sent'] as const;
 const RECEIVED = [...KEY, 'received'] as const;
 
-export const useSentPosts = () => useQuery({ queryKey: SENT, queryFn: fetchSentPosts });
+export const useSentPosts = () => useQuery({ queryKey: SENT, queryFn: fetchSentPosts, ...LIVE });
 
-export const useReceivedPosts = () => useQuery({ queryKey: RECEIVED, queryFn: fetchReceivedPosts });
+export const useReceivedPosts = () =>
+  useQuery({ queryKey: RECEIVED, queryFn: fetchReceivedPosts, ...LIVE });
 
 type CreateInput = { caption: string; targetMemberIds: number[]; image?: PostImageFile };
 
