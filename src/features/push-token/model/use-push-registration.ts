@@ -95,13 +95,13 @@ export function usePushRegistration() {
           Notifications.addNotificationResponseReceivedListener((r) => {
             refresh();
             Notifications.clearLastNotificationResponse();
-            openFromPush(r).catch(warn);
+            openFromPush(r, refresh).catch(warn);
           }),
         );
         const last = Notifications.getLastNotificationResponse();
         if (last) {
           Notifications.clearLastNotificationResponse();
-          openFromPush(last).catch(warn);
+          openFromPush(last, refresh).catch(warn);
         }
       })
       .catch(warn);

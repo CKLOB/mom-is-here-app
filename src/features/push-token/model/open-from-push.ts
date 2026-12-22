@@ -8,7 +8,7 @@ let handled: string | null = null;
 
 const text = (v: unknown) => (typeof v === 'string' && v ? v : null);
 
-export async function openFromPush(response: NotificationResponse) {
+export async function openFromPush(response: NotificationResponse, onRead?: () => void) {
   const { identifier, content } = response.notification.request;
   if (handled === identifier) return;
   handled = identifier;
@@ -23,7 +23,10 @@ export async function openFromPush(response: NotificationResponse) {
     link ??= match?.deepLink ?? null;
     id ??= match?.id ?? null;
   }
-  if (id) markNotificationRead(id).catch(() => {});
+  if (id)
+    markNotificationRead(id)
+      .then(() => onRead?.())
+      .catch(() => {});
   if (!link) return;
 
   const received = link?.startsWith('/family/questions/')
