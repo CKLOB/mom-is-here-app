@@ -5,16 +5,17 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useCreateEvent } from '@/entities/calendar';
 import { useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import { AppBar, BottomCTA, Cta, Field, Note, Screen, Text } from '@/shared/ui';
 
+import { messages } from './messages';
 import { TimeSheet } from './time-sheet';
-
-const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export function EventNewPage() {
   const s = useStore();
+  const t = useT(messages);
   const create = useCreateEvent();
   const days = useMemo(
     () =>
@@ -41,10 +42,10 @@ export function EventNewPage() {
       { title: name, startAt: startAt.toISOString(), endAt: endAt.toISOString() },
       {
         onSuccess: () => {
-          s.showToast(`${startAt.getMonth() + 1}월 ${startAt.getDate()}일에 일정을 넣었어요`);
+          s.showToast(t.added(startAt.getMonth() + 1, startAt.getDate()));
           back();
         },
-        onError: () => s.showToast('일정을 넣지 못했어요. 다시 시도해 주세요'),
+        onError: () => s.showToast(t.addFailed),
       },
     );
   };
@@ -52,27 +53,25 @@ export function EventNewPage() {
   return (
     <>
       <Screen
-        header={<AppBar title="일정 넣기" onBack={back} />}
+        header={<AppBar title={t.title} onBack={back} />}
         footer={
           <BottomCTA>
             <Cta disabled={!title.trim() || !s.calendarLinked || create.isPending} onPress={submit}>
-              일정 넣기
+              {t.submit}
             </Cta>
           </BottomCTA>
         }>
         <View className="gap-3">
-          {!s.calendarLinked && (
-            <Note>캘린더 연동을 켜야 일정을 넣을 수 있어요. 마이에서 켜 주세요.</Note>
-          )}
+          {!s.calendarLinked && <Note>{t.needCalendar}</Note>}
           <View className="rounded-card bg-card p-5">
             <Field
-              label="일정"
+              label={t.event}
               value={title}
               onChangeText={setTitle}
-              placeholder="예: 친구 생일 저녁"
+              placeholder={t.eventPlaceholder}
             />
             <Text variant="meta" tone="text3" className="mt-5">
-              날짜
+              {t.date}
             </Text>
             <ScrollView
               horizontal
@@ -92,7 +91,7 @@ export function EventNewPage() {
                       on ? 'bg-toast' : 'bg-fill',
                     )}>
                     <Text variant="tiny" weight="medium" tone={on ? 'onAccent' : 'text3'}>
-                      {WEEK[dt.getDay()]}
+                      {t.week[dt.getDay()]}
                     </Text>
                     <Text weight="semibold" tone={on ? 'onAccent' : 'text2'}>
                       {dt.getDate()}
@@ -104,11 +103,11 @@ export function EventNewPage() {
             <View className="mt-5 flex-row gap-2">
               <View className="flex-1">
                 <Text variant="meta" tone="text3" className="mb-2">
-                  시간
+                  {t.time}
                 </Text>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="시간"
+                  accessibilityLabel={t.time}
                   onPress={() => {
                     setTimeKey((n) => n + 1);
                     setTimeOpen(true);
@@ -119,10 +118,10 @@ export function EventNewPage() {
               </View>
               <View className="flex-1">
                 <Field
-                  label="장소 (선택)"
+                  label={t.place}
                   value={place}
                   onChangeText={setPlace}
-                  placeholder="홍대입구역"
+                  placeholder={t.placePlaceholder}
                 />
               </View>
             </View>
@@ -132,7 +131,7 @@ export function EventNewPage() {
       <TimeSheet
         key={timeKey}
         visible={timeOpen}
-        title="시간"
+        title={t.time}
         value={time}
         onSave={setTime}
         onClose={() => setTimeOpen(false)}

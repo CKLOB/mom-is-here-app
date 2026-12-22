@@ -2,35 +2,33 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { terms } from '@/entities/demo';
+import { useTerms } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
+import { useT } from '@/shared/lib/i18n';
 import { openWebDoc } from '@/shared/lib/open-web-doc';
 import { BottomCTA, Check, Cta, Icon, Screen, Sheet, StepCard, Text } from '@/shared/ui';
+
+import { messages } from './messages';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/onboarding'));
 
 export function AuthPage() {
+  const t = useT(messages);
   const header = (
     <View className="h-14 flex-row items-center px-1">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="이전"
+        accessibilityLabel={t.back}
         onPress={back}
         className="size-11 items-center justify-center active:opacity-60">
         <Icon name="chevronLeft" size={24} />
       </Pressable>
     </View>
   );
-  return (
-    <TermsStep
-      header={header}
-      sub="필수 항목에 동의하면 바로 시작할 수 있어요"
-      onNext={() => router.push('/onboarding?step=1')}
-    />
-  );
+  return <TermsStep header={header} sub={t.sub} onNext={() => router.push('/onboarding?step=1')} />;
 }
 
-type Term = (typeof terms)[number];
+type Term = ReturnType<typeof useTerms>[number];
 
 function TermsStep({
   header,
@@ -41,11 +39,13 @@ function TermsStep({
   sub: string;
   onNext: () => void;
 }) {
+  const t = useT(messages);
+  const terms = useTerms();
   const [agreed, setAgreed] = useState<string[]>([]);
   const [open, setOpen] = useState<Term | null>(null);
   const [shown, setShown] = useState(false);
   const all = agreed.length === terms.length;
-  const ok = terms.filter((t) => t.required).every((t) => agreed.includes(t.id));
+  const ok = terms.filter((x) => x.required).every((x) => agreed.includes(x.id));
   const toggle = (id: string) =>
     setAgreed(agreed.includes(id) ? agreed.filter((x) => x !== id) : [...agreed, id]);
 
@@ -55,15 +55,15 @@ function TermsStep({
       footer={
         <BottomCTA>
           <Cta disabled={!ok} onPress={onNext}>
-            동의하고 시작하기
+            {t.agreeStart}
           </Cta>
         </BottomCTA>
       }>
-      <StepCard art="list" title="약관에 동의해 주세요" sub={sub}>
+      <StepCard art="list" title={t.title} sub={sub}>
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: all }}
-          onPress={() => setAgreed(all ? [] : terms.map((t) => t.id))}
+          onPress={() => setAgreed(all ? [] : terms.map((x) => x.id))}
           className="w-full flex-row items-center gap-3.5 rounded-inset bg-inset px-4 py-3.5 active:opacity-70">
           <View
             className={cn(
@@ -73,31 +73,35 @@ function TermsStep({
             )}>
             {all && <Icon name="checkThick" size={16} className="text-on-accent" />}
           </View>
-          <Text weight="semibold">모두 동의하기</Text>
+          <Text weight="semibold">{t.agreeAll}</Text>
         </Pressable>
         <View className="mt-2 px-1">
-          {terms.map((t, i) => (
+          {terms.map((term, i) => (
             <View
-              key={t.id}
+              key={term.id}
               className={cn(
                 'flex-row items-center gap-3 px-3',
                 i > 0 && 'border-t border-divider', // ds-ok: 리스트 행 구분선
               )}>
-              <Check on={agreed.includes(t.id)} onPress={() => toggle(t.id)} label={t.label} />
+              <Check
+                on={agreed.includes(term.id)}
+                onPress={() => toggle(term.id)}
+                label={term.label}
+              />
               <Pressable
                 accessibilityRole="button"
-                onPress={() => toggle(t.id)}
+                onPress={() => toggle(term.id)}
                 className="flex-1 flex-row items-center gap-2 py-4 active:opacity-70">
-                <Text className="shrink">{t.label}</Text>
+                <Text className="shrink">{term.label}</Text>
                 <Text variant="sub" weight="medium" tone="text3">
-                  {t.required ? '필수' : '선택'}
+                  {term.required ? t.required : t.optional}
                 </Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${t.label} 내용 보기`}
+                accessibilityLabel={t.viewLabel(term.label)}
                 onPress={() => {
-                  setOpen(t);
+                  setOpen(term);
                   setShown(true);
                 }}
                 hitSlop={6}
@@ -113,7 +117,7 @@ function TermsStep({
         {open && (
           <>
             <Text variant="meta" tone="text3">
-              {open.required ? '필수' : '선택'}
+              {open.required ? t.required : t.optional}
             </Text>
             <Text variant="head" className="mt-1">
               {open.label}
@@ -121,9 +125,9 @@ function TermsStep({
             <Text tone="text2" className="mt-3">
               {open.body}
             </Text>
-            {'doc' in open && (
-              <Cta tone="fill" className="mt-4" onPress={() => openWebDoc(open.doc)}>
-                전문 보기
+            {!!open.doc && (
+              <Cta tone="fill" className="mt-4" onPress={() => openWebDoc(open.doc!)}>
+                {t.readFull}
               </Cta>
             )}
             <Cta
@@ -132,7 +136,7 @@ function TermsStep({
                 if (!agreed.includes(open.id)) toggle(open.id);
                 setShown(false);
               }}>
-              동의해요
+              {t.agree}
             </Cta>
           </>
         )}
