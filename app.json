@@ -12,7 +12,7 @@
       "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "UIBackgroundModes": ["voip", "audio", "remote-notification"],
+        "UIBackgroundModes": ["audio", "remote-notification"],
         "CFBundleAllowMixedLocalizations": true
       },
       "associatedDomains": ["applinks:mom-is-here-web.vercel.app"]
