@@ -123,11 +123,11 @@ export function InviteSheet({ who, onClose }: Props) {
             <Cta
               icon="send"
               disabled={!link}
-              onPress={() => {
-                Share.share({
+              onPress={async () => {
+                const result = await Share.share({
                   message: `엄마왔다에서 초대했어요. 링크를 열어 수락해 주세요.\n${link}`,
-                }).catch(() => {});
-                onClose();
+                }).catch(() => null);
+                if (result?.action === Share.sharedAction) onClose();
               }}>
               초대 보내기
             </Cta>
