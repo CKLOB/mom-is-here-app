@@ -13,7 +13,7 @@ import {
   type SharedPost,
 } from '@/entities/shared-post';
 import { InviteSheet } from '@/features/invite';
-import { PostPhoto, ago, usePeople, useSentLetters } from '@/features/family';
+import { PostPhoto, ago, usePeople, useReceivedLetters, useSentLetters } from '@/features/family';
 import { cn } from '@/shared/lib/cn';
 import {
   Avatar,
@@ -98,10 +98,20 @@ function Letters() {
   const got = questions.filter((q) => q.status === 'answered');
   const sent = questions.filter((q) => q.status === 'waiting');
   const list = box === 'got' ? got : sent;
+  const received = useReceivedLetters().letters;
+  const toReply = received.filter((q) => q.status === 'waiting').length;
 
   return (
     <View>
       <View className="gap-3 pt-4">
+        {received.length > 0 && (
+          <Banner
+            icon="bubbleFill"
+            title={toReply ? `답장할 질문 ${toReply}개` : '받은 질문'}
+            sub={toReply ? '자녀가 보낸 질문에 답장해 주세요' : '내가 답장한 질문을 볼 수 있어요'}
+            onPress={() => router.push('/parent')}
+          />
+        )}
         <Banner
           icon="sparkleFill"
           title="부모 AI 클론 관리"

@@ -1,5 +1,5 @@
 import { router, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { StateGate } from '@/entities/demo';
@@ -13,6 +13,7 @@ import {
   useUnreadCount,
   type NotificationItem,
 } from '@/entities/notification';
+import { useReceivedLetters } from '@/features/family';
 import { cn } from '@/shared/lib/cn';
 import {
   AppBar,
@@ -43,6 +44,8 @@ export function NotificationsPage() {
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const notis = (query.data?.pages ?? []).flatMap((p) => p.items);
   const list = filter === 'all' ? notis : notis.filter((n) => !n.readAt);
+  const { letters: received } = useReceivedLetters();
+  const receivedIds = useMemo(() => new Set(received.map((q) => q.id)), [received]);
 
   return (
     <Screen
@@ -119,7 +122,7 @@ export function NotificationsPage() {
                           accessibilityRole="button"
                           onPress={() => {
                             if (!n.readAt) read.mutate(n.id);
-                            router.push(resolveDeepLink(n.deepLink) as Href);
+                            router.push(resolveDeepLink(n.deepLink, receivedIds) as Href);
                           }}
                           className={cn(
                             'flex-row items-start gap-3.5 px-5 py-4 active:bg-inset',
