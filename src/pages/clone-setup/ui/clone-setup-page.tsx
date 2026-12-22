@@ -13,6 +13,8 @@ import {
 import { useUpdateConsent } from '@/entities/consent';
 import { cloneSteps, useStore } from '@/entities/demo';
 import { useParents } from '@/features/family';
+import { InviteSheet } from '@/features/invite';
+import { motion } from '@/shared/config';
 import { cn } from '@/shared/lib/cn';
 import {
   AppBar,
@@ -44,7 +46,15 @@ const LABELS = [
   ['DAD', '아빠'],
 ] as const;
 
-function RequestSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+function RequestSheet({
+  visible,
+  onClose,
+  onInvite,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onInvite: () => void;
+}) {
   const showToast = useStore((s) => s.showToast);
   const { parents } = useParents();
   const request = useRequestClone();
@@ -61,7 +71,12 @@ function RequestSheet({ visible, onClose }: { visible: boolean; onClose: () => v
         부모님이 수락하고 인터뷰를 마치면 승인한 내용만 답변에 써요.
       </Text>
       {parents.length === 0 ? (
-        <Note className="mt-4">연결된 부모님이 없어요. 먼저 부모님을 초대해 주세요.</Note>
+        <>
+          <Note className="mt-4">연결된 부모님이 없어요. 먼저 부모님을 초대해 주세요.</Note>
+          <Cta className="mt-5" onPress={onInvite}>
+            부모님 초대하기
+          </Cta>
+        </>
       ) : (
         <>
           {parents.length > 1 && (
@@ -137,6 +152,7 @@ export function CloneSetupPage() {
   const [pickedId, setPickedId] = useState<number | null>(null);
   const clone = list.find((c) => c.id === pickedId) ?? list[0];
   const [asking, setAsking] = useState(false);
+  const [invite, setInvite] = useState<string | null>(null);
   const name = clone ? parentName(clone.parentLabel) : '부모님';
   const active = clone?.status === 'ACTIVE';
   const showToast = useStore((s) => s.showToast);
@@ -308,7 +324,15 @@ export function CloneSetupPage() {
           </Cta>
         </View>
       )}
-      <RequestSheet visible={asking} onClose={() => setAsking(false)} />
+      <RequestSheet
+        visible={asking}
+        onClose={() => setAsking(false)}
+        onInvite={() => {
+          setAsking(false);
+          setTimeout(() => setInvite('부모님'), motion.fall + 80);
+        }}
+      />
+      <InviteSheet who={invite} onClose={() => setInvite(null)} />
     </Screen>
   );
 }
