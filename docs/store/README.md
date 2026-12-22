@@ -20,9 +20,9 @@ App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상
 
 - ✅ **지원 이메일**: teamcklob@gmail.com (웹 지원·방침 페이지에 반영)
 - ⬜ **약관·개인정보처리방침 법무 검토** 후 시행일 확정
-- ⬜ **심사용 로그인 계정**: 로그인이 카카오·구글·애플뿐이라 심사관이 쓸 계정이 필요하다. 테스트 계정(비밀번호 포함)을 만들어 두고, 심사 메모에 적는다 (Google 계정은 2단계 인증을 꺼 둔다)
+- ✅ **심사용 로그인 계정**: Google 테스트 계정을 심사 메모에 적었다 (2단계 인증 꺼 둠). 처음 보는 기기에서 Google이 본인 확인을 요구할 수 있어, 메모에 Sign in with Apple로 새 계정을 만들어도 된다고 함께 적었다
 - ✅ **앱 아이콘·스플래시**: 엄마 마스코트 1024px 원본으로 교체했다 (2026-12-22). 배경은 `blue50`(`#E8F3FF`). iOS 아이콘은 불투명, Android 적응형 아이콘은 안전 영역 안에 얼굴이 오게 두고, 테마 아이콘(단색)은 선만 남겼다. 실기기 홈 화면에서 잘림만 확인한다
-- ⬜ **스크린샷**: iOS 6.9"(1320×2868)와 6.5" 또는 5.5"(Apple 요구 크기), Android 휴대폰 최소 2장(권장 4~8장). 실기기 검증 때 함께 찍는다
+- 🔶 **스크린샷**: iOS는 6.3"(1206×2622) 한 벌을 한국어·영어로 올렸다(2026-12-23). iPhone 전용이라 iPad는 필요 없다. 웹 화면에 예시 데이터를 넣어 찍었다. Android 휴대폰 최소 2장(권장 4~8장)은 남았다
 - ✅ **로그인 버튼 로고**: `src/shared/ui/icon/brand-mark.tsx`. Google은 공식 4색 G, 카카오는 말풍선 심볼, Apple은 사과 로고로 각 브랜드 가이드 모양과 같다 (2026-12-22 대조)
 - ✅ 계정 삭제: 앱 마이 페이지 "회원 탈퇴" + 웹 안내 페이지
 - ✅ Sign in with Apple 지원 (소셜 로그인을 제공하므로 Apple 요구사항 충족)
@@ -33,7 +33,7 @@ App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상
 ## 3. 스토어 등록 정보 초안 (한국어)
 
 - **이름**: 엄마왔다
-- **부제(iOS 30자)**: 혼자 사는 일상을 챙겨 주는 AI
+- **부제(iOS 30자)**: 혼자 사는 청년을 위한 AI 생활 도우미 (영어: AI life helper for solo living)
 - **짧은 설명(Android 80자)**: 집안일·장보기·요리까지, 혼자 사는 일상을 챙겨 주는 AI 생활 도우미
 - **카테고리**: 라이프스타일
 - **키워드(iOS 100자)**: 자취,1인가구,집안일,장보기,레시피,생활팁,AI,가족,루틴,독립
@@ -48,7 +48,7 @@ App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상
   > · 부모님 목소리(선택): 부모님이 직접 동의하고 등록한 목소리로만 답변을 들려줘요
   >
   > 엄빠 AI는 AI예요. 실제 부모님을 대신하지 않고 틀릴 수 있어요. 건강·응급 상황은 119나 전문 기관에 먼저 연락해 주세요.
-- **연령 등급**: 만 14세 이상 가입. 설문에서 사용자 생성 콘텐츠(가족 공유 글, 노하우)와 AI 생성 콘텐츠를 "있음"으로 답한다. 폭력·성적·도박 콘텐츠는 없음
+- **연령 등급**: App Store 설문 결과 16+. 만 14세 이상 가입. 설문에서 사용자 생성 콘텐츠(가족 공유 글, 노하우)와 AI 생성 콘텐츠를 "있음"으로 답한다. 폭력·성적·도박 콘텐츠는 없음
 
 ## 4. 개인정보 신고 답변 (Apple 개인정보 라벨 / Google 데이터 보안)
 
@@ -87,6 +87,7 @@ App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상
 Sign-in
 - The app supports Sign in with Apple, Google and Kakao only (no email/password).
 - Demo account (Google): <cklobtest@gmail.com> / <password>. 2-step verification is off.
+- If Google sign-in asks for extra verification, you can also use "Sign in with Apple" to create a new account. All features except family connection work with a single account.
 - After sign-in, accept the terms and finish the short onboarding.
 
 Core features that work with one account
