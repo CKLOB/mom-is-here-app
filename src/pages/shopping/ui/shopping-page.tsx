@@ -151,6 +151,7 @@ export function ShoppingPage() {
                         <Pressable
                           key={v}
                           accessibilityRole="button"
+                          disabled={owned.isPending || remove.isPending}
                           onPress={() => {
                             if (v === 'need') {
                               if (!inList(p.name)) addShop(p.name);

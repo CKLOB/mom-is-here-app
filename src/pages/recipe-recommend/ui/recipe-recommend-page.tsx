@@ -77,7 +77,12 @@ function Result({ r }: { r: RecipeRecommendation }) {
             fromRecipe.mutate(
               { recipeName: r.title, ingredients: r.missingIngredients.map((m) => m.name) },
               {
-                onSuccess: () => showToast(`재료 ${r.missingIngredients.length}개를 담았어요`),
+                onSuccess: (added) =>
+                  showToast(
+                    added.length
+                      ? `재료 ${added.length}개를 담았어요`
+                      : '필요한 재료가 이미 장보기에 있어요',
+                  ),
                 onError: () => showToast('잠깐 문제가 생겼어요. 다시 시도해 주세요'),
               },
             )
