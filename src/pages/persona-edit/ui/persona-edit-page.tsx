@@ -59,7 +59,7 @@ type PhotoDraft = { kind: 'keep' } | { kind: 'remove' } | { kind: 'new'; file: P
 
 function saveError(e: unknown) {
   if (e instanceof ApiError) {
-    if (e.status === 409) return `AI 엄마는 ${PERSONA_LIMIT}개까지 만들 수 있어요`;
+    if (e.status === 409) return `AI 가족은 ${PERSONA_LIMIT}개까지 만들 수 있어요`;
     if (e.status === 413) return '사진이 너무 커요. 2MB 이하로 올려 주세요';
     if (e.status === 400 && e.message) return e.message;
   }
@@ -83,14 +83,14 @@ export function PersonaEditPage() {
 
   if (id != null && isPending) {
     return (
-      <Screen header={<AppBar title="AI 엄마 수정" onBack={back} />}>
+      <Screen header={<AppBar title="AI 가족 수정" onBack={back} />}>
         <Skeleton variant="list" />
       </Screen>
     );
   }
   if (id != null && !persona) {
     return (
-      <Screen header={<AppBar title="AI 엄마 수정" onBack={back} />}>
+      <Screen header={<AppBar title="AI 가족 수정" onBack={back} />}>
         <ErrorState onRetry={() => refetch()} />
       </Screen>
     );
@@ -180,7 +180,7 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
           onPress: () =>
             remove.mutate(persona.id, {
               onSuccess: () => {
-                showToast('AI 엄마를 지웠어요');
+                showToast('AI 가족을 지웠어요');
                 back();
               },
               onError: () => showToast('지우지 못했어요. 다시 시도해 주세요'),
@@ -192,7 +192,7 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
 
   return (
     <Screen
-      header={<AppBar title={editing ? 'AI 엄마 수정' : 'AI 엄마 만들기'} onBack={back} />}
+      header={<AppBar title={editing ? 'AI 가족 수정' : 'AI 가족 만들기'} onBack={back} />}
       footer={
         <BottomCTA>
           <Cta disabled={!valid || saving} onPress={save}>
@@ -203,7 +203,7 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
       contentClassName="gap-3">
       {full && (
         <Note>
-          AI 엄마는 {PERSONA_LIMIT}개까지 만들 수 있어요. 하나를 지우고 다시 만들어 주세요.
+          AI 가족은 {PERSONA_LIMIT}개까지 만들 수 있어요. 하나를 지우고 다시 만들어 주세요.
         </Note>
       )}
 
@@ -307,7 +307,7 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
           onPress={confirmDelete}
           className="mt-2 h-12 w-full items-center justify-center active:opacity-60">
           <Text variant="sub" weight="medium" tone="danger">
-            이 AI 엄마 지우기
+            이 AI 가족 지우기
           </Text>
         </Pressable>
       )}

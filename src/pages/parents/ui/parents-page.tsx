@@ -260,7 +260,7 @@ export function ParentsPage() {
             size="sm"
             on={false}
             onPress={() => router.push(myPersonas?.length ? '/my/personas' : '/my/persona-edit')}>
-            {myPersonas?.length ? '관리' : '+ AI 엄마 만들기'}
+            {myPersonas?.length ? '관리' : '+ AI 가족 만들기'}
           </Pill>
         </ScrollView>
       )}

@@ -91,7 +91,7 @@ export function MyPage() {
       <ListCard>
         <LinkRow title="잔소리 · 알림" sub={nagSub} onPress={() => go('/my/nag')} />
         <LinkRow
-          title="내 AI 엄마"
+          title="내 AI 가족"
           sub={personas.data ? `${personas.data.length}명` : undefined}
           onPress={() => go('/my/personas')}
           divider
