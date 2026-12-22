@@ -1,6 +1,6 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Vibration, View } from 'react-native';
+import { BackHandler, Vibration, View } from 'react-native';
 
 import { PersonaAvatar, usePersonas } from '@/entities/ai-persona';
 import { parentName, useClones } from '@/entities/clone';
@@ -166,6 +166,19 @@ export function AiCallPage() {
     }, 1000);
     return () => clearInterval(tick);
   }, [live]);
+  const inCall = ringing || call.phase === 'connecting' || live || call.phase === 'ending';
+  const ringingIdle = ringing && call.phase === 'idle';
+  const endCall = call.end;
+  useEffect(() => {
+    if (!inCall) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (ringingIdle) setRinging(false);
+      else if (live) endCall();
+      return true;
+    });
+    return () => sub.remove();
+  }, [inCall, ringingIdle, live, endCall]);
+  const lock = <Stack.Screen options={{ gestureEnabled: !inCall }} />;
   const avatar = chosenPersona ? (
     <PersonaAvatar persona={chosenPersona} size={180} />
   ) : (
@@ -177,6 +190,7 @@ export function AiCallPage() {
   if (ringing && call.phase === 'idle')
     return (
       <PhoneBackdrop>
+        {lock}
         <View accessibilityLiveRegion="polite" className="items-center gap-1">
           <PhoneText size="sub" soft>
             엄마왔다 음성 통화
@@ -360,6 +374,7 @@ export function AiCallPage() {
 
   return (
     <PhoneBackdrop>
+      {lock}
       <View accessibilityLiveRegion="polite" className="items-center gap-1">
         <PhoneText size="sub" soft>
           {live ? clock(elapsed) : status}
