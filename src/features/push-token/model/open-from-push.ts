@@ -13,7 +13,12 @@ export async function openFromPush(response: NotificationResponse, onRead?: () =
   if (handled === identifier) return;
   handled = identifier;
 
-  const data = (content.data ?? {}) as Record<string, unknown>;
+  const trigger = response.notification.request.trigger as { payload?: unknown } | null;
+  const payload =
+    trigger && typeof trigger.payload === 'object'
+      ? (trigger.payload as Record<string, unknown>)
+      : {};
+  const data = { ...payload, ...(content.data ?? {}) } as Record<string, unknown>;
   let link = text(data.deepLink);
   let id = Number(data.notificationId) || null;
 
