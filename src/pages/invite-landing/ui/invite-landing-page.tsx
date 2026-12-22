@@ -34,7 +34,7 @@ export function InviteLandingPage() {
     if (!code) return setDeclined(true);
     reject.mutate(code, { onSuccess: () => setDeclined(true), onError: fail });
   };
-  const name = who === 'mom' ? '엄마' : '아빠';
+  const name = code ? '부모님' : who === 'mom' ? '엄마' : '아빠';
   const [ok, setOk] = useState(false);
   const [interview, setInterview] = useState(true);
   const [declined, setDeclined] = useState(false);
@@ -91,10 +91,10 @@ export function InviteLandingPage() {
           <Illust name="heart" size={104} glow />
         </View>
         <Text variant="meta" tone="text3" className="mt-2">
-          자녀가 보낸 초대 · 7일 뒤 만료
+          부모님으로 초대받았어요 · 7일 뒤 만료
         </Text>
         <Text variant="title" accessibilityRole="header" className="mt-2">
-          {`자녀가 ${name}를\n초대했어요`}
+          {`자녀가 ${name}${code ? '을' : '를'}\n초대했어요`}
         </Text>
         <Text tone="text2" className="mt-2">
           혼자 사는 자녀가 모르는 걸 {name}에게 직접 물어보고, 답장은 가족 노하우로 남겨요.

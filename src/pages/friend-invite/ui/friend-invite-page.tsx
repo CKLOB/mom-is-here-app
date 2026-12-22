@@ -21,13 +21,13 @@ import {
   Text,
 } from '@/shared/ui';
 
-const PERKS: [IconName, string, string][] = [
-  ['image', '소식 보기', '친구가 나를 골라 공유한 글만 보여요'],
-  ['send', '내 소식 공유 (선택)', '내가 고른 사람에게만, 원할 때만 올려요'],
-];
-
 export function FriendInvitePage() {
-  const { code } = useLocalSearchParams<{ code?: string }>();
+  const { code, type } = useLocalSearchParams<{ code?: string; type?: string }>();
+  const rel = type === 'sibling' ? '형제자매' : '친구';
+  const perks: [IconName, string, string][] = [
+    ['image', '소식 보기', `${rel}가 나를 골라 공유한 글만 보여요`],
+    ['send', '내 소식 공유 (선택)', '내가 고른 사람에게만, 원할 때만 올려요'],
+  ];
   const onboarded = useStore((s) => s.onboarded);
   const showToast = useStore((s) => s.showToast);
   const { accept, reject } = useInviteActions();
@@ -50,7 +50,7 @@ export function FriendInvitePage() {
             sub={
               code
                 ? '다시 연결하려면 초대한 사람에게 새 링크를 요청해 주세요.'
-                : "친구에게는 '아직 수락하지 않음'으로만 보여요. 링크는 7일 동안 다시 열 수 있어요."
+                : `${rel}에게는 '아직 수락하지 않음'으로만 보여요. 링크는 7일 동안 다시 열 수 있어요.`
             }>
             {!code && (
               <Cta tone="fill" onPress={() => setState('open')}>
@@ -80,8 +80,8 @@ export function FriendInvitePage() {
         }>
         <StepCard
           art="heart"
-          title="친구와 연결됐어요"
-          sub="친구가 나에게 공유한 소식이 오면 알려드려요. 내 소식은 내가 고른 사람에게만 보여요."
+          title={`${rel}와 연결됐어요`}
+          sub={`${rel}가 나에게 공유한 소식이 오면 알려드려요. 내 소식은 내가 고른 사람에게만 보여요.`}
         />
       </Screen>
     );
@@ -110,19 +110,19 @@ export function FriendInvitePage() {
           <Illust name="heart" size={104} glow />
         </View>
         <Text variant="meta" tone="text3" className="mt-2">
-          친구가 보낸 초대 · 7일 뒤 만료
+          {rel}로 초대받았어요 · 7일 뒤 만료
         </Text>
         <Text variant="title" accessibilityRole="header" className="mt-2">
-          {'친구가 나를\n초대했어요'}
+          {`${rel}가 나를\n초대했어요`}
         </Text>
         <Text tone="text2" className="mt-2">
-          혼자 사는 친구의 일상 소식을 받아보고, 나도 원하면 소식을 나눠요.
+          혼자 사는 {rel}의 일상 소식을 받아보고, 나도 원하면 소식을 나눠요.
         </Text>
       </View>
 
       <SectionTitle>연결하면</SectionTitle>
       <ListCard>
-        {PERKS.map(([ic, t, d], i) => (
+        {perks.map(([ic, t, d], i) => (
           <View
             key={t}
             className={cn(
@@ -143,7 +143,7 @@ export function FriendInvitePage() {
         ))}
       </ListCard>
       <Text variant="meta" tone="text3" className="mt-2 px-1">
-        보이지 않는 것 · 친구의 할 일, 일정, 위치, AI와 나눈 대화, 가족 노하우
+        보이지 않는 것 · {rel}의 할 일, 일정, 위치, AI와 나눈 대화, 가족 노하우
       </Text>
 
       <View className="mt-6 rounded-card bg-card py-1">
