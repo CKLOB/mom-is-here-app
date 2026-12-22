@@ -30,8 +30,10 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# local env files (키가 들어가므로 .env.example만 올린다)
+.env
+.env.*
+!.env.example
 
 # typescript
 *.tsbuildinfo
@@ -41,3 +43,7 @@ example
 # generated native folders
 /ios
 /android
+
+# Firebase 설정 파일 (EAS 파일 환경변수 GOOGLE_SERVICES_JSON으로 관리)
+/google-services.json
+/GoogleService-Info.plist

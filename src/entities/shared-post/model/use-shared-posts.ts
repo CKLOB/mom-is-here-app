@@ -1,0 +1,77 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { LIVE } from '@/shared/lib/query';
+
+import { authHeaders } from '@/shared/api';
+
+import {
+  attachPostImage,
+  createPost,
+  deletePost,
+  fetchReceivedPosts,
+  fetchSentPosts,
+  postImageUrl,
+  updatePostTargets,
+  type PostImageFile,
+  type SharedPost,
+} from '../api/shared-post';
+
+const KEY = ['shares'] as const;
+const SENT = [...KEY, 'sent'] as const;
+const RECEIVED = [...KEY, 'received'] as const;
+
+export const useSentPosts = () => useQuery({ queryKey: SENT, queryFn: fetchSentPosts, ...LIVE });
+
+export const useReceivedPosts = () =>
+  useQuery({ queryKey: RECEIVED, queryFn: fetchReceivedPosts, ...LIVE });
+
+type CreateInput = { caption: string; targetMemberIds: number[]; image?: PostImageFile };
+
+export function useSharedPostActions() {
+  const qc = useQueryClient();
+  const refresh = () => qc.invalidateQueries({ queryKey: SENT });
+  const optimistic = async (change: (list: SharedPost[]) => SharedPost[]) => {
+    await qc.cancelQueries({ queryKey: SENT });
+    const prev = qc.getQueryData<SharedPost[]>(SENT);
+    qc.setQueryData<SharedPost[]>(SENT, (list) => (list ? change(list) : list));
+    return { prev };
+  };
+  const rollback = (ctx?: { prev?: SharedPost[] }) => {
+    if (ctx?.prev) qc.setQueryData(SENT, ctx.prev);
+  };
+
+  return {
+    create: useMutation({
+      mutationFn: async ({ image, ...body }: CreateInput) => {
+        const post = await createPost(body);
+        if (!image) return { post, imageFailed: false };
+        try {
+          return { post: await attachPostImage(post.id, image), imageFailed: false };
+        } catch {
+          return { post, imageFailed: true };
+        }
+      },
+      onSettled: refresh,
+    }),
+    remove: useMutation({
+      mutationFn: deletePost,
+      onMutate: (id: number) => optimistic((list) => list.filter((p) => p.id !== id)),
+      onError: (_e, _id, ctx) => rollback(ctx),
+      onSettled: refresh,
+    }),
+    setTargets: useMutation({
+      mutationFn: ({ id, targetMemberIds }: { id: number; targetMemberIds: number[] }) =>
+        updatePostTargets(id, targetMemberIds),
+      onMutate: ({ id, targetMemberIds }) =>
+        optimistic((list) => list.map((p) => (p.id === id ? { ...p, targetMemberIds } : p))),
+      onError: (_e, _v, ctx) => rollback(ctx),
+      onSettled: refresh,
+    }),
+  };
+}
+
+export function usePostImage(post: Pick<SharedPost, 'id' | 'hasImage'>) {
+  const headers = useQuery({ queryKey: ['auth-headers'], queryFn: authHeaders });
+  if (!post.hasImage || !headers.data) return null;
+  return { uri: postImageUrl(post.id), headers: headers.data };
+}

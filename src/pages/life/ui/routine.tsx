@@ -1,0 +1,226 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { BasisTag, useStore } from '@/entities/demo';
+import { useCreateGuide } from '@/entities/guide';
+import {
+  cycleLabel,
+  dueLabel,
+  isCompletedToday,
+  isToday,
+  useRoutineActions,
+  useRoutines,
+  type Routine as RoutineItem,
+  type RoutineCategory,
+} from '@/entities/routine';
+import { ApiError } from '@/shared/api';
+import { isTempId } from '@/shared/lib/temp-id';
+import {
+  Banner,
+  Cta,
+  ErrorState,
+  Illust,
+  Sheet,
+  Skeleton,
+  Text,
+  Tile,
+  TileGrid,
+  type IllustName,
+} from '@/shared/ui';
+
+import { CalendarView } from './calendar-view';
+import { useLast } from './event-row';
+
+const AREA_ART: Record<RoutineCategory, IllustName> = {
+  LAUNDRY: 'shirt',
+  CLEANING: 'spray',
+  RECYCLING: 'basket',
+  OTHER: 'list',
+};
+
+export function Routine({ view }: { view: 'chores' | 'cal' }) {
+  const s = useStore();
+  const routines = useRoutines();
+  const { complete, postpone, remove } = useRoutineActions();
+  const [act, setAct] = useState<RoutineItem | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const onError = () => s.showToast('잠깐 문제가 생겼어요. 다시 시도해 주세요');
+  const createGuide = useCreateGuide();
+  const askGuide = (routineId: number) =>
+    createGuide.mutate(
+      { routineId },
+      {
+        onSuccess: (g) => {
+          s.addMyGuide(g.id);
+          setAct(null);
+          router.push({ pathname: '/knowhow/my-guide/[id]', params: { id: String(g.id) } });
+        },
+        onError: (e) =>
+          s.showToast(
+            e instanceof ApiError && e.status === 404
+              ? '이 일에 맞는 생활 지식이 아직 없어요'
+              : '가이드를 만들지 못했어요. 다시 시도해 주세요',
+          ),
+      },
+    );
+  const list = routines.data ?? [];
+  const guessed = list.filter((c) => c.source === 'ESTIMATED').length;
+  const actShown = useLast(act);
+  return (
+    <>
+      {view === 'chores' ? (
+        <View>
+          {guessed > 0 && (
+            <Banner
+              icon="sparkleFill"
+              title={`짐작한 날짜 ${guessed}개가 있어요`}
+              sub="날짜가 맞는지 알려주세요"
+              onPress={() => router.push('/my/patterns')}
+            />
+          )}
+          <View className="mt-3">
+            {routines.isPending ? (
+              <Skeleton variant="list" />
+            ) : routines.isError ? (
+              <ErrorState onRetry={() => routines.refetch()} />
+            ) : (
+              <TileGrid>
+                {list.map((c) => {
+                  const done = isCompletedToday(c);
+                  const saving = isTempId(c.id);
+                  return (
+                    <Tile
+                      key={c.id}
+                      art={<Illust name={AREA_ART[c.category]} size={80} />}
+                      label={cycleLabel(c.cycleDays)}
+                      title={c.name}
+                      date={
+                        saving
+                          ? '만드는 중'
+                          : done
+                            ? '완료했어요'
+                            : isToday(c.nextDueAt)
+                              ? '오늘 할 차례'
+                              : `다음 · ${dueLabel(c.nextDueAt)}`
+                      }
+                      badge={
+                        done ? (
+                          <View className="rounded-tag bg-accent px-1.5 py-0.5">
+                            <Text variant="tiny" weight="semibold" tone="onAccent">
+                              완료
+                            </Text>
+                          </View>
+                        ) : c.source === 'ESTIMATED' ? (
+                          <BasisTag basis="estimated" />
+                        ) : undefined
+                      }
+                      dim={done || saving}
+                      onPress={() => {
+                        if (done || saving) return;
+                        s.showToast(`${c.name} 완료 · 다음 차례를 다시 계산했어요`);
+                        complete.mutate(c.id, { onError });
+                      }}
+                      moreLabel={`${c.name} 더보기`}
+                      onMore={
+                        saving
+                          ? undefined
+                          : () => {
+                              setConfirming(false);
+                              setAct(c);
+                            }
+                      }
+                    />
+                  );
+                })}
+              </TileGrid>
+            )}
+          </View>
+          <View className="mt-3 gap-3">
+            <Banner
+              icon="plus"
+              title="루틴 추가하기"
+              sub="반복되는 일을 알려주면 차례에 먼저 알려줘요"
+              onPress={() => router.push('/routine/new')}
+            />
+            <Banner
+              icon="pouch"
+              title="세제 · 종량제 봉투를 담아뒀어요"
+              sub="장보기 목록 보기"
+              onPress={() => router.push('/shopping')}
+            />
+          </View>
+        </View>
+      ) : (
+        <CalendarView />
+      )}
+      <Sheet visible={!!act} onClose={() => setAct(null)}>
+        {actShown && !confirming && (
+          <>
+            <Text variant="meta" tone="text3">
+              {cycleLabel(actShown.cycleDays)}
+            </Text>
+            <Text variant="head" className="mt-1">
+              {actShown.name}
+            </Text>
+            <View className="mt-5 gap-2">
+              <Cta
+                onPress={() => {
+                  const c = actShown;
+                  s.showToast(`${c.name} 완료 · 다음 차례를 다시 계산했어요`);
+                  complete.mutate(c.id, { onError });
+                  setAct(null);
+                }}>
+                지금 했어요
+              </Cta>
+              <Cta
+                tone="fill"
+                icon="clock"
+                onPress={() => {
+                  const c = actShown;
+                  s.showToast(`${c.name}을 내일로 미뤘어요`);
+                  postpone.mutate({ id: c.id, days: 1 }, { onError });
+                  setAct(null);
+                }}>
+                내일로 미루기
+              </Cta>
+              <Cta
+                tone="fill"
+                icon="book"
+                disabled={createGuide.isPending || isTempId(actShown.id)}
+                onPress={() => askGuide(actShown.id)}>
+                {createGuide.isPending ? '가이드 만드는 중…' : '이 일 가이드 받기'}
+              </Cta>
+              <Cta tone="danger" icon="trash" onPress={() => setConfirming(true)}>
+                루틴 지우기
+              </Cta>
+            </View>
+          </>
+        )}
+        {actShown && confirming && (
+          <>
+            <Text variant="head">{`'${actShown.name}' 루틴을 지울까요?`}</Text>
+            <Text variant="sub" tone="text2" className="mt-1.5">
+              더 이상 차례를 알려주지 않아요. 지금까지의 완료 기록은 생활 패턴 짐작에 남아요.
+            </Text>
+            <View className="mt-6 flex-row gap-2">
+              <Cta tone="fill" className="flex-1" onPress={() => setAct(null)}>
+                취소
+              </Cta>
+              <Cta
+                tone="danger"
+                className="flex-1"
+                onPress={() => {
+                  s.showToast('루틴을 지웠어요');
+                  remove.mutate(actShown.id, { onError });
+                  setAct(null);
+                }}>
+                지우기
+              </Cta>
+            </View>
+          </>
+        )}
+      </Sheet>
+    </>
+  );
+}

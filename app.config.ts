@@ -1,0 +1,43 @@
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+const KAKAO_NATIVE_APP_KEY = process.env.KAKAO_NATIVE_APP_KEY;
+const GOOGLE_IOS_URL_SCHEME = process.env.GOOGLE_IOS_URL_SCHEME;
+
+if (!KAKAO_NATIVE_APP_KEY || !GOOGLE_IOS_URL_SCHEME) {
+  console.warn(
+    '[app.config] KAKAO_NATIVE_APP_KEY 또는 GOOGLE_IOS_URL_SCHEME이 없어요. 로그인은 이 값 없이 빌드한 앱에서 동작하지 않아요.',
+  );
+}
+
+const GOOGLE_SERVICES_FILE = process.env.GOOGLE_SERVICES_JSON ?? './google-services.json';
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...(config as ExpoConfig),
+  android: {
+    ...config.android,
+    googleServicesFile: GOOGLE_SERVICES_FILE,
+    blockedPermissions: ['android.permission.WRITE_CALENDAR'],
+  },
+  plugins: [
+    './plugins/with-keep-record-audio',
+    ...(config.plugins ?? []),
+    [
+      'expo-calendar',
+      {
+        remindersPermission: false,
+        calendarPermission:
+          '오늘 일정과 준비물을 챙겨 드리려고 캘린더의 일정 제목과 시간을 읽어요.',
+      },
+    ],
+    [
+      'expo-build-properties',
+      { android: { extraMavenRepos: ['https://devrepo.kakao.com/nexus/content/groups/public/'] } },
+    ],
+    ['@react-native-seoul/kakao-login', { kakaoAppKey: KAKAO_NATIVE_APP_KEY ?? 'missing' }],
+    './plugins/with-kakao-open-url',
+    [
+      '@react-native-google-signin/google-signin',
+      { iosUrlScheme: GOOGLE_IOS_URL_SCHEME ?? 'com.googleusercontent.apps.missing' },
+    ],
+  ],
+});

@@ -1,2 +1,8 @@
-export { useColorScheme } from './use-color-scheme';
-export { useThemeColors } from './use-theme-colors';
+export {
+  ThemeProvider,
+  useColorScheme,
+  useTheme,
+  useThemeColors,
+  type Theme,
+  type ThemePreference,
+} from './theme-context';

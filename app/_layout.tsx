@@ -1,17 +1,110 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import '../global.css';
+
+import { useFonts } from 'expo-font';
+import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect, useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { useColorScheme } from '@/shared/lib/theme';
+import { useStore } from '@/entities/demo';
+import '@/features/incoming-call';
+import { setSessionExpiredHandler } from '@/shared/api';
+import { fontFiles } from '@/shared/config';
+import { ThemeProvider, useTheme } from '@/shared/lib/theme';
+import { Toast } from '@/shared/ui';
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme();
+SplashScreen.preventAutoHideAsync();
+
+focusManager.setEventListener((setFocused) => {
+  const sub = AppState.addEventListener('change', (state) => setFocused(state === 'active'));
+  return () => sub.remove();
+});
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
+});
+
+export const unstable_settings = { anchor: 'onboarding' };
+
+function useHydrated() {
+  return useSyncExternalStore(
+    (onChange) => useStore.persist.onFinishHydration(onChange),
+    () => useStore.persist.hasHydrated(),
+    () => false,
+  );
+}
+
+function Navigation() {
+  const { scheme, colors } = useTheme();
+  const onboarded = useStore((s) => s.onboarded);
+  const toast = useStore((s) => s.toast);
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: colors.accent,
+      background: colors.page,
+      card: colors.card,
+      text: colors.text1,
+      border: colors.hairline,
+    },
+  };
+
+  useEffect(() => {
+    setSessionExpiredHandler(() => {
+      const { set, showToast } = useStore.getState();
+      set({ onboarded: false });
+      showToast('로그인이 만료됐어요. 다시 로그인해 주세요');
+    });
+  }, []);
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(tabs)" />
+    <NavThemeProvider value={navTheme}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.page },
+          animation: 'ios_from_right',
+          gestureEnabled: true,
+        }}>
+        <Stack.Protected guard={onboarded}>
+          <Stack.Screen name="(app)" />
+        </Stack.Protected>
+        <Stack.Protected guard={!onboarded}>
+          <Stack.Screen name="onboarding" />
+          <Stack.Screen name="auth" />
+        </Stack.Protected>
       </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+      {!!toast && <Toast message={toast} />}
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+    </NavThemeProvider>
+  );
+}
+
+export default function RootLayout() {
+  const [loaded, error] = useFonts(fontFiles);
+  const hydrated = useHydrated();
+  const theme = useStore((s) => s.theme);
+  const fontScale = useStore((s) => s.fontScale);
+  const ready = (loaded || !!error) && hydrated;
+
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider preference={theme} fontScale={fontScale} fontsLoaded={loaded}>
+        <QueryClientProvider client={queryClient}>
+          <Navigation />
+        </QueryClientProvider>
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
