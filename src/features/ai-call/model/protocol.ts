@@ -70,14 +70,3 @@ export function failureFromClose(code: number): CallFailure {
   if (isRetryableClose(code)) return 'provider';
   return code >= 4000 ? 'internal' : 'network';
 }
-
-export const FAILURE_MESSAGE: Record<CallFailure, string> = {
-  ticket: '통화 연결 시간이 지났어요. 다시 전화해 주세요.',
-  context: '통화를 준비하지 못했어요. 다시 시도해 주세요.',
-  provider: '지금 AI 연결이 불안정해요. 잠시 후 다시 시도해 주세요.',
-  internal: '통화 중 문제가 생겼어요.',
-  network: '네트워크 연결이 끊겼어요.',
-};
-
-export const MAX_DURATION_NOTICE =
-  '최대 통화 시간에 가까워졌어요. 곧 통화를 마무리하고 요약해 드릴게요.';

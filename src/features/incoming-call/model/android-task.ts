@@ -2,7 +2,9 @@ import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
 
 import { declineCheckInCall } from '@/entities/check-in-call';
+import { tr, useLangStore } from '@/shared/lib/i18n';
 
+import { messages } from './messages';
 import { parseIncomingCall } from './payload';
 
 export const CALL_TASK = 'CHECK_IN_CALL_TASK';
@@ -18,26 +20,28 @@ const available = () =>
 
 async function ring(checkInCallId: number, callerName: string) {
   const Notifications = await import('expo-notifications');
+  if (!useLangStore.persist.hasHydrated()) await useLangStore.persist.rehydrate();
+  const t = tr(messages);
   await Notifications.setNotificationChannelAsync(CALL_CHANNEL, {
-    name: '안부 전화',
+    name: t.channel,
     importance: Notifications.AndroidImportance.MAX,
     vibrationPattern: [0, 600, 400, 600, 400, 600],
     sound: 'default',
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
   });
   await Notifications.setNotificationCategoryAsync(CALL_CATEGORY, [
-    { identifier: ACCEPT, buttonTitle: '받기', options: { opensAppToForeground: true } },
+    { identifier: ACCEPT, buttonTitle: t.accept, options: { opensAppToForeground: true } },
     {
       identifier: DECLINE,
-      buttonTitle: '거절',
+      buttonTitle: t.decline,
       options: { opensAppToForeground: false, isDestructive: true },
     },
   ]);
   await Notifications.scheduleNotificationAsync({
     identifier: `check-in-call-${checkInCallId}`,
     content: {
-      title: `${callerName}에게서 전화가 왔어요`,
-      body: '받으면 바로 통화가 시작돼요',
+      title: t.title(callerName),
+      body: t.body,
       categoryIdentifier: CALL_CATEGORY,
       data: { type: 'CHECK_IN_CALL', checkInCallId, callerName },
       priority: Notifications.AndroidNotificationPriority.MAX,

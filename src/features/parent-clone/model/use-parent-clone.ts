@@ -1,5 +1,8 @@
 import { parentName, useClones, type Clone } from '@/entities/clone';
+import { useT } from '@/shared/lib/i18n';
 import { useMyMemberId } from '@/shared/lib/member-id';
+
+import { messages } from './messages';
 
 export function useParentClone(): { clone: Clone | undefined; isPending: boolean } {
   const me = useMyMemberId();
@@ -13,5 +16,6 @@ export function useParentClone(): { clone: Clone | undefined; isPending: boolean
 
 export function useMyParentName(): string {
   const { clone } = useParentClone();
-  return clone ? parentName(clone.parentLabel) : '부모님';
+  const t = useT(messages);
+  return clone ? parentName(clone.parentLabel) : t.parents;
 }

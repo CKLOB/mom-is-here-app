@@ -1,14 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 
-import { permInfo, useStore, type PermKey } from '@/entities/demo';
+import { usePermInfo, useStore, type PermKey } from '@/entities/demo';
+import { useT } from '@/shared/lib/i18n';
 import { Cta, IconDot, Note, Sheet, Text } from '@/shared/ui';
 
-const ALT: Record<PermKey, string> = {
-  mic: '키보드로 할게요',
-  calendar: '직접 넣을게요',
-  push: '나중에 할게요',
-};
+import { messages } from './messages';
 
 type Pending = { ok: () => void; alt?: () => void };
 
@@ -19,7 +16,8 @@ export function usePermission(k: PermKey) {
   const [pending, setPending] = useState<Pending | null>(null);
   const request = (ok: () => void, alt?: () => void) =>
     state === 'granted' ? ok() : setPending({ ok, alt });
-  const info = permInfo[k];
+  const t = useT(messages);
+  const info = usePermInfo()[k];
   const close = () => setPending(null);
   const run = (fn?: () => void) => {
     close();
@@ -32,47 +30,47 @@ export function usePermission(k: PermKey) {
       {state === 'denied' ? (
         <>
           <Text variant="head" weight="bold" className="mt-4">
-            {info.title} 권한이 꺼져 있어요
+            {t.offTitle(info.title)}
           </Text>
           <Text variant="sub" tone="text2" className="mt-1.5">
-            휴대폰 설정 › 엄마왔다 › {info.title}에서 켤 수 있어요. {info.without}.
+            {t.offBody(info.title, info.without)}
           </Text>
           <View className="mt-6 gap-2">
             <Cta
               onPress={() => {
                 close();
-                Linking.openSettings().catch(() => showToast('설정을 열지 못했어요'));
+                Linking.openSettings().catch(() => showToast(t.openSettingsFailed));
               }}>
-              휴대폰 설정 열기
+              {t.openSettings}
             </Cta>
             <Cta tone="fill" onPress={() => run(pending?.alt)}>
-              {ALT[k]}
+              {t.alt[k]}
             </Cta>
           </View>
         </>
       ) : (
         <>
           <Text variant="head" weight="bold" className="mt-4">
-            {info.title} 권한이 필요해요
+            {t.needTitle(info.title)}
           </Text>
           <Text variant="sub" tone="text2" className="mt-1.5">
-            {`${info.why}.\n다음 화면에서 휴대폰이 한 번 더 물어봐요.`}
+            {t.needBody(info.why)}
           </Text>
-          <Note className="mt-4">{`허용하지 않아도 괜찮아요.\n${info.without}.`}</Note>
+          <Note className="mt-4">{t.okWithout(info.without)}</Note>
           <View className="mt-6 gap-2">
             <Cta
               onPress={() => {
                 setPerm(k, 'granted');
                 run(pending?.ok);
               }}>
-              계속하기
+              {t.continue}
             </Cta>
             <Cta
               tone="fill"
               onPress={() => {
                 run(pending?.alt);
               }}>
-              {ALT[k]}
+              {t.alt[k]}
             </Cta>
           </View>
         </>

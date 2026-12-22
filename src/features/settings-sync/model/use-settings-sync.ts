@@ -17,6 +17,9 @@ import {
   type CheckInSlot,
   type StyleId,
 } from '@/entities/demo';
+import { tr } from '@/shared/lib/i18n';
+
+import { messages } from './messages';
 
 const STYLE_TO_CODE: Record<StyleId, AiStyleCode> = {
   gentle: 'GENTLE',
@@ -103,7 +106,7 @@ export function useSettingsSync() {
   const putCheckIn = useUpdateCheckInSetting();
   const consentList = useConsents().data;
   const agreed = (type: ConsentType) => consentList?.find((c) => c.consentType === type)?.agreed;
-  const failed = () => showToast('저장하지 못했어요. 다시 시도해 주세요');
+  const failed = () => showToast(tr(messages).saveFailed);
   const putStyle = useUpdateAiStyle();
   const putConsent = useUpdateConsent();
   const putCalendar = useUpdateCalendarSetting((b) =>
