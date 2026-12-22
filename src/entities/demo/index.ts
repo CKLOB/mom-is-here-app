@@ -1,5 +1,15 @@
 export * from './model/mock';
 export {
+  PERM_ICON,
+  useCloneSteps,
+  useDemoText,
+  usePermInfo,
+  useQuickAsks,
+  useRegionLabel,
+  useStyles,
+  useTerms,
+} from './model/texts';
+export {
   useStore,
   type CheckInCycle,
   type CheckInSetting,

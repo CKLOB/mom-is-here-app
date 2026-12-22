@@ -4,12 +4,19 @@ import { cn } from '@/shared/lib/cn';
 import { Tag, Text } from '@/shared/ui';
 
 import type { Basis, Source } from '../model/mock';
+import { useDemoText } from '../model/texts';
 
 export function BasisTag({ basis }: { basis: Basis }) {
-  return basis === 'observed' ? <Tag>기록</Tag> : <Tag tone="line">추정 · 확인해줘</Tag>;
+  const t = useDemoText();
+  return basis === 'observed' ? (
+    <Tag>{t.basisObserved}</Tag>
+  ) : (
+    <Tag tone="line">{t.basisEstimated}</Tag>
+  );
 }
 
 export function SourceTag({ source }: { source: Source }) {
+  const t = useDemoText();
   const fam = source.type === 'family';
   const tone = fam ? 'accentInk' : 'text2';
   return (
@@ -20,14 +27,14 @@ export function SourceTag({ source }: { source: Source }) {
         fam ? 'border border-accent-line' : 'bg-fill',
       )}>
       <Text variant="tiny" weight="medium" tone={tone} className="opacity-60">
-        {fam ? '가족' : source.type === 'common' ? '공통' : '사용자'}
+        {fam ? t.sourceFamily : source.type === 'common' ? t.sourceCommon : t.sourceCommunity}
       </Text>
       <Text variant="tiny" weight="medium" tone={tone} numberOfLines={1} className="shrink">
         {source.label}
       </Text>
       {!!source.checked && (
         <Text variant="tiny" weight="medium" tone={tone} className="opacity-60">
-          · {source.checked} 확인
+          {t.checked(source.checked)}
         </Text>
       )}
     </View>

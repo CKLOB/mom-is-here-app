@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { tr } from '@/shared/lib/i18n';
+
 import {
   answerInterview,
   approveProfile,
@@ -12,6 +14,7 @@ import {
   requestClone,
   type ParentLabel,
 } from '../api/clone';
+import { messages } from './messages';
 
 const KEY = ['clones'] as const;
 const interviewKey = (id: number) => ['clone-interview', id] as const;
@@ -27,7 +30,10 @@ export function useRequestClone() {
   });
 }
 
-export const parentName = (label: ParentLabel) => (label === 'DAD' ? '아빠' : '엄마');
+export const parentName = (label: ParentLabel) => {
+  const t = tr(messages);
+  return label === 'DAD' ? t.dad : t.mom;
+};
 
 export const useInterview = (cloneId?: number) =>
   useQuery({
