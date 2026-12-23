@@ -1,5 +1,6 @@
 export {
   type CreateRoutineBody,
+  type CycleSuggestion,
   type Routine,
   type RoutineCategory,
   type UpdateRoutineBody,
