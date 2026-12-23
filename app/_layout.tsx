@@ -2,7 +2,14 @@ import '../global.css';
 
 import { useFonts } from 'expo-font';
 import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavThemeProvider } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  type Href,
+  router,
+  Stack,
+  ThemeProvider as NavThemeProvider,
+} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useSyncExternalStore } from 'react';
@@ -54,6 +61,7 @@ function useHydrated() {
 function Navigation() {
   const { scheme, colors } = useTheme();
   const onboarded = useStore((s) => s.onboarded);
+  const pendingInvite = useStore((s) => s.pendingInvite);
   const toast = useStore((s) => s.toast);
   const forceLight = useForcedLightStatusBar();
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
@@ -76,6 +84,16 @@ function Navigation() {
       showToast(tr(m).expired);
     });
   }, []);
+
+  // 로그인 전에 연 초대 링크로 돌아간다. 로그인 화면이 홈으로 보낸 다음에 쌓이도록 한 틱 미룬다
+  useEffect(() => {
+    if (!onboarded || !pendingInvite) return;
+    const id = setTimeout(() => {
+      useStore.getState().set({ pendingInvite: null });
+      router.push(pendingInvite as Href);
+    });
+    return () => clearTimeout(id);
+  }, [onboarded, pendingInvite]);
 
   return (
     <NavThemeProvider value={navTheme}>

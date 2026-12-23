@@ -2,6 +2,7 @@ import { defineMessages } from '@/shared/lib/i18n';
 
 export const messages = defineMessages({
   ko: {
+    loginFirst: '로그인하면 이 초대를 이어서 수락할 수 있어요',
     failed: '처리하지 못했어요',
     names: { parent: '부모님', mom: '엄마', dad: '아빠' },
     declinedTitle: '초대를 거절했어요',
@@ -35,6 +36,7 @@ export const messages = defineMessages({
     agreeText: '초대 수락 · 이용 범위 동의',
   },
   en: {
+    loginFirst: 'Log in to continue with this invite',
     failed: "Couldn't do that",
     names: { parent: 'Parent', mom: 'Mom', dad: 'Dad' },
     declinedTitle: 'Invite declined',
@@ -68,6 +70,7 @@ export const messages = defineMessages({
     agreeText: 'Accept invite · Agree to scope of use',
   },
   ja: {
+    loginFirst: 'ログインすると、この招待の続きから承認できます',
     failed: '処理できませんでした',
     names: { parent: '親', mom: 'お母さん', dad: 'お父さん' },
     declinedTitle: '招待を断りました',
