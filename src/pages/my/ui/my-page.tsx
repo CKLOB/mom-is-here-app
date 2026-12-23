@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { usePersonas } from '@/entities/ai-persona';
 import { useRegionLabel, useStore, useStyles } from '@/entities/demo';
@@ -132,8 +132,17 @@ export function MyPage() {
             on={s.calendarLinked}
             onChange={() => {
               if (s.calendarLinked) {
-                s.set({ calendarLinked: false });
-                s.showToast(t.calendarOff);
+                Alert.alert(t.calendarOffTitle, t.calendarOffBody, [
+                  { text: t.cancel, style: 'cancel' },
+                  {
+                    text: t.calendarOffConfirm,
+                    style: 'destructive',
+                    onPress: () => {
+                      s.set({ calendarLinked: false });
+                      s.showToast(t.calendarOff);
+                    },
+                  },
+                ]);
               } else {
                 calendar.request(
                   () => s.set({ calendarLinked: true }),
