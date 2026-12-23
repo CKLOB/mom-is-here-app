@@ -16,6 +16,14 @@ export type Routine = {
   createdAt: string;
   weekdays?: Weekday[];
   notificationEnabled?: boolean;
+  recordedCycleDays?: number | null;
+  cycleSuggestion?: CycleSuggestion | null;
+};
+
+export type CycleSuggestion = {
+  currentCycleDays: number;
+  suggestedCycleDays: number;
+  intervalCount: number;
 };
 
 export type CreateRoutineBody = {
@@ -45,6 +53,15 @@ export const completeRoutine = (id: number, completedAt?: string) =>
 
 export const postponeRoutine = (id: number, days: number) =>
   request<Routine>(`/v1/routines/${id}/postpone`, { method: 'POST', body: { days } });
+
+export const acceptCycleSuggestion = (id: number, cycleDays: number) =>
+  request<Routine>(`/v1/routines/${id}/cycle-suggestion/accept`, {
+    method: 'POST',
+    body: { cycleDays },
+  });
+
+export const rejectCycleSuggestion = (id: number) =>
+  request<Routine>(`/v1/routines/${id}/cycle-suggestion/reject`, { method: 'POST' });
 
 export const deleteRoutine = (id: number) =>
   request<void>(`/v1/routines/${id}`, { method: 'DELETE' });

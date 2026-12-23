@@ -4,11 +4,13 @@ import { useCallback } from 'react';
 import { tempId } from '@/shared/lib/temp-id';
 
 import {
+  acceptCycleSuggestion,
   completeRoutine,
   createRoutine,
   deleteRoutine,
   fetchRoutines,
   postponeRoutine,
+  rejectCycleSuggestion,
   updateRoutine,
   type CreateRoutineBody,
   type Routine,
@@ -133,5 +135,28 @@ export function useRoutineActions() {
     onSettled: refresh,
   });
 
-  return { create, update, complete, postpone, remove };
+  const acceptSuggestion = useMutation({
+    mutationFn: ({ id, cycleDays }: { id: number; cycleDays: number }) =>
+      acceptCycleSuggestion(id, cycleDays),
+    onMutate: ({ id, cycleDays }) =>
+      optimistic(
+        patch(id, (r) => ({
+          ...r,
+          cycleDays,
+          cycleSuggestion: null,
+          nextDueAt: r.lastCompletedAt ? nextDueAt(r.lastCompletedAt, cycleDays) : r.nextDueAt,
+        })),
+      ),
+    onError: (_e, _v, ctx) => rollback(ctx),
+    onSettled: refresh,
+  });
+
+  const rejectSuggestion = useMutation({
+    mutationFn: rejectCycleSuggestion,
+    onMutate: (id: number) => optimistic(patch(id, (r) => ({ ...r, cycleSuggestion: null }))),
+    onError: (_e, _id, ctx) => rollback(ctx),
+    onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+
+  return { create, update, complete, postpone, remove, acceptSuggestion, rejectSuggestion };
 }
