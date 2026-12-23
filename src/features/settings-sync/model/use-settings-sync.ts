@@ -10,7 +10,6 @@ import {
 } from '@/entities/check-in-call';
 import { useConsents, useUpdateConsent, type ConsentType } from '@/entities/consent';
 import {
-  toRegion,
   useStore,
   type CheckInCycle,
   type CheckInSetting,
@@ -119,10 +118,22 @@ export function useSettingsSync() {
     putStyle.mutate(STYLE_TO_CODE[v], { onError: failed }),
   );
 
+  // 새 사용자는 서버에 지역이 없다. useTwoWay는 처음 받은 서버 값을 따르므로 로컬 지역과 같다고 보고 보내지 않는다.
+  // 그래서 비어 있으면 온보딩에서 고른 지역을 한 번 채운다.
+  const regionFilled = useRef(false);
+  useEffect(() => {
+    if (!calendar || calendar.regionCode || !consentList || regionFilled.current) return;
+    regionFilled.current = true;
+    const withdrawn = calendar.enabled && agreed('CALENDAR_INTEGRATION') === false;
+    putCalendar.mutate(
+      { enabled: calendar.enabled && !withdrawn, regionCode: region },
+      { onError: () => (regionFilled.current = false) },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calendar, consentList]);
+
   useTwoWay(
-    calendar
-      ? { enabled: calendar.enabled, region: toRegion(calendar.regionCode ?? region) }
-      : undefined,
+    calendar ? { enabled: calendar.enabled, region: calendar.regionCode ?? region } : undefined,
     { enabled: calendarLinked, region },
     (v) => set({ calendarLinked: v.enabled, region: v.region }),
     (v) => {
