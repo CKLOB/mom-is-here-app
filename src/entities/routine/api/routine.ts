@@ -18,6 +18,7 @@ export type Routine = {
   notificationEnabled?: boolean;
   recordedCycleDays?: number | null;
   cycleSuggestion?: CycleSuggestion | null;
+  oneTime?: boolean;
 };
 
 export type CycleSuggestion = {
@@ -31,6 +32,7 @@ export type CreateRoutineBody = {
   category: RoutineCategory;
   initialCycleDays?: number;
   weekdays?: Weekday[];
+  dueOn?: string;
 };
 
 export type UpdateRoutineBody = {

@@ -74,9 +74,14 @@ export function useRoutineActions() {
         weekdays: body.weekdays ?? [],
         notificationEnabled: notificationEnabled ?? true,
         source: 'OBSERVED',
-        lastCompletedAt: last,
-        nextDueAt: body.initialCycleDays ? nextDueAt(last, body.initialCycleDays) : undefined,
+        lastCompletedAt: body.dueOn ? undefined : last,
+        nextDueAt: body.dueOn
+          ? new Date(`${body.dueOn}T18:00:00`).toISOString()
+          : body.initialCycleDays
+            ? nextDueAt(last, body.initialCycleDays)
+            : undefined,
         createdAt: now,
+        oneTime: !!body.dueOn,
       };
       await optimistic((list) => [...list, routine]);
       return { id: routine.id };

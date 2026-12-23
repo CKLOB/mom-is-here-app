@@ -9,6 +9,7 @@ export const messages = defineMessages({
     tomorrow: '내일',
     date: (mo: number, d: number) => `${mo}월 ${d}일`,
     learning: '주기 알아가는 중',
+    once: '한 번만',
     daily: '매일',
     every: (n: number) => `${n}일마다`,
     weekdays: {
@@ -30,6 +31,7 @@ export const messages = defineMessages({
     tomorrow: 'Tomorrow',
     date: (mo: number, d: number) => `${MONTHS[mo - 1]} ${d}`,
     learning: 'Learning your cycle',
+    once: 'Once',
     daily: 'Daily',
     every: (n: number) => `Every ${n} days`,
     weekdays: {
@@ -56,6 +58,7 @@ export const messages = defineMessages({
     tomorrow: '明日',
     date: (mo: number, d: number) => `${mo}月${d}日`,
     learning: '周期を学習中',
+    once: '1回だけ',
     daily: '毎日',
     every: (n: number) => `${n}日ごと`,
     weekdays: {
