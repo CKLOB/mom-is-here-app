@@ -14,6 +14,7 @@ import '@/features/incoming-call';
 import { setSessionExpiredHandler } from '@/shared/api';
 import { fontFiles } from '@/shared/config';
 import { defineMessages, tr, useLangStore } from '@/shared/lib/i18n';
+import { useForcedLightStatusBar } from '@/shared/lib/status-bar';
 import { ThemeProvider, useTheme } from '@/shared/lib/theme';
 import { Toast } from '@/shared/ui';
 
@@ -54,6 +55,7 @@ function Navigation() {
   const { scheme, colors } = useTheme();
   const onboarded = useStore((s) => s.onboarded);
   const toast = useStore((s) => s.toast);
+  const forceLight = useForcedLightStatusBar();
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {
     ...base,
@@ -93,7 +95,7 @@ function Navigation() {
         </Stack.Protected>
       </Stack>
       {!!toast && <Toast message={toast} />}
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <StatusBar style={scheme === 'dark' || forceLight ? 'light' : 'dark'} />
     </NavThemeProvider>
   );
 }
