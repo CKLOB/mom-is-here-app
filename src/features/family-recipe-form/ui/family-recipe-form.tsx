@@ -43,9 +43,8 @@ export function FamilyRecipeForm({
       {
         kind: 'RECIPE',
         title: title.trim(),
-        body:
-          [memo.trim(), minutes ? t.cookTime(minutes) : ''].filter(Boolean).join('\n') ||
-          title.trim(),
+        body: memo.trim(),
+        cookMinutes: Number(minutes) >= 1 ? Math.min(Number(minutes), 1440) : undefined,
         ingredients: ings
           .filter((i) => i.name.trim())
           .map((i) => ({ name: i.name.trim(), quantity: i.qty.trim() || undefined })),

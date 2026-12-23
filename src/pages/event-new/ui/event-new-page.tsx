@@ -1,54 +1,100 @@
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 
 import { useCreateEvent } from '@/entities/calendar';
 import { useStore } from '@/entities/demo';
-import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
-import { AppBar, BottomCTA, Cta, Field, Note, Screen, Text } from '@/shared/ui';
+import { AppBar, BottomCTA, Cta, Field, Note, Screen, Text, Toggle } from '@/shared/ui';
 
+import { dateKey, parseDate } from './date';
+import { DateSheet } from './date-sheet';
 import { messages } from './messages';
 import { TimeSheet } from './time-sheet';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+type Picker = 'startDate' | 'startTime' | 'endDate' | 'endTime';
+
+function initial(date?: string) {
+  const day = date && DAY_RE.test(date) ? date : dateKey(new Date());
+  return { allDay: false, startDate: day, startTime: '19:00', endDate: day, endTime: '20:00' };
+}
+
 export function EventNewPage() {
   const s = useStore();
   const t = useT(messages);
+  const { date } = useLocalSearchParams<{ date?: string }>();
   const create = useCreateEvent();
-  const days = useMemo(
-    () =>
-      Array.from({ length: 14 }, (_, i) => {
-        const d = new Date();
-        d.setDate(d.getDate() + i);
-        return d;
-      }),
-    [],
-  );
-  const [pick, setPick] = useState(0);
+  const [form, setForm] = useState(() => initial(date));
   const [title, setTitle] = useState('');
-  const [time, setTime] = useState('19:00');
   const [place, setPlace] = useState('');
-  const [timeOpen, setTimeOpen] = useState(false);
-  const [timeKey, setTimeKey] = useState(0);
-  const submit = () => {
-    const [h, m] = time.split(':').map(Number);
-    const startAt = new Date(days[pick]);
-    startAt.setHours(h, m, 0, 0);
-    const endAt = new Date(startAt.getTime() + 60 * 60 * 1000);
-    const name = place.trim() ? `${title.trim()} · ${place.trim()}` : title.trim();
-    create.mutate(
-      { title: name, startAt: startAt.toISOString(), endAt: endAt.toISOString() },
-      {
-        onSuccess: () => {
-          s.showToast(t.added(startAt.getMonth() + 1, startAt.getDate()));
-          back();
-        },
-        onError: () => s.showToast(t.addFailed),
-      },
-    );
+  const [open, setOpen] = useState<Picker | null>(null);
+  const [sheetKey, setSheetKey] = useState(0);
+
+  const startAt = parseDate(form.startDate, form.allDay ? '00:00' : form.startTime);
+  const endAt = form.allDay
+    ? parseDate(form.endDate, '00:00', 1)
+    : parseDate(form.endDate, form.endTime);
+  const valid = endAt > startAt;
+
+  const show = (p: Picker) => {
+    setSheetKey((n) => n + 1);
+    setOpen(p);
   };
+  const setStartDate = (v: string) =>
+    setForm((f) => ({ ...f, startDate: v, endDate: f.endDate < v ? v : f.endDate }));
+
+  const submit = () => {
+    const name = place.trim() ? `${title.trim()} · ${place.trim()}` : title.trim();
+    const body = { title: name, startAt: startAt.toISOString(), endAt: endAt.toISOString() };
+    create.mutate(body, {
+      onSuccess: () => {
+        s.showToast(t.added(startAt.getMonth() + 1, startAt.getDate()));
+        back();
+      },
+      onError: () => s.showToast(t.addFailed),
+    });
+  };
+
+  const dateLabel = (v: string) => {
+    const d = parseDate(v);
+    return t.dateLabel(d.getMonth() + 1, d.getDate(), t.week[d.getDay()]);
+  };
+  const pickerButton = (p: Picker, label: string, value: string) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={() => show(p)}
+      className="h-[52px] flex-1 justify-center rounded-inset bg-inset px-4 active:opacity-70">
+      <Text weight="medium">{value}</Text>
+    </Pressable>
+  );
+  const range = (which: 'start' | 'end') => (
+    <>
+      <Text variant="meta" tone="text3" className="mb-2 mt-5">
+        {which === 'start' ? t.start : t.end}
+      </Text>
+      <View className="flex-row gap-2">
+        {pickerButton(
+          `${which}Date`,
+          which === 'start' ? t.startDate : t.endDate,
+          dateLabel(which === 'start' ? form.startDate : form.endDate),
+        )}
+        {!form.allDay &&
+          pickerButton(
+            `${which}Time`,
+            which === 'start' ? t.startTime : t.endTime,
+            which === 'start' ? form.startTime : form.endTime,
+          )}
+      </View>
+    </>
+  );
+
+  const sheetDate = open === 'endDate' ? form.endDate : form.startDate;
+  const sheetTime = open === 'endTime' ? form.endTime : form.startTime;
 
   return (
     <>
@@ -56,7 +102,9 @@ export function EventNewPage() {
         header={<AppBar title={t.title} onBack={back} />}
         footer={
           <BottomCTA>
-            <Cta disabled={!title.trim() || !s.calendarLinked || create.isPending} onPress={submit}>
+            <Cta
+              disabled={!title.trim() || !valid || !s.calendarLinked || create.isPending}
+              onPress={submit}>
               {t.submit}
             </Cta>
           </BottomCTA>
@@ -70,71 +118,53 @@ export function EventNewPage() {
               onChangeText={setTitle}
               placeholder={t.eventPlaceholder}
             />
-            <Text variant="meta" tone="text3" className="mt-5">
-              {t.date}
-            </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              className="-mx-1 mt-2 grow-0"
-              contentContainerClassName="gap-1.5 px-1">
-              {days.map((dt, i) => {
-                const on = pick === i;
-                return (
-                  <Pressable
-                    key={i}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
-                    onPress={() => setPick(i)}
-                    className={cn(
-                      'h-14 w-12 shrink-0 items-center justify-center rounded-inset active:opacity-70',
-                      on ? 'bg-toast' : 'bg-fill',
-                    )}>
-                    <Text variant="tiny" weight="medium" tone={on ? 'onAccent' : 'text3'}>
-                      {t.week[dt.getDay()]}
-                    </Text>
-                    <Text weight="semibold" tone={on ? 'onAccent' : 'text2'}>
-                      {dt.getDate()}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-            <View className="mt-5 flex-row gap-2">
-              <View className="flex-1">
-                <Text variant="meta" tone="text3" className="mb-2">
-                  {t.time}
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t.time}
-                  onPress={() => {
-                    setTimeKey((n) => n + 1);
-                    setTimeOpen(true);
-                  }}
-                  className="h-[52px] justify-center rounded-inset bg-inset px-4 active:opacity-70">
-                  <Text weight="medium">{time}</Text>
-                </Pressable>
-              </View>
-              <View className="flex-1">
-                <Field
-                  label={t.place}
-                  value={place}
-                  onChangeText={setPlace}
-                  placeholder={t.placePlaceholder}
-                />
-              </View>
+            <View className="mt-5 flex-row items-center">
+              <Text weight="medium" className="flex-1">
+                {t.allDay}
+              </Text>
+              <Toggle
+                label={t.allDay}
+                on={form.allDay}
+                onChange={() => setForm((f) => ({ ...f, allDay: !f.allDay }))}
+              />
+            </View>
+            {range('start')}
+            {range('end')}
+            {!valid && (
+              <Text variant="sub" tone="danger" className="mt-2">
+                {t.endBeforeStart}
+              </Text>
+            )}
+            <View className="mt-5">
+              <Field
+                label={t.place}
+                value={place}
+                onChangeText={setPlace}
+                placeholder={t.placePlaceholder}
+              />
             </View>
           </View>
         </View>
       </Screen>
+      <DateSheet
+        key={`d${sheetKey}`}
+        visible={open === 'startDate' || open === 'endDate'}
+        title={open === 'endDate' ? t.endDate : t.startDate}
+        value={sheetDate}
+        onSave={(v) =>
+          open === 'endDate' ? setForm((f) => ({ ...f, endDate: v })) : setStartDate(v)
+        }
+        onClose={() => setOpen(null)}
+      />
       <TimeSheet
-        key={timeKey}
-        visible={timeOpen}
-        title={t.time}
-        value={time}
-        onSave={setTime}
-        onClose={() => setTimeOpen(false)}
+        key={`t${sheetKey}`}
+        visible={open === 'startTime' || open === 'endTime'}
+        title={open === 'endTime' ? t.endTime : t.startTime}
+        value={sheetTime}
+        onSave={(v) =>
+          setForm((f) => (open === 'endTime' ? { ...f, endTime: v } : { ...f, startTime: v }))
+        }
+        onClose={() => setOpen(null)}
       />
     </>
   );

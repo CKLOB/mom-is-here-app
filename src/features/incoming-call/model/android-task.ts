@@ -12,6 +12,16 @@ export const CALL_CATEGORY = 'checkincall';
 export const CALL_CHANNEL = 'incoming-call';
 export const ACCEPT = 'accept';
 export const DECLINE = 'decline';
+/** 서버가 응답 없는 안부 전화를 놓친 전화로 바꾸는 시간(ring-timeout-seconds)과 맞춘다 */
+export const RING_TIMEOUT_MS = 60_000;
+
+export const callNotificationId = (checkInCallId: number) => `check-in-call-${checkInCallId}`;
+
+/** 울리는 알림을 지운다. 놓친 전화 안내는 서버가 따로 보낸다 */
+export async function clearCallNotification(checkInCallId: number) {
+  const Notifications = await import('expo-notifications');
+  await Notifications.dismissNotificationAsync(callNotificationId(checkInCallId));
+}
 
 const available = () =>
   Platform.OS === 'android' &&
@@ -38,7 +48,7 @@ async function ring(checkInCallId: number, callerName: string) {
     },
   ]);
   await Notifications.scheduleNotificationAsync({
-    identifier: `check-in-call-${checkInCallId}`,
+    identifier: callNotificationId(checkInCallId),
     content: {
       title: t.title(callerName),
       body: t.body,
@@ -50,6 +60,9 @@ async function ring(checkInCallId: number, callerName: string) {
     },
     trigger: { channelId: CALL_CHANNEL },
   });
+  // Android 알림에는 정해진 시간 뒤 사라지게 하는 옵션이 없어 타이머로 지운다.
+  // 그 사이 프로세스가 정리되면 못 지울 수 있어, 앱을 열 때도 지난 알림을 지운다(use-incoming-call)
+  setTimeout(() => clearCallNotification(checkInCallId).catch(() => undefined), RING_TIMEOUT_MS);
 }
 
 if (available()) {
@@ -63,11 +76,8 @@ if (available()) {
     const isResponse = !!data && typeof data === 'object' && 'actionIdentifier' in data;
     if (isResponse) {
       if ((data as { actionIdentifier?: string }).actionIdentifier === DECLINE) {
-        const Notifications = await import('expo-notifications');
         await declineCheckInCall(call.checkInCallId).catch(() => undefined);
-        await Notifications.dismissNotificationAsync(`check-in-call-${call.checkInCallId}`).catch(
-          () => undefined,
-        );
+        await clearCallNotification(call.checkInCallId).catch(() => undefined);
       }
       return;
     }

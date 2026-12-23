@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { retryTransient } from '@/shared/api';
+
 import { fetchConsents, updateConsent, type Consent, type ConsentType } from '../api/consent';
 
 const KEY = ['consents'] as const;
@@ -9,6 +11,7 @@ export const useConsents = () => useQuery({ queryKey: KEY, queryFn: fetchConsent
 export function useUpdateConsent() {
   const qc = useQueryClient();
   return useMutation({
+    ...retryTransient,
     mutationFn: ({ type, agreed }: { type: ConsentType; agreed: boolean }) =>
       updateConsent(type, agreed),
     onMutate: async ({ type, agreed }) => {

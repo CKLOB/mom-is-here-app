@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { useUpdateAiStyle } from '@/entities/ai-style';
 import { regions, useRegionLabel, useStore, useStyles } from '@/entities/demo';
 import { completeOnboarding, useMyProfile, useUpdateDisplayName } from '@/entities/member';
+import { createStarterRoutines, useRefreshRoutines, type StarterRoutine } from '@/entities/routine';
 import { useOnboardingDraft } from '../model/draft';
 import { InviteSheet } from '@/features/invite';
 import { LoginCancelled, LoginUnavailable, signIn } from '@/features/auth';
@@ -43,6 +44,15 @@ const AREA_ROWS = [AREAS.slice(0, 4), AREAS.slice(4)];
 const LAUNDRY_MIN = 1;
 const LAUNDRY_MAX = 30;
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'] as const;
+const WEEKDAY = {
+  월: 'MONDAY',
+  화: 'TUESDAY',
+  수: 'WEDNESDAY',
+  목: 'THURSDAY',
+  금: 'FRIDAY',
+  토: 'SATURDAY',
+  일: 'SUNDAY',
+} as const;
 
 const STEP_ART: IllustName[] = ['house', 'list', 'bubble', 'calendar', 'heart'];
 const INVITEES = ['부모님', '형제자매', '친구'] as const;
@@ -113,14 +123,32 @@ export function OnboardingPage() {
   const updateName = useUpdateDisplayName();
   const push = usePermission('push');
   const putStyle = useUpdateAiStyle();
+  const refreshRoutines = useRefreshRoutines();
+  const saveRoutines = () => {
+    const weekdays = DAYS.filter((d) => trash.includes(d)).map((d) => WEEKDAY[d]);
+    const routines: StarterRoutine[] = [
+      { name: t.laundryRoutine, category: 'LAUNDRY', initialCycleDays: laundry },
+    ];
+    if (weekdays.length) routines.push({ name: t.trashRoutine, category: 'RECYCLING', weekdays });
+    return createStarterRoutines(routines).then(
+      () => true,
+      () => false,
+    );
+  };
+  const finishing = useRef(false);
   const go = async () => {
+    if (finishing.current) return;
+    finishing.current = true;
     if (name.trim() && name.trim() !== profile?.displayName)
       await updateName.mutateAsync(name.trim()).catch(() => {});
     set({ region });
     await putStyle.mutateAsync(toAiStyleCode(style)).catch(() => {});
+    const routinesSaved = await saveRoutines();
+    void refreshRoutines();
     await completeOnboarding().catch(() => {});
     finish(style, areas);
     useOnboardingDraft.getState().reset();
+    if (!routinesSaved) showToast(t.routinesFailed);
     router.replace('/');
   };
   const done = () =>

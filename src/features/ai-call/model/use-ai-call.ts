@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useRefreshRoutines, type CreateRoutineBody } from '@/entities/routine';
 import { ApiError, request } from '@/shared/api';
-import { checkInCallNative } from '@/shared/lib/check-in-call-native';
+import { checkInCallNative, waitForCallAudio } from '@/shared/lib/check-in-call-native';
 import { tr } from '@/shared/lib/i18n';
 
 import { endAiCall, registerAiCallTask, startAiCall, type StartAiCallBody } from '../api/ai-calls';
@@ -100,10 +100,12 @@ export function useAiCall() {
       checkIn.current = body.checkInCallId ?? null;
       muted.current = false;
       gotSummary.current = false;
+      const { checkInCallId } = body;
       try {
         const device = createDeviceAudio(
           (frame) => session.current?.sendAudio(frame),
           speaker.current,
+          checkInCallId ? () => waitForCallAudio(checkInCallId) : undefined,
         );
         audio.current = device;
         await device.start();

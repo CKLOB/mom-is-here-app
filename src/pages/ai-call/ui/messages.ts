@@ -3,6 +3,10 @@ import { defineMessages } from '@/shared/lib/i18n';
 export const messages = defineMessages({
   ko: {
     personas: { MOM: 'AI 엄마', DAD: 'AI 아빠' },
+    voiceOffTitle: '음성 대화가 꺼져 있어요',
+    voiceOffSub:
+      '통화하려면 음성 이용에 동의해야 해요. 말한 내용은 답변을 만드는 데만 쓰고 녹음하지 않아요.',
+    voiceAgree: '동의하고 켜기',
     clone: (n: string) => `${n} 클론`,
     registered: (name: string, cycle: string) => `'${name}' 루틴을 만들었어요 · ${cycle}`,
     registerFailed: '등록하지 못했어요. 다시 시도해 주세요',
@@ -43,6 +47,10 @@ export const messages = defineMessages({
   },
   en: {
     personas: { MOM: 'AI Mom', DAD: 'AI Dad' },
+    voiceOffTitle: 'Voice chat is off',
+    voiceOffSub:
+      "You need to agree to voice use to make a call. What you say is only used to create answers, and calls aren't recorded.",
+    voiceAgree: 'Agree and turn on',
     clone: (n: string) => `${n} clone`,
     registered: (name: string, cycle: string) => `Created routine '${name}' · ${cycle}`,
     registerFailed: "Couldn't add it. Please try again",
@@ -84,6 +92,10 @@ export const messages = defineMessages({
   },
   ja: {
     personas: { MOM: 'AIママ', DAD: 'AIパパ' },
+    voiceOffTitle: '音声会話がオフになっています',
+    voiceOffSub:
+      '通話するには音声の利用に同意が必要です。話した内容は回答を作るためだけに使い、録音しません。',
+    voiceAgree: '同意してオンにする',
     clone: (n: string) => `${n}のクローン`,
     registered: (name: string, cycle: string) => `「${name}」のルーティンを作りました · ${cycle}`,
     registerFailed: '登録できませんでした。もう一度お試しください',

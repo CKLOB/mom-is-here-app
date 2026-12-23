@@ -24,7 +24,6 @@ export type Store = {
     voice: boolean;
     voiceClone: boolean;
     clone: boolean;
-    share: boolean;
   };
   toast: string | null;
   loginProvider: SocialProvider | null;
@@ -40,6 +39,8 @@ export type Store = {
   blockedTipAuthors: number[];
   perms: Record<PermKey, Perm>;
   pushAsked: boolean;
+  /** 로그인 전에 연 초대 링크의 앱 경로. 로그인을 마치면 이 화면으로 돌아간다 */
+  pendingInvite: string | null;
 
   finishOnboarding: (style: StyleId, areas: string[]) => void;
   setStyle: (s: StyleId) => void;
@@ -73,7 +74,6 @@ const seed = () => ({
     voice: true,
     voiceClone: false,
     clone: false,
-    share: true,
   },
   toast: null as string | null,
   loginProvider: null as SocialProvider | null,
@@ -89,6 +89,7 @@ const seed = () => ({
   blockedTipAuthors: [] as number[],
   perms: { mic: 'ask', calendar: 'granted', push: 'ask' } as Record<PermKey, Perm>,
   pushAsked: false,
+  pendingInvite: null as string | null,
 });
 
 const REMOVED = [

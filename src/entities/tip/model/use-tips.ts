@@ -9,6 +9,8 @@ import {
   reportTip,
   saveTip,
   unsaveTip,
+  updateTip,
+  type TipBody,
   type TipItem,
 } from '../api/tip';
 
@@ -27,6 +29,14 @@ export function useCreateTip() {
   return useMutation({
     mutationFn: createTip,
     onSuccess: () => qc.invalidateQueries({ queryKey: MINE }),
+  });
+}
+
+export function useUpdateTip() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: TipBody }) => updateTip(id, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['tips'] }),
   });
 }
 

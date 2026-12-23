@@ -110,11 +110,11 @@ export function MyGuidePage() {
       { onError: () => showToast(t.saveFailed) },
     );
   const need = g.supplies.filter((s) => !s.checked);
-  const addSupplies = () => {
-    need.forEach((s) =>
-      add.mutate({ name: s.content }, { onError: () => showToast(t.addFailed(s.content)) }),
-    );
-    showToast(t.added(need.length));
+  const addSupplies = async () => {
+    const results = await Promise.allSettled(need.map((s) => add.mutateAsync({ name: s.content })));
+    const ok = results.filter((r) => r.status === 'fulfilled').length;
+    const failed = results.length - ok;
+    showToast(failed === 0 ? t.added(ok) : ok === 0 ? t.addAllFailed : t.addedPartly(ok, failed));
   };
 
   return (
@@ -126,7 +126,10 @@ export function MyGuidePage() {
           <BottomCTA>
             <View className="flex-row gap-2">
               <View className="flex-1">
-                <Cta tone="fill" disabled={need.length === 0} onPress={addSupplies}>
+                <Cta
+                  tone="fill"
+                  disabled={need.length === 0 || add.isPending}
+                  onPress={addSupplies}>
                   {t.addSupplies}
                 </Cta>
               </View>

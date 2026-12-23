@@ -55,13 +55,24 @@ export function NagSettingsPage() {
     quietTo: toHM(server?.quietHoursEnd) ?? s.quietTo,
   };
   const enabled = server?.enabled ?? true;
+  const careOn = server?.careEnabled ?? true;
+  const familyOn = server?.familyEnabled ?? true;
   const snoozed = snoozedUntil(server);
-  const save = (patch: { enabled?: boolean; level?: 1 | 2 | 3; from?: string; to?: string }) => {
+  const save = (patch: {
+    enabled?: boolean;
+    level?: 1 | 2 | 3;
+    from?: string;
+    to?: string;
+    care?: boolean;
+    family?: boolean;
+  }) => {
     const next = {
       enabled: patch.enabled ?? enabled,
       intensity: levelToIntensity(patch.level ?? level),
       quietHoursStart: patch.from ?? quietVal.quietFrom,
       quietHoursEnd: patch.to ?? quietVal.quietTo,
+      ...(patch.care !== undefined && { careEnabled: patch.care }),
+      ...(patch.family !== undefined && { familyEnabled: patch.family }),
     };
     update.mutate(next, { onError: () => s.showToast(t.saveFailed) });
   };
@@ -129,6 +140,29 @@ export function NagSettingsPage() {
           divider
         />
       </ListCard>
+      {enabled && (
+        <ListCard className="mb-3">
+          <View className="flex-row items-center gap-3 px-5 py-4">
+            <View className="min-w-0 flex-1">
+              <Text weight="medium">{t.care}</Text>
+              <Text variant="sub" tone="text2">
+                {careOn ? t.careOn : t.kindOff}
+              </Text>
+            </View>
+            <Toggle label={t.care} on={careOn} onChange={() => save({ care: !careOn })} />
+          </View>
+          {/* ds-ok: 리스트 행 구분선 */}
+          <View className="flex-row items-center gap-3 border-t border-divider px-5 py-4">
+            <View className="min-w-0 flex-1">
+              <Text weight="medium">{t.family}</Text>
+              <Text variant="sub" tone="text2">
+                {familyOn ? t.familyOn : t.kindOff}
+              </Text>
+            </View>
+            <Toggle label={t.family} on={familyOn} onChange={() => save({ family: !familyOn })} />
+          </View>
+        </ListCard>
+      )}
       <View className="rounded-card bg-card pb-5">
         <Text variant="meta" tone="text3" className="px-5 pt-5">
           {t.intensity}
