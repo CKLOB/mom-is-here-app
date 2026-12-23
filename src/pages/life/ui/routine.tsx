@@ -9,6 +9,7 @@ import {
   dueLabel,
   isCompletedToday,
   isToday,
+  postponedDueAt,
   useRoutineActions,
   useRoutines,
   type Routine as RoutineItem,
@@ -94,7 +95,7 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
                     <Tile
                       key={c.id}
                       art={<Illust name={AREA_ART[c.category]} size={80} />}
-                      label={cycleLabel(c.cycleDays)}
+                      label={cycleLabel(c.cycleDays, c.weekdays)}
                       title={c.name}
                       date={
                         saving
@@ -159,7 +160,7 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
         {actShown && !confirming && (
           <>
             <Text variant="meta" tone="text3">
-              {cycleLabel(actShown.cycleDays)}
+              {cycleLabel(actShown.cycleDays, actShown.weekdays)}
             </Text>
             <Text variant="head" className="mt-1">
               {actShown.name}
@@ -179,11 +180,22 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
                 icon="clock"
                 onPress={() => {
                   const c = actShown;
-                  s.showToast(t.postponed(c.name));
+                  s.showToast(t.postponed(c.name, dueLabel(postponedDueAt(c, 1))));
                   postpone.mutate({ id: c.id, days: 1 }, { onError });
                   setAct(null);
                 }}>
                 {t.postpone}
+              </Cta>
+              <Cta
+                tone="fill"
+                icon="pencil"
+                disabled={isTempId(actShown.id)}
+                onPress={() => {
+                  const id = String(actShown.id);
+                  setAct(null);
+                  router.push({ pathname: '/routine/[id]', params: { id } });
+                }}>
+                {t.editRoutine}
               </Cta>
               <Cta
                 tone="fill"
