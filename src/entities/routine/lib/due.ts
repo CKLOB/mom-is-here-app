@@ -1,6 +1,8 @@
 import { tr } from '@/shared/lib/i18n';
 
+import type { Weekday } from '../api/routine';
 import { messages } from './messages';
+import { WEEKDAYS } from './options';
 
 const DAY = 86_400_000;
 
@@ -28,8 +30,26 @@ export function dueLabel(iso: string | undefined, now = new Date()): string {
 export const nextDueAt = (lastIso: string, cycleDays: number) =>
   new Date(new Date(lastIso).getTime() + cycleDays * DAY).toISOString();
 
-export const cycleLabel = (days?: number) => {
+export const postponedDueAt = (routine: { nextDueAt?: string }, days: number, now = Date.now()) => {
+  const due = routine.nextDueAt ? new Date(routine.nextDueAt).getTime() : now;
+  return new Date(Math.max(due, now) + days * DAY).toISOString();
+};
+
+export const weekdayLabel = (day: Weekday) => tr(messages).weekdays[day];
+
+export const weekdaysLabel = (weekdays: readonly Weekday[]) => {
   const t = tr(messages);
+  if (weekdays.length === WEEKDAYS.length) return t.daily;
+  return t.weekly(
+    WEEKDAYS.filter((d) => weekdays.includes(d))
+      .map(weekdayLabel)
+      .join(t.weekdaySep),
+  );
+};
+
+export const cycleLabel = (days?: number | null, weekdays?: readonly Weekday[]) => {
+  const t = tr(messages);
+  if (weekdays?.length) return weekdaysLabel(weekdays);
   return days == null ? t.learning : days === 1 ? t.daily : t.every(days);
 };
 

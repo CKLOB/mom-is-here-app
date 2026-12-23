@@ -10,14 +10,15 @@ import {
 } from '@/entities/check-in-call';
 import { useConsents, useUpdateConsent, type ConsentType } from '@/entities/consent';
 import {
-  toRegion,
   useStore,
   type CheckInCycle,
   type CheckInSetting,
   type CheckInSlot,
   type StyleId,
 } from '@/entities/demo';
-import { tr } from '@/shared/lib/i18n';
+import { toMemberLanguage, useMyProfile, useUpdateLanguage } from '@/entities/member';
+import { ApiError } from '@/shared/api';
+import { tr, useLang } from '@/shared/lib/i18n';
 
 import { messages } from './messages';
 
@@ -90,7 +91,23 @@ function useTwoWay<T>(
   }, [server, local]);
 }
 
+/** 앱 언어가 서버 회원 언어와 다르면 보낸다. 설정에서 바꿨을 때와 기기 언어를 따라 바뀌었을 때 모두 해당한다. */
+function useLanguageSync() {
+  const want = toMemberLanguage(useLang());
+  const saved = useMyProfile().data?.language;
+  const put = useUpdateLanguage();
+  const sent = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!saved || saved === want || sent.current === want) return;
+    sent.current = want;
+    // 실패하면 다음에 프로필을 다시 받거나 언어가 바뀔 때 또 보낸다. 화면 밖 동기화라 알리지 않는다.
+    put.mutate(want, { onError: () => (sent.current = undefined) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved, want]);
+}
+
 export function useSettingsSync() {
+  useLanguageSync();
   const set = useStore((s) => s.set);
   const setStyle = useStore((s) => s.setStyle);
   const showToast = useStore((s) => s.showToast);
@@ -106,7 +123,12 @@ export function useSettingsSync() {
   const putCheckIn = useUpdateCheckInSetting();
   const consentList = useConsents().data;
   const agreed = (type: ConsentType) => consentList?.find((c) => c.consentType === type)?.agreed;
-  const failed = () => showToast(tr(messages).saveFailed);
+  // 다시 시도(retryTransient)까지 실패했을 때만 온다. 무엇이 왜 실패했는지 남긴다
+  const failed = (what: 'style' | 'calendar' | 'checkIn' | 'consent') => (e: unknown) => {
+    if (__DEV__) console.warn(`[settings-sync] ${what}`, e instanceof ApiError ? e.status : e);
+    const t = tr(messages);
+    showToast(t.saveFailed(t.what[what]));
+  };
   const putStyle = useUpdateAiStyle();
   const putConsent = useUpdateConsent();
   const putCalendar = useUpdateCalendarSetting((b) =>
@@ -116,16 +138,34 @@ export function useSettingsSync() {
   );
 
   useTwoWay(aiStyle ? CODE_TO_STYLE[aiStyle.style] : undefined, style, setStyle, (v) =>
-    putStyle.mutate(STYLE_TO_CODE[v], { onError: failed }),
+    putStyle.mutate(STYLE_TO_CODE[v], { onError: failed('style') }),
   );
 
+  // 새 사용자는 서버에 지역이 없다. useTwoWay는 처음 받은 서버 값을 따르므로 로컬 지역과 같다고 보고 보내지 않는다.
+  // 그래서 비어 있으면 온보딩에서 고른 지역을 한 번 채운다.
+  const regionFilled = useRef(false);
+  useEffect(() => {
+    if (!calendar || calendar.regionCode || !consentList || regionFilled.current) return;
+    regionFilled.current = true;
+    const withdrawn = calendar.enabled && agreed('CALENDAR_INTEGRATION') === false;
+    putCalendar.mutate(
+      { enabled: calendar.enabled && !withdrawn, regionCode: region },
+      { onError: () => (regionFilled.current = false) },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calendar, consentList]);
+
   useTwoWay(
-    calendar
-      ? { enabled: calendar.enabled, region: toRegion(calendar.regionCode ?? region) }
-      : undefined,
+    calendar ? { enabled: calendar.enabled, region: calendar.regionCode ?? region } : undefined,
     { enabled: calendarLinked, region },
     (v) => set({ calendarLinked: v.enabled, region: v.region }),
-    (v) => putCalendar.mutate({ enabled: v.enabled, regionCode: v.region }, { onError: failed }),
+    (v) => {
+      const withdrawn = !!calendar?.enabled && agreed('CALENDAR_INTEGRATION') === false;
+      putCalendar.mutate(
+        { enabled: v.enabled && !withdrawn, regionCode: v.region },
+        { onError: failed('calendar') },
+      );
+    },
   );
 
   useTwoWay(
@@ -142,7 +182,7 @@ export function useSettingsSync() {
           preferredWindowStart: SLOT_WINDOW[v.slot][0],
           preferredWindowEnd: SLOT_WINDOW[v.slot][1],
         },
-        { onError: failed },
+        { onError: failed('checkIn') },
       ),
   );
 
@@ -153,7 +193,7 @@ export function useSettingsSync() {
       consentList ? (agreed(type) ?? consents[key]) : undefined,
       consents[key],
       (v) => set({ consents: { ...useStore.getState().consents, [key]: v } }),
-      (v) => putConsent.mutate({ type, agreed: v }, { onError: failed }),
+      (v) => putConsent.mutate({ type, agreed: v }, { onError: failed('consent') }),
     );
   }
 }

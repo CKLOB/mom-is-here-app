@@ -1,13 +1,21 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
-import { TIP_CATEGORIES, useCreateTip, useTipCategoryLabel } from '@/entities/tip';
+import {
+  TIP_CATEGORIES,
+  useCreateTip,
+  useMyTips,
+  useTipCategoryLabel,
+  useUpdateTip,
+  type MyTipItem,
+} from '@/entities/tip';
 import { packTipSource } from '@/features/knowledge';
+import { ApiError } from '@/shared/api';
 import { useT } from '@/shared/lib/i18n';
 import { useTheme } from '@/shared/lib/theme';
-import { AppBar, BottomCTA, Chips, Cta, Screen, Text, TextArea } from '@/shared/ui';
+import { AppBar, BottomCTA, Chips, Cta, Screen, Skeleton, Text, TextArea } from '@/shared/ui';
 
 import { messages } from './messages';
 
@@ -19,49 +27,76 @@ const SOURCES = {
 type Source = keyof typeof SOURCES;
 const SOURCE_KEYS = Object.keys(SOURCES) as Source[];
 
+type Category = (typeof TIP_CATEGORIES)[number];
+
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
+function unpack(tip?: MyTipItem) {
+  const [cat, src] = tip?.source?.split(' · ') ?? [];
+  return {
+    cat: (TIP_CATEGORIES as readonly string[]).includes(cat) ? (cat as Category) : '요리',
+    src: SOURCE_KEYS.find((k) => SOURCES[k] === src) ?? 'direct',
+    title: tip?.title ?? '',
+    body: tip?.body ?? '',
+  };
+}
+
 export function TipWritePage() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const t = useT(messages);
+  const mine = useMyTips();
+  if (!id) return <TipForm />;
+  const tip = mine.data?.find((x) => String(x.id) === id);
+  if (!tip && mine.isPending)
+    return (
+      <Screen header={<AppBar title={t.editTitle} onBack={back} />}>
+        <Skeleton variant="list" />
+      </Screen>
+    );
+  return <TipForm tip={tip} />;
+}
+
+function TipForm({ tip }: { tip?: MyTipItem }) {
   const t = useT(messages);
   const categoryLabel = useTipCategoryLabel();
   const categories = TIP_CATEGORIES.map((c) => [c, categoryLabel(c)] as const);
   const sources = SOURCE_KEYS.map((k) => [k, t.sources[k]] as const);
   const showToast = useStore((s) => s.showToast);
   const create = useCreateTip();
+  const update = useUpdateTip();
   const { type, font, colors } = useTheme();
-  const [cat, setCat] = useState<(typeof TIP_CATEGORIES)[number]>('요리');
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  const [src, setSrc] = useState<Source>('direct');
+  const [init] = useState(() => unpack(tip));
+  const [cat, setCat] = useState<Category>(init.cat);
+  const [title, setTitle] = useState(init.title);
+  const [body, setBody] = useState(init.body);
+  const [src, setSrc] = useState<Source>(init.src);
+  const busy = create.isPending || update.isPending;
+  const submit = () => {
+    const payload = {
+      title: title.trim(),
+      body: body.trim(),
+      source: packTipSource(cat, SOURCES[src]),
+    };
+    const done = {
+      onSuccess: () => {
+        showToast(t.requested);
+        router.replace({ pathname: '/knowhow', params: { tab: 'tips', mine: '1' } });
+      },
+      onError: (e: Error) =>
+        showToast(e instanceof ApiError && e.status === 400 ? e.message : t.failed),
+    };
+    if (tip) update.mutate({ id: tip.id, body: payload }, done);
+    else create.mutate(payload, done);
+  };
 
   return (
     <>
       <Screen
-        header={<AppBar title={t.title} onBack={back} />}
+        header={<AppBar title={tip ? t.editTitle : t.title} onBack={back} />}
         footer={
           <BottomCTA>
-            <Cta
-              disabled={!title.trim() || !body.trim() || create.isPending}
-              onPress={() =>
-                create.mutate(
-                  {
-                    title: title.trim(),
-                    body: body.trim(),
-                    source: packTipSource(cat, SOURCES[src]),
-                  },
-                  {
-                    onSuccess: () => {
-                      showToast(t.requested);
-                      router.replace({
-                        pathname: '/knowhow',
-                        params: { tab: 'tips', mine: '1' },
-                      });
-                    },
-                    onError: () => showToast(t.failed),
-                  },
-                )
-              }>
-              {t.submit}
+            <Cta disabled={!title.trim() || !body.trim() || busy} onPress={submit}>
+              {tip ? t.resubmit : t.submit}
             </Cta>
           </BottomCTA>
         }>

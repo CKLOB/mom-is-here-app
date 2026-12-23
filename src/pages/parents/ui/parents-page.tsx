@@ -14,6 +14,7 @@ import { useSpeak, useTranscribe } from '@/entities/ai-voice';
 import { parentName, useClones } from '@/entities/clone';
 import {
   useAiChat,
+  useConversation,
   useConversations,
   useDeleteConversation,
   type ChatMessage as AiMessage,
@@ -33,7 +34,6 @@ import {
 import { ApiError } from '@/shared/api';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
-import { stripMarkdown } from '@/shared/lib/markdown';
 import { useTheme } from '@/shared/lib/theme';
 import {
   Avatar,
@@ -90,9 +90,21 @@ export function ParentsPage() {
       showToast(t.micDenied);
     });
   };
-  const [persona, setPersona] = useState<Persona>('basic');
+  const [picked, setPersona] = useState<Persona | null>(null);
+  const partner = useConversation((s) =>
+    s.conversationId == null ? undefined : s.partners[s.conversationId],
+  );
   const myPersonas = usePersonas().data;
-  const personaId = useStore((s) => s.personaId);
+  const pickedId = useStore((s) => s.personaId);
+  const lastId = partner?.kind === 'persona' ? partner.personaId : undefined;
+  const persona =
+    picked ??
+    (partner?.kind === 'clone' && activeClone
+      ? 'mom'
+      : myPersonas?.some((p) => p.id === lastId)
+        ? 'custom'
+        : 'basic');
+  const personaId = picked ? pickedId : (lastId ?? pickedId);
   const mine =
     persona === 'custom'
       ? (myPersonas?.find((p) => p.id === personaId) ?? myPersonas?.[0])
@@ -118,6 +130,14 @@ export function ParentsPage() {
     player.stop();
     setSpeaking(null);
   };
+  const voiceSeq = useRef(0);
+  const voiceAsk = useRef(false);
+  const cancelInput = input.cancel;
+  const cancelVoice = useCallback(() => {
+    voiceSeq.current++;
+    cancelInput();
+    setListening(false);
+  }, [cancelInput]);
   const focused = useRef(true);
   useFocusEffect(
     useCallback(() => {
@@ -126,8 +146,9 @@ export function ParentsPage() {
         focused.current = false;
         stopPlayer();
         setSpeaking(null);
+        cancelVoice();
       };
-    }, [stopPlayer]),
+    }, [stopPlayer, cancelVoice]),
   );
 
   const scroll = useRef<ScrollViewInstance>(null);
@@ -143,13 +164,13 @@ export function ParentsPage() {
     return () => list.forEach(clearTimeout);
   }, []);
 
-  const speak = (answer: AiMessage | undefined) => {
-    if (!answer || !voice) return;
+  const speak = (answer: AiMessage | undefined, force = false) => {
+    if (!answer || !(voice || force)) return;
     const key = `m${answer.id}`;
     setSpeaking(key);
     const ownerId = persona === 'mom' ? activeClone?.parentMemberId : undefined;
     speakAnswer.mutate(
-      { text: stripMarkdown(answer.content), messageId: answer.id, ownerId },
+      { text: answer.content, messageId: answer.id, ownerId },
       {
         onSuccess: (r) => {
           if (!focused.current) return setSpeaking((cur) => (cur === key ? null : cur));
@@ -172,30 +193,46 @@ export function ParentsPage() {
   };
 
   const finishListening = async () => {
+    const seq = ++voiceSeq.current;
     setListening(false);
     try {
       const uri = await input.stop();
+      if (seq !== voiceSeq.current) return;
       if (!uri) return showToast(t.notHeard);
-      const text = (await transcribe.mutateAsync({ uri, type: VOICE_TYPE })).trim();
-      if (text) send(text);
-      else showToast(t.notHeard);
+      const heard = (await transcribe.mutateAsync({ uri, type: VOICE_TYPE })).trim();
+      if (seq !== voiceSeq.current) return;
+      if (!heard) return showToast(t.notHeard);
+      setText((cur) => (cur.trim() ? `${cur.trim()} ${heard}` : heard));
+      voiceAsk.current = true;
+      setVoice(false);
     } catch (e) {
+      if (seq !== voiceSeq.current) return;
       showToast(e instanceof ApiError ? e.message : t.transcribeFailed);
     }
   };
   const startListening = async () => {
     stopSpeaking();
+    const seq = ++voiceSeq.current;
+    setListening(true);
     try {
-      await input.start();
-      setListening(true);
+      const started = await input.start();
+      if (!started && seq === voiceSeq.current) setListening(false);
     } catch (e) {
+      if (seq !== voiceSeq.current) return;
+      setListening(false);
       showToast(e instanceof VoiceMicDenied ? e.message : t.recordFailed);
     }
   };
+  const closeVoice = () => {
+    cancelVoice();
+    setVoice(false);
+  };
   const send = (q: string) => {
     if (!q.trim() || typing) return;
+    const read = voiceAsk.current;
+    voiceAsk.current = false;
     setText('');
-    ai.ask(q).then(speak);
+    ai.ask(q).then((a) => speak(a, read));
   };
   const canSend = !!text.trim() && !typing && (persona !== 'custom' || !!mine);
 
@@ -253,7 +290,10 @@ export function ParentsPage() {
               key={p.id}
               size="sm"
               on={mine?.id === p.id}
-              onPress={() => useStore.getState().set({ personaId: p.id })}>
+              onPress={() => {
+                setPersona('custom');
+                useStore.getState().set({ personaId: p.id });
+              }}>
               {p.name}
             </Pill>
           ))}
@@ -418,37 +458,46 @@ export function ParentsPage() {
                   {t.listening}
                 </Text>
               )}
-              <View className="mt-3 w-full flex-row items-center justify-between px-6">
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t.useKeyboard}
-                  onPress={() => {
-                    input.cancel();
-                    setVoice(false);
-                    setListening(false);
-                  }}
-                  className="size-11 items-center justify-center rounded-chip bg-fill active:opacity-60">
-                  <Icon name="keyboard" size={22} className="text-text-2" />
-                </Pressable>
-                <PressableScale
-                  accessibilityRole="button"
-                  accessibilityLabel={listening ? t.stopTalking : t.talk}
-                  scaleTo={0.9}
-                  accessibilityState={{ disabled: !consents.voice || transcribe.isPending }}
-                  disabled={!consents.voice || transcribe.isPending}
-                  onPress={listening ? finishListening : startListening}
-                  className={cn(
-                    'size-16 items-center justify-center rounded-chip',
-                    listening ? 'bg-toast' : 'bg-accent',
-                    (!consents.voice || transcribe.isPending) && 'opacity-35',
-                  )}>
-                  <Icon
-                    name={listening ? 'arrowUp' : 'microphone'}
-                    size={26}
-                    className="text-on-accent"
-                  />
-                </PressableScale>
-                <View className="size-11" />
+              <View className="mt-3 w-full flex-row items-start justify-between px-6">
+                <View className="w-16 items-center gap-1">
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={listening ? t.cancelTalk : t.useKeyboard}
+                    onPress={listening ? cancelVoice : closeVoice}
+                    className="size-11 items-center justify-center rounded-chip bg-fill active:opacity-60">
+                    <Icon
+                      name={listening ? 'close' : 'keyboard'}
+                      size={22}
+                      className="text-text-2"
+                    />
+                  </Pressable>
+                  <Text variant="meta" tone="text3">
+                    {listening ? t.cancelTalk : t.useKeyboard}
+                  </Text>
+                </View>
+                <View className="items-center gap-1">
+                  <PressableScale
+                    accessibilityRole="button"
+                    accessibilityLabel={listening ? t.stopTalking : t.talk}
+                    scaleTo={0.9}
+                    accessibilityState={{ disabled: !consents.voice || transcribe.isPending }}
+                    disabled={!consents.voice || transcribe.isPending}
+                    onPress={listening ? finishListening : startListening}
+                    className={cn(
+                      'size-16 items-center justify-center rounded-chip bg-accent',
+                      (!consents.voice || transcribe.isPending) && 'opacity-35',
+                    )}>
+                    <Icon
+                      name={listening ? 'checkThick' : 'microphone'}
+                      size={26}
+                      className="text-on-accent"
+                    />
+                  </PressableScale>
+                  <Text variant="meta" tone="text3">
+                    {listening ? t.stopTalking : t.talk}
+                  </Text>
+                </View>
+                <View className="w-16" />
               </View>
             </View>
           ) : (
@@ -510,6 +559,8 @@ export function ParentsPage() {
           <Pressable
             accessibilityRole="button"
             onPress={() => {
+              setPersona(persona);
+              if (mine) useStore.getState().set({ personaId: mine.id });
               ai.reset();
               stopSpeaking();
               setHistory(false);
@@ -525,8 +576,17 @@ export function ParentsPage() {
         <ConversationList
           visible={history}
           currentId={ai.conversationId}
-          onOpen={(id) => {
-            ai.open(id);
+          onOpen={(c) => {
+            const last = useConversation.getState().partners[c.conversationId];
+            const mineId = last?.kind === 'persona' ? last.personaId : undefined;
+            if (myPersonas?.some((p) => p.id === mineId)) {
+              useStore.getState().set({ personaId: mineId });
+              setPersona('custom');
+            } else {
+              const clone = last ? last.kind === 'clone' : c.cloneId != null;
+              setPersona(clone && activeClone ? 'mom' : 'basic');
+            }
+            ai.open(c.conversationId);
             stopSpeaking();
             setHistory(false);
           }}
@@ -583,7 +643,7 @@ function ConversationList({
 }: {
   visible: boolean;
   currentId: number | null;
-  onOpen: (id: number) => void;
+  onOpen: (c: ConversationSummary) => void;
 }) {
   const t = useT(messages);
   const query = useConversations(visible);
@@ -620,7 +680,7 @@ function ConversationList({
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ selected: c.conversationId === currentId }}
-              onPress={() => onOpen(c.conversationId)}
+              onPress={() => onOpen(c)}
               className="min-w-0 flex-1 flex-row items-start gap-3 rounded-inset px-1 py-3 active:bg-inset">
               <IconDot name="bubble" size={36} />
               <View className="min-w-0 flex-1">

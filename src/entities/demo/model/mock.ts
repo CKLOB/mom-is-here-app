@@ -1,14 +1,5 @@
 export type StyleId = 'gentle' | 'careful' | 'cheerful' | 'practical';
 
-export type CalEvent = {
-  id: string;
-  time: string;
-  title: string;
-  place?: string;
-  note?: string;
-  manual?: boolean;
-};
-
 export type Basis = 'observed' | 'estimated';
 
 export type Source = { type: 'common' | 'family' | 'community'; label: string; checked?: string };
@@ -79,8 +70,6 @@ export const regions = [
   '경남',
   '제주',
 ] as const;
-
-export const toRegion = (v: string): string => regions.find((r) => v.startsWith(r)) ?? v;
 
 export type Perm = 'ask' | 'granted' | 'denied';
 export type PermKey = 'mic' | 'calendar' | 'push';

@@ -18,6 +18,9 @@ export type IllustName =
   | 'letter'
   | 'envelope'
   | 'umbrella'
+  | 'sun'
+  | 'cloud'
+  | 'snow'
   | 'basket'
   | 'pot'
   | 'shirt'
@@ -32,6 +35,9 @@ export const ILLUST_NAMES: IllustName[] = [
   'letter',
   'envelope',
   'umbrella',
+  'sun',
+  'cloud',
+  'snow',
   'basket',
   'pot',
   'shirt',
@@ -141,6 +147,66 @@ function body(name: IllustName, id: string): ReactNode {
             strokeWidth="2.5"
           />
           <Circle cx="60" cy="17" r="4" fill="#1b64da" />
+        </>
+      );
+    case 'sun':
+      return (
+        <>
+          {Array.from({ length: 8 }, (_, i) => (
+            <Rect
+              key={i}
+              x="57"
+              y="8"
+              width="6"
+              height="14"
+              rx="3"
+              fill="#90c2ff"
+              transform={`rotate(${i * 45} 60 56)`}
+            />
+          ))}
+          <Circle cx="60" cy="56" r="26" fill={B} />
+          <Path
+            d="M44 50a17 17 0 0 1 12-12"
+            fill="none"
+            stroke="#ffffff"
+            strokeOpacity={0.7}
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+        </>
+      );
+    case 'cloud':
+      return (
+        <>
+          <Path d="M60 46a18 18 0 0 1 35.29-4.98A13 13 0 0 1 96 67H60z" fill={B} />
+          <Path
+            d="M42 88a18 18 0 0 1-1.25-35.95 24 24 0 0 1 47.17 4.06A16 16 0 0 1 86 88z"
+            fill={P}
+          />
+        </>
+      );
+    case 'snow':
+      return (
+        <>
+          <Path
+            d="M44 68a16 16 0 0 1-1.18-31.96 22 22 0 0 1 43.1 4.1A14 14 0 0 1 84 68z"
+            fill={B}
+          />
+          <Path
+            d="M50 44a12 12 0 0 1 8-8"
+            fill="none"
+            stroke="#ffffff"
+            strokeOpacity={0.6}
+            strokeWidth="3.5"
+            strokeLinecap="round"
+          />
+          <G fill={D}>
+            <Circle cx="44" cy="82" r="4.5" />
+            <Circle cx="64" cy="88" r="4.5" />
+            <Circle cx="84" cy="80" r="4.5" />
+            <Circle cx="54" cy="98" r="3.5" />
+            <Circle cx="76" cy="98" r="3.5" />
+          </G>
         </>
       );
     case 'basket':
