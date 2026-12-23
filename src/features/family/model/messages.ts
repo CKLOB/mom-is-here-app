@@ -2,8 +2,8 @@ import { defineMessages } from '@/shared/lib/i18n';
 
 export const messages = defineMessages({
   ko: {
-    name: { PARENT: '부모님', SIBLING: '형제자매', FRIEND: '친구', OTHER: '가족' },
-    relation: { PARENT: '부모', SIBLING: '형제자매', FRIEND: '친구', OTHER: '가족' },
+    name: { CHILD: '자녀', PARENT: '부모님', SIBLING: '형제자매', FRIEND: '친구', OTHER: '가족' },
+    relation: { CHILD: '자녀', PARENT: '부모', SIBLING: '형제자매', FRIEND: '친구', OTHER: '가족' },
     shareDaily: '일상 공유',
     shareNone: '공유 안 함',
     parent: '부모님',
@@ -15,8 +15,20 @@ export const messages = defineMessages({
     photo: '소식 사진',
   },
   en: {
-    name: { PARENT: 'Parent', SIBLING: 'Sibling', FRIEND: 'Friend', OTHER: 'Family' },
-    relation: { PARENT: 'Parent', SIBLING: 'Sibling', FRIEND: 'Friend', OTHER: 'Family' },
+    name: {
+      CHILD: 'Child',
+      PARENT: 'Parent',
+      SIBLING: 'Sibling',
+      FRIEND: 'Friend',
+      OTHER: 'Family',
+    },
+    relation: {
+      CHILD: 'Child',
+      PARENT: 'Parent',
+      SIBLING: 'Sibling',
+      FRIEND: 'Friend',
+      OTHER: 'Family',
+    },
     shareDaily: 'Shares daily life',
     shareNone: 'Not sharing',
     parent: 'Parent',
@@ -28,8 +40,14 @@ export const messages = defineMessages({
     photo: 'Post photo',
   },
   ja: {
-    name: { PARENT: '親', SIBLING: 'きょうだい', FRIEND: '友だち', OTHER: '家族' },
-    relation: { PARENT: '親', SIBLING: 'きょうだい', FRIEND: '友だち', OTHER: '家族' },
+    name: { CHILD: '子ども', PARENT: '親', SIBLING: 'きょうだい', FRIEND: '友だち', OTHER: '家族' },
+    relation: {
+      CHILD: '子ども',
+      PARENT: '親',
+      SIBLING: 'きょうだい',
+      FRIEND: '友だち',
+      OTHER: '家族',
+    },
     shareDaily: '日常を共有',
     shareNone: '共有しない',
     parent: '親',
