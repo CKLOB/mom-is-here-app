@@ -14,8 +14,7 @@ export const messages = defineMessages({
     pantryTitle: '집에 있는지 알려줘',
     have: '있어',
     need: '사야 해',
-    pantryEmpty:
-      '레시피에서 담은 재료나 산 지 오래된 재료가 생기면 여기서 집에 있는지 물어봐요. 있다고 하면 장보기에서 빼고, 사야 하면 목록에 넣어요.',
+    pantryEmpty: '아래 버튼으로 레시피 재료를 담으면, 집에 이미 있는지 여기서 하나씩 물어봐요.',
     recommend: '레시피 추천 받고 재료 담기',
     groups: { RECIPE: '레시피에서 담은 것', MANUAL: '직접 추가한 것' },
     count: (n: number) => `${n}개`,
@@ -38,7 +37,7 @@ export const messages = defineMessages({
     have: 'Got it',
     need: 'Need it',
     pantryEmpty:
-      "When you add recipe ingredients or something you bought a while ago, we'll ask here if you have it. If you do, it's removed from Shopping; if not, it's added to the list.",
+      'Add recipe ingredients with the button below, and we will ask here whether you already have each one.',
     recommend: 'Get recipe ideas and add ingredients',
     groups: { RECIPE: 'From recipes', MANUAL: 'Added by you' },
     count: (n: number) => `${n}`,
@@ -60,8 +59,7 @@ export const messages = defineMessages({
     pantryTitle: '家にあるか教えて',
     have: 'あるよ',
     need: '買わなきゃ',
-    pantryEmpty:
-      'レシピから入れた材料や、買ってから時間がたった材料があると、ここで家にあるか聞きます。あれば買い物から外し、なければリストに入れます。',
+    pantryEmpty: '下のボタンでレシピの材料を入れると、家にあるかどうかここで一つずつ聞きます。',
     recommend: 'レシピのおすすめを見て材料を入れる',
     groups: { RECIPE: 'レシピから入れたもの', MANUAL: '自分で追加したもの' },
     count: (n: number) => `${n}個`,
