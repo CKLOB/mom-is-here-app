@@ -29,6 +29,12 @@ export const deletePost = (id: number) => request<void>(`/v1/shares/${id}`, { me
 export const updatePostTargets = (id: number, targetMemberIds: number[]) =>
   request<SharedPost>(`/v1/shares/${id}/targets`, { method: 'PUT', body: { targetMemberIds } });
 
+export const updatePostCaption = (id: number, caption: string) =>
+  request<SharedPost>(`/v1/shares/${id}`, { method: 'PATCH', body: { caption } });
+
+export const reportPost = (id: number, reason: string) =>
+  request<{ id: number }>(`/v1/shares/${id}/reports`, { method: 'POST', body: { reason } });
+
 export async function attachPostImage(id: number, file: PostImageFile) {
   const type = file.mimeType ?? 'image/jpeg';
   const name = file.name ?? `photo.${type.split('/')[1] ?? 'jpg'}`;
