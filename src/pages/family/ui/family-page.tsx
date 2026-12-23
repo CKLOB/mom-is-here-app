@@ -5,7 +5,9 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { useConnections } from '@/entities/connection';
+import { useSendWellbeing } from '@/entities/daily-care';
 import { StateGate, useStore, type Question } from '@/entities/demo';
+import { ApiError } from '@/shared/api';
 import { MainHeader } from '@/features/main-header';
 import {
   useReceivedPosts,
@@ -111,12 +113,26 @@ function Letters() {
   const received = receivedLetters.letters;
   const noFamily = useNoFamily();
   const toReply = received.filter((q) => q.status === 'waiting').length;
-  const iAmParent = (useConnections().data ?? []).some(
+  const connections = useConnections().data ?? [];
+  const iAmParent = connections.some(
     (c) =>
       c.relationType === 'PARENT' &&
       c.parentMemberId != null &&
       c.parentMemberId !== c.counterpartMemberId,
   );
+  const hasParent = connections.some(
+    (c) => c.relationType === 'PARENT' && c.parentMemberId === c.counterpartMemberId,
+  );
+  const showToast = useStore((s) => s.showToast);
+  const wellbeing = useSendWellbeing();
+  const sendWellbeing = () => {
+    if (wellbeing.isPending) return;
+    wellbeing.mutate(undefined, {
+      onSuccess: (r) => showToast(r.sent ? t.wellbeingSent : t.wellbeingAlready),
+      onError: (e) =>
+        showToast(e instanceof ApiError && e.status === 409 ? e.message : t.wellbeingFailed),
+    });
+  };
   const loaded = !isPending && !isError && !receivedLetters.isPending && !receivedLetters.isError;
 
   if (noFamily && loaded && !questions.length && !received.length) return <NoFamily />;
@@ -130,6 +146,14 @@ function Letters() {
             title={toReply ? t.toReply(toReply) : t.parentHome}
             sub={toReply ? t.toReplySub : t.parentHomeSub}
             onPress={() => router.push('/parent')}
+          />
+        )}
+        {hasParent && (
+          <Banner
+            icon="sendFill"
+            title={t.wellbeingTitle}
+            sub={wellbeing.isPending ? t.wellbeingSending : t.wellbeingSub}
+            onPress={sendWellbeing}
           />
         )}
         <Banner
