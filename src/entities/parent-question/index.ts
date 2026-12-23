@@ -6,6 +6,7 @@ export {
 export {
   useAnswerQuestion,
   useAskParent,
+  useDeleteQuestion,
   useReceivedQuestions,
   useSentQuestions,
 } from './model/use-parent-questions';
