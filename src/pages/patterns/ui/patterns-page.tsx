@@ -136,7 +136,7 @@ export function PatternsPage() {
                 </Text>
                 <View className="mt-1 flex-row items-center justify-between gap-2">
                   <Text weight="medium" className="flex-1">
-                    {cycleLabel(r.cycleDays, r.weekdays)}
+                    {cycleLabel(r.cycleDays, r.weekdays, r.oneTime)}
                   </Text>
                   <Tag>{t.setByMe}</Tag>
                 </View>
