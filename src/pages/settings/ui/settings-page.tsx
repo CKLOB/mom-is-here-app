@@ -6,6 +6,7 @@ import { Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react
 import { useConversation } from '@/entities/ai-chat';
 import { usePermInfo, useStore, useTerms, type PermKey } from '@/entities/demo';
 import { deleteAccount, signOut } from '@/features/auth';
+import { unregisterPushTokens } from '@/features/push-token';
 import { cn } from '@/shared/lib/cn';
 import { useLangStore, useT, type LangPreference } from '@/shared/lib/i18n';
 import { openWebDoc } from '@/shared/lib/open-web-doc';
@@ -268,6 +269,8 @@ export function SettingsPage() {
             className="flex-1"
             onPress={async () => {
               close();
+              // 서버가 토큰을 지우려면 로그인 상태여야 해서 로그아웃보다 먼저 한다
+              await unregisterPushTokens();
               await signOut(s.loginProvider);
               queryClient.clear();
               useConversation.getState().clear();
