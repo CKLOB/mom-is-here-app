@@ -84,10 +84,6 @@ const clock = (sec: number) =>
 export function AiCallPage() {
   const t = useT(messages);
   const categories = useRoutineCategories();
-  const call = useAiCall();
-  const showToast = useStore((s) => s.showToast);
-  const voiceOn = useStore((s) => s.consents.voice);
-  const toggleConsent = useStore((s) => s.toggleConsent);
   const params = useLocalSearchParams<{
     target?: string;
     checkInCallId?: string;
@@ -96,6 +92,12 @@ export function AiCallPage() {
     /** 앱을 보고 있을 때 온 안부 전화: 바로 잇지 않고 벨을 울린다 */
     ring?: string;
   }>();
+  const parsedCheckIn = Number(params.checkInCallId);
+  const checkInCallId = Number.isInteger(parsedCheckIn) && parsedCheckIn > 0 ? parsedCheckIn : 0;
+  const call = useAiCall(checkInCallId);
+  const showToast = useStore((s) => s.showToast);
+  const voiceOn = useStore((s) => s.consents.voice);
+  const toggleConsent = useStore((s) => s.toggleConsent);
   const clones = useClones().data;
   const myPersonas = usePersonas().data;
   const targets: Target[] = [
@@ -141,8 +143,6 @@ export function AiCallPage() {
       setSaving(false);
     }
   };
-  const parsedCheckIn = Number(params.checkInCallId);
-  const checkInCallId = Number.isInteger(parsedCheckIn) && parsedCheckIn > 0 ? parsedCheckIn : 0;
   const withCheckIn = (b: StartAiCallBody): StartAiCallBody =>
     checkInCallId ? { ...b, checkInCallId } : b;
   const ringIncoming = !!checkInCallId && params.ring === '1';
@@ -196,20 +196,17 @@ export function AiCallPage() {
     setRinging(false);
     void call.start(withCheckIn(target.body));
   };
-  const startedAt = useRef<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const live = call.phase === 'live';
+  const liveAt = call.liveAt;
   useEffect(() => {
-    if (!live) return;
-    startedAt.current = Date.now();
-    const tick = setInterval(() => {
-      setElapsed(Math.floor((Date.now() - (startedAt.current ?? Date.now())) / 1000));
-    }, 1000);
+    if (!live || liveAt === null) return;
+    const tick = setInterval(() => setElapsed(Math.floor((Date.now() - liveAt) / 1000)), 1000);
     return () => {
       clearInterval(tick);
       setElapsed(0);
     };
-  }, [live]);
+  }, [live, liveAt]);
   const inCall = ringing || call.phase === 'connecting' || live;
   const ringingIdle = ringing && call.phase === 'idle';
   const endCall = call.end;
