@@ -21,7 +21,6 @@ const TERM_META: { id: string; doc?: WebDoc; required: boolean }[] = [
   { id: 'privacy', doc: 'privacy', required: true },
   { id: 'age', required: true },
   { id: 'ai', doc: 'ai-notice', required: true },
-  { id: 'marketing', required: false },
 ];
 
 const m = defineMessages({
@@ -67,7 +66,6 @@ const m = defineMessages({
         'AI 답변 안내 확인',
         '엄빠 AI는 AI예요. 실제 부모를 대신하지 않고, 틀릴 수 있어요. 질문과 대화 내용은 답변을 만드는 AI 서비스 업체(AI Hub, 음성은 ElevenLabs)로 전달돼요. 건강·응급 상황은 119나 전문 기관에 먼저 연락해 주세요.',
       ],
-      ['혜택·이벤트 알림 받기', '새 기능과 이벤트 소식을 알림으로 보내요. 언제든 끌 수 있어요.'],
     ],
     perms: {
       mic: ['마이크', '음성 질문을 할 때만 써요', '키보드로 물어볼 수 있어요'],
@@ -150,10 +148,6 @@ const m = defineMessages({
         'AI answer notice',
         'Mom & Dad AI is an AI. It does not replace your real parents and can make mistakes. Your questions and conversations are sent to the AI providers that create answers (AI Hub, and ElevenLabs for voice). In a health emergency, contact emergency services or a professional first.',
       ],
-      [
-        'Get news and event notifications',
-        'We send news about new features and events. You can turn this off anytime.',
-      ],
     ],
     perms: {
       mic: ['Microphone', 'Used only when you ask by voice', 'You can type your question instead'],
@@ -235,10 +229,6 @@ const m = defineMessages({
       [
         'AI回答についての確認',
         'ママパパAIはAIです。実際の親の代わりではなく、間違えることもあります。質問と会話の内容は回答を作るAIサービス事業者（AI Hub、音声はElevenLabs）に送られます。健康上の緊急時は、まず救急や専門機関に連絡してください。',
-      ],
-      [
-        '特典・イベントのお知らせを受け取る',
-        '新機能やイベントのお知らせを通知で送ります。いつでもオフにできます。',
       ],
     ],
     perms: {
