@@ -14,7 +14,14 @@ import {
   type SharedPost,
 } from '@/entities/shared-post';
 import { InviteSheet } from '@/features/invite';
-import { PostPhoto, ago, usePeople, useReceivedLetters, useSentLetters } from '@/features/family';
+import {
+  PostPhoto,
+  ago,
+  useParents,
+  usePeople,
+  useReceivedLetters,
+  useSentLetters,
+} from '@/features/family';
 import { cn } from '@/shared/lib/cn';
 import { tr, useT } from '@/shared/lib/i18n';
 import {
@@ -98,7 +105,9 @@ function Ring() {
 function Letters() {
   const t = useT(messages);
   const { letters: questions, isPending, isError, refetch } = useSentLetters();
-  const clones = useClones().data ?? [];
+  const cloneQuery = useClones();
+  const clones = cloneQuery.data ?? [];
+  const { parents } = useParents();
   const activeN = clones.filter((c) => c.status === 'ACTIVE').length;
   const progressN = clones.filter((c) => c.status !== 'ACTIVE' && c.status !== 'RELEASED').length;
   const [box, setBox] = useState<'got' | 'sent'>('got');
@@ -117,6 +126,8 @@ function Letters() {
       c.parentMemberId != null &&
       c.parentMemberId !== c.counterpartMemberId,
   );
+  const askClone =
+    cloneQuery.isSuccess && activeN + progressN === 0 && (parents.length > 0 || !iAmParent);
   const loaded = !isPending && !isError && !receivedLetters.isPending && !receivedLetters.isError;
 
   if (noFamily && loaded && !questions.length && !received.length) return <NoFamily />;
@@ -134,9 +145,13 @@ function Letters() {
         )}
         <Banner
           icon="sparkleFill"
-          title={t.cloneTitle}
+          title={askClone ? t.cloneAsk : t.cloneTitle}
           sub={activeN + progressN === 0 ? t.cloneEmpty : t.cloneStatus(activeN, progressN)}
-          onPress={() => router.push('/family/clone')}
+          onPress={() =>
+            router.push(
+              askClone ? { pathname: '/family/clone', params: { ask: '1' } } : '/family/clone',
+            )
+          }
         />
         <Hero
           date={t.heroDate}

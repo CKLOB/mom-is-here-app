@@ -123,7 +123,13 @@ export function PersonDetailPage() {
             <ListCard className="mt-3">
               <Pressable
                 accessibilityRole="button"
-                onPress={() => router.push('/family/clone')}
+                onPress={() =>
+                  router.push(
+                    clones.isSuccess && !clone
+                      ? { pathname: '/family/clone', params: { ask: '1', parent: p.id } }
+                      : '/family/clone',
+                  )
+                }
                 className="flex-row items-center gap-3 px-5 py-4 active:bg-inset">
                 <IconDot name="sparkle" size={36} />
                 <View className="flex-1">
