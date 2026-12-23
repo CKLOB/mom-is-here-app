@@ -18,6 +18,20 @@ export type SuggestedTask = { title: string; dueHint?: string | null };
 
 export type AskParentSuggestion = { question: string; reason: string };
 
+export type ChatActionStatus =
+  'DONE' | 'NEEDS_CONFIRM' | 'AMBIGUOUS' | 'NOT_FOUND' | 'INVALID' | 'NOT_ALLOWED' | 'FAILED';
+
+export type ChatAction = {
+  kind: string;
+  status: ChatActionStatus | (string & {});
+  text: string;
+  actionId?: number | null;
+  undoable?: boolean;
+  candidates?: string[];
+};
+
+export type ChatActionCommand = 'undo' | 'confirm' | 'cancel';
+
 export type ChatMessage = {
   id: number;
   conversationId: number;
@@ -29,12 +43,14 @@ export type ChatMessage = {
   askParent?: AskParentSuggestion | null;
   personaId?: number | null;
   createdAt: string;
+  actions?: ChatAction[];
 };
 
 export type SendChatBody = {
   question: string;
   cloneId?: number;
   personaId?: number;
+  requestId?: string;
 };
 
 export const AI_TIMEOUT_MS = 60_000;
@@ -62,6 +78,9 @@ export const sendMessage = (conversationId: number, body: SendChatBody) =>
       signal,
     }),
   );
+
+export const runChatAction = (actionId: number, command: ChatActionCommand) =>
+  request<ChatAction>(`/v1/ai-actions/${actionId}/${command}`, { method: 'POST' });
 
 export const fetchMessages = (conversationId: number) =>
   request<ChatMessage[]>(`/v1/ai-conversations/${conversationId}/messages`);

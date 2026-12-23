@@ -12,6 +12,7 @@ import {
 } from '../api/ai-chat';
 import { chatErrorMessage } from '../lib/error';
 import { resolvePartner, useConversation, type ChatPartner } from './conversation';
+import { hasDoneAction, useRefreshLifeData } from './use-chat-action';
 import { CONVERSATIONS_KEY } from './use-conversations';
 
 const messagesKey = (conversationId: number | null) =>
@@ -20,8 +21,12 @@ const messagesKey = (conversationId: number | null) =>
 export type PendingQuestion = {
   key: string;
   question: string;
+  requestId: string;
   error?: string;
 };
+
+const newRequestId = () =>
+  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}-${Math.random().toString(36).slice(2, 12)}`;
 
 export function useConversationPartner(): ChatPartner | undefined {
   const conversationId = useConversation((s) => s.conversationId);
@@ -42,6 +47,7 @@ export function useAiChat({ cloneId, personaId }: { cloneId?: number; personaId?
   const conversationId = useConversation((s) => s.conversationId);
   const setConversationId = useConversation((s) => s.setConversationId);
   const setPartner = useConversation((s) => s.setPartner);
+  const refreshLife = useRefreshLifeData();
   const [pending, setPending] = useState<PendingQuestion[]>([]);
 
   const messages = useQuery({
@@ -58,9 +64,9 @@ export function useAiChat({ cloneId, personaId }: { cloneId?: number; personaId?
   }, [gone, setConversationId]);
 
   const send = useMutation({
-    mutationFn: ({ question, cloneId, personaId }: SendChatBody) => {
+    mutationFn: ({ question, cloneId, personaId, requestId }: SendChatBody) => {
       const id = useConversation.getState().conversationId;
-      const body = { question, cloneId, personaId };
+      const body = { question, cloneId, personaId, requestId };
       return id == null ? startConversation(body) : sendMessage(id, body);
     },
     onSuccess: (answer, { question, cloneId, personaId }) => {
@@ -81,22 +87,24 @@ export function useAiChat({ cloneId, personaId }: { cloneId?: number; personaId?
         familySources: [],
         suggestedTasks: [],
         askParent: null,
+        actions: [],
       };
       qc.setQueryData<ChatMessage[]>(key, (list) => [...(list ?? []), asked, answer]);
       qc.invalidateQueries({ queryKey: key });
       qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
+      if (hasDoneAction(answer.actions)) void refreshLife();
     },
   });
 
   const sending = pending.some((p) => !p.error);
 
-  const ask = async (question: string): Promise<ChatMessage | undefined> => {
+  const submit = async (question: string, requestId: string): Promise<ChatMessage | undefined> => {
     const q = question.trim();
     if (!q || sending) return;
     const key = `q${Date.now()}`;
-    setPending((list) => [...list, { key, question: q }]);
+    setPending((list) => [...list, { key, question: q, requestId }]);
     try {
-      const answer = await send.mutateAsync({ question: q, cloneId, personaId });
+      const answer = await send.mutateAsync({ question: q, cloneId, personaId, requestId });
       setPending((list) => list.filter((p) => p.key !== key));
       return answer;
     } catch (e) {
@@ -105,13 +113,15 @@ export function useAiChat({ cloneId, personaId }: { cloneId?: number; personaId?
     }
   };
 
+  const ask = (question: string) => submit(question, newRequestId());
+
   const discard = (key: string) => setPending((list) => list.filter((p) => p.key !== key));
 
   const retry = (key: string) => {
     const failed = pending.find((p) => p.key === key);
     if (!failed || sending) return;
     discard(key);
-    return ask(failed.question);
+    return submit(failed.question, failed.requestId);
   };
 
   const open = (id: number) => {
