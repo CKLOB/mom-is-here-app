@@ -8,24 +8,34 @@ import { messages } from './messages';
 
 type T = MessageShape<(typeof messages)['ko']>;
 
+type Role = RelationType | 'CHILD';
+
+const roleOf = (c: Connection): Role =>
+  c.relationType === 'PARENT' &&
+  c.parentMemberId != null &&
+  c.parentMemberId !== c.counterpartMemberId
+    ? 'CHILD'
+    : c.relationType;
+
 function toPeople(
   list: Connection[],
   t: T,
-): (Person & { memberId: number; relationType: RelationType })[] {
-  const seen: Partial<Record<RelationType, number>> = {};
-  const total: Partial<Record<RelationType, number>> = {};
-  for (const c of list) total[c.relationType] = (total[c.relationType] ?? 0) + 1;
+): (Person & { memberId: number; relationType: RelationType; role: Role })[] {
+  const seen: Partial<Record<Role, number>> = {};
+  const total: Partial<Record<Role, number>> = {};
+  for (const c of list) total[roleOf(c)] = (total[roleOf(c)] ?? 0) + 1;
   return list.map((c) => {
-    const n = (seen[c.relationType] = (seen[c.relationType] ?? 0) + 1);
-    const fallback =
-      (total[c.relationType] ?? 0) > 1 ? `${t.name[c.relationType]} ${n}` : t.name[c.relationType];
+    const role = roleOf(c);
+    const n = (seen[role] = (seen[role] ?? 0) + 1);
+    const fallback = (total[role] ?? 0) > 1 ? `${t.name[role]} ${n}` : t.name[role];
     const name = c.displayName?.trim() || fallback;
     return {
       id: String(c.id),
       memberId: c.counterpartMemberId,
       relationType: c.relationType,
+      role,
       name,
-      relation: t.relation[c.relationType],
+      relation: t.relation[role],
       status: 'connected',
       share: c.canShareDaily ? t.shareDaily : t.shareNone,
       perms: { feed: c.canShareDaily, ask: true, knowhow: true },

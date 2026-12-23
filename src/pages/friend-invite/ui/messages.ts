@@ -15,7 +15,7 @@ export const messages = defineMessages({
     lookAgain: '다시 볼게요',
     goHome: '홈으로 가기',
     startApp: '나도 엄마왔다 시작하기',
-    demoBack: '데모: 원래 화면으로',
+    previewOnly: '미리보기예요. 실제로 연결되지는 않아요',
     connectedTitle: (rel: string) => `${rel}와 연결됐어요`,
     connectedSub: (rel: string) =>
       `${rel}가 나에게 공유한 소식이 오면 알려드려요. 내 소식은 내가 고른 사람에게만 보여요.`,
@@ -47,7 +47,7 @@ export const messages = defineMessages({
     lookAgain: 'Look again',
     goHome: 'Go to home',
     startApp: 'Start using Mom Is Here',
-    demoBack: 'Demo: back to my screen',
+    previewOnly: "This is a preview. You won't be connected",
     connectedTitle: (rel: string) => `Connected with ${rel}`,
     connectedSub: (rel: string) =>
       `We'll let you know when ${rel} shares news with you. Your news is only shown to people you pick.`,
@@ -80,7 +80,7 @@ export const messages = defineMessages({
     lookAgain: 'もう一度見る',
     goHome: 'ホームへ',
     startApp: '「ママが来た」をはじめる',
-    demoBack: 'デモ：元の画面へ',
+    previewOnly: 'プレビューのため、実際にはつながりません',
     connectedTitle: (rel: string) => `${rel}とつながりました`,
     connectedSub: (rel: string) =>
       `${rel}があなたに近況を共有したらお知らせします。自分の近況は選んだ人にだけ見えます。`,

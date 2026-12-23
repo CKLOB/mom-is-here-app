@@ -85,6 +85,11 @@ export function FamilyPage() {
   );
 }
 
+function useNoFamily() {
+  const { people, isPending, isError } = usePeople();
+  return !isPending && !isError && people.length === 0;
+}
+
 function Ring() {
   // ds-ok: 선택·클론 활성 표시 고리 (웹 ring-2 ring-accent ring-offset-2)
   return <View className="absolute -inset-1 rounded-chip border-2 border-accent" />;
@@ -102,7 +107,9 @@ function Letters() {
   const got = questions.filter((q) => q.status === 'answered');
   const sent = questions.filter((q) => q.status === 'waiting');
   const list = box === 'got' ? got : sent;
-  const received = useReceivedLetters().letters;
+  const receivedLetters = useReceivedLetters();
+  const received = receivedLetters.letters;
+  const noFamily = useNoFamily();
   const toReply = received.filter((q) => q.status === 'waiting').length;
   const iAmParent = (useConnections().data ?? []).some(
     (c) =>
@@ -110,6 +117,9 @@ function Letters() {
       c.parentMemberId != null &&
       c.parentMemberId !== c.counterpartMemberId,
   );
+  const loaded = !isPending && !isError && !receivedLetters.isPending && !receivedLetters.isError;
+
+  if (noFamily && loaded && !questions.length && !received.length) return <NoFamily />;
 
   return (
     <View>
@@ -160,7 +170,6 @@ function Letters() {
               title={`${q.to} · ${q.text}`}
               date={q.status === 'answered' ? (DATE[q.asked] ?? q.asked) : t.waitingReply}
               onPress={() => {
-                if (q.status !== 'answered') return;
                 setOpen(q);
                 setVisible(true);
               }}
@@ -189,16 +198,22 @@ function AnswerSheet({
       {cur && (
         <>
           <Text variant="meta" tone="text3">
-            From. {cur.to} · {DATE[cur.asked] ?? cur.asked}
+            {cur.status === 'answered' ? 'From.' : 'To.'} {cur.to} · {DATE[cur.asked] ?? cur.asked}
           </Text>
           <Text variant="head" className="mt-2">
             {cur.text}
           </Text>
           <View className="mt-4 rounded-inset bg-inset p-4">
-            <Text>{cur.answer}</Text>
-            <Text variant="meta" tone="text3" className="mt-2">
-              {t.writtenBy(cur.to)}
-            </Text>
+            {cur.status === 'answered' ? (
+              <>
+                <Text>{cur.answer}</Text>
+                <Text variant="meta" tone="text3" className="mt-2">
+                  {t.writtenBy(cur.to)}
+                </Text>
+              </>
+            ) : (
+              <Text tone="text3">{t.waitingReply}</Text>
+            )}
           </View>
           <View className="mt-5">
             {cur.addedToFamily ? (
@@ -222,6 +237,10 @@ function Feed() {
   const sent = useSentPosts();
   const received = useReceivedPosts();
   const { people } = usePeople();
+  const noFamily = useNoFamily();
+  const activeClones = new Set(
+    (useClones().data ?? []).filter((c) => c.status === 'ACTIVE').map((c) => c.parentMemberId),
+  );
   const [invite, setInvite] = useState(false);
   const [menu, setMenu] = useState<{ post: SharedPost; key: number } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -234,6 +253,8 @@ function Feed() {
       ? t.me
       : p.displayName?.trim() ||
         (people.find((x) => x.memberId === p.authorMemberId)?.name ?? t.family);
+
+  if (noFamily && sent.isSuccess && received.isSuccess && !posts.length) return <NoFamily />;
 
   let list;
   if (sent.isPending || received.isPending) list = <Skeleton variant="list" />;
@@ -308,7 +329,7 @@ function Feed() {
             )}>
             <View>
               <Avatar name={p.name} size={48} />
-              {p.clone === 'active' && <Ring />}
+              {activeClones.has(p.memberId) && <Ring />}
             </View>
             <Text variant="meta" weight="medium" numberOfLines={1} className="mt-2">
               {p.name}
@@ -354,7 +375,7 @@ function NoFamily() {
   const t = useT(messages);
   const [invite, setInvite] = useState<string | null>(null);
   return (
-    <>
+    <View className="pt-4">
       <EmptyState art="heart" title={t.noFamily} sub={t.noFamilySub}>
         <Cta onPress={() => setInvite('부모님')}>{t.inviteParent}</Cta>
         <Cta tone="fill" onPress={() => setInvite('형제자매 · 친구')}>
@@ -365,7 +386,7 @@ function NoFamily() {
         {t.inviteNote}
       </Text>
       <InviteSheet who={invite} onClose={() => setInvite(null)} />
-    </>
+    </View>
   );
 }
 

@@ -2,6 +2,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
+import { useClones } from '@/entities/clone';
 import { useConnectionActions, type RelationType } from '@/entities/connection';
 import { useStore } from '@/entities/demo';
 import { InviteSheet } from '@/features/invite';
@@ -43,6 +44,7 @@ export function PersonDetailPage() {
   const s = useStore();
   const { person: p, isPending } = usePerson(id);
   const { remove, setShare } = useConnectionActions();
+  const clones = useClones();
   const [invite, setInvite] = useState(false);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [confirmShown, setConfirmShown] = useState<Confirm>('cut');
@@ -54,7 +56,10 @@ export function PersonDetailPage() {
     );
   if (!p) return <Redirect href={{ pathname: '/family', params: { tab: 'feed' } }} />;
 
-  const parent = p.relationType === 'PARENT';
+  const parent = p.role === 'PARENT';
+  const clone = clones.data?.find(
+    (c) => c.parentMemberId === p.memberId && c.status !== 'RELEASED',
+  );
   const invited = p.status === 'invited';
   const openConfirm = (k: Confirm) => {
     setConfirmShown(k);
@@ -77,7 +82,7 @@ export function PersonDetailPage() {
             { id: Number(p.id), canShareDaily: next },
             { onError: () => s.showToast(t.changeFailed) },
           );
-          s.showToast(next ? t.visibleTo(p.name) : t.hiddenFrom(p.name));
+          s.showToast(next ? t.shareOn : t.shareOff);
         }}
       />
     </View>
@@ -109,8 +114,8 @@ export function PersonDetailPage() {
         </>
       ) : (
         <>
-          <SectionTitle>{t.visibleSection(p.name)}</SectionTitle>
-          <ListCard>{feed(t.myPosts, t.myPostsSub)}</ListCard>
+          <SectionTitle>{t.shareSection(p.name)}</SectionTitle>
+          <ListCard>{feed(t.sharedPosts, t.sharedPostsSub)}</ListCard>
           <Text variant="meta" tone="text3" className="mt-2 px-1">
             {t.privacyNote}
           </Text>
@@ -124,7 +129,11 @@ export function PersonDetailPage() {
                 <View className="flex-1">
                   <Text weight="medium">{t.clone(p.name)}</Text>
                   <Text variant="sub" tone="text3">
-                    {p.clone === 'active' ? t.cloneActive : t.cloneInterview}
+                    {clone
+                      ? t.cloneStatus[clone.status]
+                      : clones.isSuccess
+                        ? t.cloneNone
+                        : t.cloneManage}
                   </Text>
                 </View>
                 <Icon name="chevronRight" size={20} className="text-text-off" />

@@ -24,12 +24,17 @@ export function PostWritePage() {
   const t = useT(messages);
   const showToast = useStore((s) => s.showToast);
   const { people } = usePeople();
-  const { create } = useSharedPostActions();
+  const { create, attachImage } = useSharedPostActions();
   const connected = people.filter((p) => p.status === 'connected' && p.perms.feed);
   const [picked, setPicked] = useState<number[] | null>(null);
   const to = picked ?? connected.map((p) => p.memberId);
   const [text, setText] = useState('');
   const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [failedPostId, setFailedPostId] = useState<number | null>(null);
+  const image = photo
+    ? { uri: photo.uri, name: photo.fileName, mimeType: photo.mimeType }
+    : undefined;
+  const toFeed = () => router.dismissTo('/family?tab=feed');
 
   const pick = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
@@ -50,17 +55,70 @@ export function PostWritePage() {
       {
         caption: text.trim(),
         targetMemberIds: to,
-        image: photo
-          ? { uri: photo.uri, name: photo.fileName, mimeType: photo.mimeType }
-          : undefined,
+        image,
       },
       {
-        onSuccess: ({ imageFailed }) => {
-          showToast(imageFailed ? t.photoFailed : t.shared);
-          router.dismissTo('/family?tab=feed');
+        onSuccess: ({ post, imageFailed }) => {
+          if (imageFailed) return setFailedPostId(post.id);
+          showToast(t.shared);
+          toFeed();
         },
         onError: () => showToast(t.shareFailed),
       },
+    );
+
+  if (failedPostId !== null && photo && image)
+    return (
+      <Screen
+        header={<AppBar title={t.title} onBack={toFeed} />}
+        footer={
+          <BottomCTA>
+            <View className="gap-2">
+              <Cta
+                disabled={attachImage.isPending}
+                onPress={() =>
+                  attachImage.mutate(
+                    { id: failedPostId, image },
+                    {
+                      onSuccess: () => {
+                        showToast(t.shared);
+                        toFeed();
+                      },
+                      onError: () => showToast(t.retryFailed),
+                    },
+                  )
+                }>
+                {attachImage.isPending ? t.retrying : t.retryPhoto}
+              </Cta>
+              <Cta tone="fill" disabled={attachImage.isPending} onPress={toFeed}>
+                {t.finishWithoutPhoto}
+              </Cta>
+            </View>
+          </BottomCTA>
+        }>
+        <View className="rounded-card bg-card p-5">
+          <Text variant="head">{t.photoFailed}</Text>
+          <Text variant="sub" tone="text2" className="mt-1.5">
+            {t.photoFailedSub}
+          </Text>
+          <View className="mt-4 h-44 overflow-hidden rounded-inset bg-inset">
+            <Image
+              source={{ uri: photo.uri }}
+              contentFit="cover"
+              accessibilityLabel={t.attached}
+              className="size-full"
+            />
+          </View>
+          <Cta
+            tone="fill"
+            icon="image"
+            className="mt-3"
+            disabled={attachImage.isPending}
+            onPress={pick}>
+            {t.pickAnother}
+          </Cta>
+        </View>
+      </Screen>
     );
 
   return (
