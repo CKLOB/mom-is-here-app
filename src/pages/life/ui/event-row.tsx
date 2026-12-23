@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
@@ -49,19 +48,10 @@ export function EventRow({
   const last = midnight(end) && end > start ? new Date(end.getTime() - 1) : end;
   const day = (d: Date) => t.dayTitle(d.getMonth() + 1, d.getDate());
   const phone = !!e.externalId;
-  const edit = () =>
-    router.push({
-      pathname: '/event/new',
-      params: { id: String(e.id), title: e.title, startAt: e.startAt, endAt: e.endAt },
-    });
   return (
-    <Pressable
-      disabled={phone}
-      accessibilityRole={phone ? undefined : 'button'}
-      accessibilityLabel={phone ? undefined : t.editEventLabel(e.title)}
-      onPress={edit}
+    <View
       className={cn(
-        'flex-row gap-4 px-5 py-4 active:bg-inset',
+        'flex-row gap-4 px-5 py-4',
         // ds-ok: 리스트 행 구분선
         divider && 'border-t border-divider',
       )}>
@@ -87,7 +77,7 @@ export function EventRow({
           <Icon name="trash" size={18} className="text-text-off" />
         </Pressable>
       )}
-    </Pressable>
+    </View>
   );
 }
 

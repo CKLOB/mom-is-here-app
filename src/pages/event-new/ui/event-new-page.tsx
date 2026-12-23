@@ -2,12 +2,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { useCreateEvent, useUpdateEvent } from '@/entities/calendar';
+import { useCreateEvent } from '@/entities/calendar';
 import { useStore } from '@/entities/demo';
 import { useT } from '@/shared/lib/i18n';
 import { AppBar, BottomCTA, Cta, Field, Note, Screen, Text, Toggle } from '@/shared/ui';
 
-import { dateKey, isMidnight, parseDate, timeKey } from './date';
+import { dateKey, parseDate } from './date';
 import { DateSheet } from './date-sheet';
 import { messages } from './messages';
 import { TimeSheet } from './time-sheet';
@@ -16,36 +16,20 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-type Params = { date?: string; id?: string; title?: string; startAt?: string; endAt?: string };
 type Picker = 'startDate' | 'startTime' | 'endDate' | 'endTime';
 
-function initial(p: Params) {
-  const start = p.startAt ? new Date(p.startAt) : null;
-  const end = p.endAt ? new Date(p.endAt) : null;
-  if (start && end && !Number.isNaN(start.getTime()) && end > start) {
-    const allDay = isMidnight(start) && isMidnight(end);
-    const last = allDay ? new Date(end.getTime() - 1) : end;
-    return {
-      allDay,
-      startDate: dateKey(start),
-      startTime: allDay ? '19:00' : timeKey(start),
-      endDate: dateKey(last),
-      endTime: allDay ? '20:00' : timeKey(end),
-    };
-  }
-  const day = p.date && DAY_RE.test(p.date) ? p.date : dateKey(new Date());
+function initial(date?: string) {
+  const day = date && DAY_RE.test(date) ? date : dateKey(new Date());
   return { allDay: false, startDate: day, startTime: '19:00', endDate: day, endTime: '20:00' };
 }
 
 export function EventNewPage() {
   const s = useStore();
   const t = useT(messages);
-  const params = useLocalSearchParams<Params>();
-  const editId = params.id ? Number(params.id) : null;
+  const { date } = useLocalSearchParams<{ date?: string }>();
   const create = useCreateEvent();
-  const update = useUpdateEvent();
-  const [form, setForm] = useState(() => initial(params));
-  const [title, setTitle] = useState(params.title ?? '');
+  const [form, setForm] = useState(() => initial(date));
+  const [title, setTitle] = useState('');
   const [place, setPlace] = useState('');
   const [open, setOpen] = useState<Picker | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
@@ -55,7 +39,6 @@ export function EventNewPage() {
     ? parseDate(form.endDate, '00:00', 1)
     : parseDate(form.endDate, form.endTime);
   const valid = endAt > startAt;
-  const pending = create.isPending || update.isPending;
 
   const show = (p: Picker) => {
     setSheetKey((n) => n + 1);
@@ -67,15 +50,13 @@ export function EventNewPage() {
   const submit = () => {
     const name = place.trim() ? `${title.trim()} · ${place.trim()}` : title.trim();
     const body = { title: name, startAt: startAt.toISOString(), endAt: endAt.toISOString() };
-    const opts = {
+    create.mutate(body, {
       onSuccess: () => {
-        s.showToast(editId ? t.updated : t.added(startAt.getMonth() + 1, startAt.getDate()));
+        s.showToast(t.added(startAt.getMonth() + 1, startAt.getDate()));
         back();
       },
-      onError: () => s.showToast(editId ? t.updateFailed : t.addFailed),
-    };
-    if (editId) update.mutate({ id: editId, body }, opts);
-    else create.mutate(body, opts);
+      onError: () => s.showToast(t.addFailed),
+    });
   };
 
   const dateLabel = (v: string) => {
@@ -118,13 +99,13 @@ export function EventNewPage() {
   return (
     <>
       <Screen
-        header={<AppBar title={editId ? t.editTitle : t.title} onBack={back} />}
+        header={<AppBar title={t.title} onBack={back} />}
         footer={
           <BottomCTA>
             <Cta
-              disabled={!title.trim() || !valid || !s.calendarLinked || pending}
+              disabled={!title.trim() || !valid || !s.calendarLinked || create.isPending}
               onPress={submit}>
-              {editId ? t.save : t.submit}
+              {t.submit}
             </Cta>
           </BottomCTA>
         }>

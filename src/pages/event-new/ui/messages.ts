@@ -4,10 +4,6 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 export const messages = defineMessages({
   ko: {
-    editTitle: '일정 수정',
-    save: '저장하기',
-    updated: '일정을 고쳤어요',
-    updateFailed: '일정을 고치지 못했어요. 다시 시도해 주세요',
     allDay: '종일',
     start: '시작',
     end: '종료',
@@ -29,10 +25,6 @@ export const messages = defineMessages({
     placePlaceholder: '홍대입구역',
   },
   en: {
-    editTitle: 'Edit event',
-    save: 'Save',
-    updated: 'Event updated',
-    updateFailed: "Couldn't update the event. Please try again",
     allDay: 'All day',
     start: 'Starts',
     end: 'Ends',
@@ -54,10 +46,6 @@ export const messages = defineMessages({
     placePlaceholder: 'Central Station',
   },
   ja: {
-    editTitle: '予定を編集',
-    save: '保存する',
-    updated: '予定を変更しました',
-    updateFailed: '予定を変更できませんでした。もう一度お試しください',
     allDay: '終日',
     start: '開始',
     end: '終了',
