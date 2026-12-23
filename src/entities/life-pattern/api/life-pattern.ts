@@ -38,14 +38,16 @@ export type RoutinePattern = {
 };
 
 export type PatternSuggestion = {
-  type: 'BUSY_DAY' | 'CYCLE' | 'POSTPONE';
-  routineId: number;
-  routineName: string;
+  type: 'BUSY_DAY' | 'CYCLE' | 'POSTPONE' | 'REPURCHASE';
+  routineId: number | null;
+  routineName: string | null;
   message: string;
   reason: string | null;
   recordCount: number | null;
   currentCycleDays: number | null;
   suggestedCycleDays: number | null;
+  purchaseId?: number | null;
+  itemName?: string | null;
 };
 
 export type LifePatterns = {
@@ -67,6 +69,18 @@ export const acceptBusyDay = (routineId: number) =>
 
 export const rejectBusyDay = () =>
   request<LifePatterns>('/v1/life-patterns/busy-day/reject', { method: 'POST' });
+
+export const acceptRepurchase = (purchaseId: number) =>
+  request<LifePatterns>('/v1/life-patterns/repurchase/accept', {
+    method: 'POST',
+    body: { purchaseId },
+  });
+
+export const rejectRepurchase = (purchaseId: number) =>
+  request<LifePatterns>('/v1/life-patterns/repurchase/reject', {
+    method: 'POST',
+    body: { purchaseId },
+  });
 
 export const setLifePatternsEnabled = (enabled: boolean) =>
   request<LifePatterns>('/v1/life-patterns/setting', { method: 'PUT', body: { enabled } });

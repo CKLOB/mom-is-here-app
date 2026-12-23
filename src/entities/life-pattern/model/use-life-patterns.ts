@@ -2,8 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   acceptBusyDay,
+  acceptRepurchase,
   fetchLifePatterns,
   rejectBusyDay,
+  rejectRepurchase,
   setLifePatternsEnabled,
   type LifePatterns,
 } from '../api/life-pattern';
@@ -43,6 +45,21 @@ export function useLifePatternActions() {
     onError: () => qc.invalidateQueries({ queryKey: KEY }),
   });
 
+  const acceptBuy = useMutation({
+    mutationFn: acceptRepurchase,
+    onSuccess: (data) => {
+      save(data);
+      void qc.invalidateQueries({ queryKey: ['shopping'] });
+    },
+    onError: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+
+  const rejectBuy = useMutation({
+    mutationFn: rejectRepurchase,
+    onSuccess: save,
+    onError: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+
   const setEnabled = useMutation({
     mutationFn: setLifePatternsEnabled,
     onSuccess: (data) => {
@@ -51,5 +68,5 @@ export function useLifePatternActions() {
     },
   });
 
-  return { acceptBusy, rejectBusy, setEnabled };
+  return { acceptBusy, rejectBusy, acceptBuy, rejectBuy, setEnabled };
 }
