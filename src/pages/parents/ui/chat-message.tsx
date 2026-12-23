@@ -199,8 +199,8 @@ export function ChatMessage({
                 accessibilityLabel={t.addAsRoutine(task.title)}
                 onPress={() =>
                   router.push({
-                    pathname: '/routine/new',
-                    params: { name: task.title, hint: task.dueHint ?? '', from: 'chat' },
+                    pathname: '/event/new',
+                    params: { title: task.title, hint: task.dueHint ?? '', from: 'chat' },
                   })
                 }
                 // ds-ok: 외곽선 칩 (웹 inset 1px hairline)
