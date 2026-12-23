@@ -28,7 +28,7 @@ export const messages = defineMessages({
     },
     home: {
       voiceTitle: '내 목소리 등록하기',
-      voiceSub: '문장 5개를 읽으면 자녀가 AI 답변을 내 목소리로 들어요',
+      voiceSub: '문장 5개만 읽으면 내 목소리로 답해요',
       toChild: '자녀 화면으로',
       failed: '처리하지 못했어요',
       child: '자녀',
@@ -115,7 +115,7 @@ export const messages = defineMessages({
     },
     home: {
       voiceTitle: 'Register my voice',
-      voiceSub: 'Read 5 sentences and your child hears AI answers in your voice',
+      voiceSub: 'Read 5 sentences to answer in your voice',
       toChild: 'Child view',
       failed: "Couldn't do that",
       child: 'Your child',
@@ -202,7 +202,7 @@ export const messages = defineMessages({
     },
     home: {
       voiceTitle: '自分の声を登録する',
-      voiceSub: '5つの文を読むと、子どもがAIの答えをあなたの声で聞けます',
+      voiceSub: '5つの文を読むだけで自分の声で答えます',
       toChild: '子どもの画面へ',
       failed: '処理できませんでした',
       child: '子ども',
