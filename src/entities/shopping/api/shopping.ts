@@ -22,6 +22,10 @@ export const setShoppingItemChecked = (id: number, checked: boolean) =>
 export const deleteShoppingItem = (id: number) =>
   request<void>(`/v1/shopping/items/${id}`, { method: 'DELETE' });
 
+export type OwnedItem = { id: number; name: string };
+
+export const fetchOwnedItems = () => request<OwnedItem[]>('/v1/shopping/owned-items');
+
 export const confirmOwnedItem = (name: string) =>
   request<unknown>('/v1/shopping/owned-items', { method: 'POST', body: { name } });
 

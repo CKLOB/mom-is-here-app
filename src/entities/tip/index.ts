@@ -8,5 +8,6 @@ export {
   useSavedTips,
   useTipSave,
   useTips,
+  useUpdateTip,
 } from './model/use-tips';
 export { TIP_CATEGORIES, useTipCategoryLabel } from './model/use-tip-category';

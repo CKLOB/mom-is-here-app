@@ -30,8 +30,12 @@ export const fetchMyTips = () =>
 
 export const deleteTip = (id: number) => request<void>(`/v1/tips/${id}`, { method: 'DELETE' });
 
-export const createTip = (body: { title: string; body: string; source?: string }) =>
-  request<TipItem>('/v1/tips', { method: 'POST', body });
+export type TipBody = { title: string; body: string; source?: string };
+
+export const createTip = (body: TipBody) => request<TipItem>('/v1/tips', { method: 'POST', body });
+
+export const updateTip = (id: number, body: TipBody) =>
+  request<TipItem>(`/v1/tips/${id}`, { method: 'PUT', body });
 
 export const saveTip = (id: number) => request<void>(`/v1/tips/${id}/save`, { method: 'PUT' });
 
