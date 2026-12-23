@@ -4,12 +4,12 @@ export const messages = defineMessages({
   ko: {
     title: '설정',
     consentSection: '동의 관리',
+    calendarOff: '캘린더 연동도 껐어요. 가져온 일정은 지워져요',
     consents: {
       family: ['가족 연결', '고른 것만 공유'],
       calendar: ['외부 일정 연동', '일정 제목 · 시간만 읽어요'],
       voice: ['음성 대화', '변환 후 음성은 바로 지워요'],
       clone: ['부모 AI 클론', '부모님 말투·노하우를 AI 답변에 써요'],
-      share: ['노하우 공개 게시', '내 팁을 다른 사람에게 공개'],
     },
     voiceData: '음성 데이터',
     voiceDataSub: '음성 대화 · 부모님 목소리',
@@ -76,12 +76,12 @@ export const messages = defineMessages({
   en: {
     title: 'Settings',
     consentSection: 'Consents',
+    calendarOff: 'Calendar sync is off too. Synced events are removed',
     consents: {
       family: ['Family connection', 'Share only what you choose'],
       calendar: ['External calendar sync', 'Reads only event titles and times'],
       voice: ['Voice chat', 'Audio is deleted right after it is converted'],
       clone: ['Parent AI clone', "Uses your parent's way of talking and know-how in AI answers"],
-      share: ['Publish know-how', 'Make your tips visible to others'],
     },
     voiceData: 'Voice data',
     voiceDataSub: "Voice chat · Parent's voice",
@@ -148,12 +148,12 @@ export const messages = defineMessages({
   ja: {
     title: '設定',
     consentSection: '同意の管理',
+    calendarOff: 'カレンダー連携もオフにしました。取り込んだ予定は削除されます',
     consents: {
       family: ['家族とつながる', '選んだものだけ共有'],
       calendar: ['外部カレンダー連携', '予定のタイトルと時間だけ読みます'],
       voice: ['音声会話', '変換後、音声はすぐに削除します'],
       clone: ['親のAIクローン', '親の話し方やノウハウをAIの回答に使います'],
-      share: ['ノウハウを公開', '自分のヒントをほかの人に公開'],
     },
     voiceData: '音声データ',
     voiceDataSub: '音声会話 · 親の声',

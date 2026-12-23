@@ -7,3 +7,4 @@ export {
   useRoutineCategories,
 } from './lib/options';
 export { useRefreshRoutines, useRoutineActions, useRoutines } from './model/use-routines';
+export { createStarterRoutines, type StarterRoutine } from './api/starter-routines';
