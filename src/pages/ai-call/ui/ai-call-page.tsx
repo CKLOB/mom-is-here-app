@@ -284,6 +284,7 @@ export function AiCallPage() {
           </View>
         </StepCard>
         <Note className="mt-3">{t.aiNote}</Note>
+        <Note className="mt-2">{t.memoNote}</Note>
       </Screen>
     );
 
