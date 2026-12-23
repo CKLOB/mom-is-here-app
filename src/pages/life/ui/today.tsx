@@ -81,6 +81,15 @@ export function Today({ onListLayout, onScrollToList }: Props) {
   const snapshot = useToday();
   const confirmDelete = useConfirmDeleteEvent();
   const weather = snapshot.data?.weather;
+  const weatherDetail = weather
+    ? [
+        weather.precipitationProbability != null && t.rainChance(weather.precipitationProbability),
+        weather.todayMaxCelsius != null && t.maxTemp(Math.round(weather.todayMaxCelsius)),
+        weather.todayMinCelsius != null && t.minTemp(Math.round(weather.todayMinCelsius)),
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
   const list = (briefing.data ?? []).filter((b) => b.status !== 'EXCLUDED');
   const isDone = (b: BriefingItem) => b.status === 'ACCEPTED';
   const left = list.filter((b) => !isDone(b)).length;
@@ -146,8 +155,13 @@ export function Today({ onListLayout, onScrollToList }: Props) {
             />
           }
           cta={left || list.length === 0 ? t.heroCta(left) : t.heroAllDone}
-          onCta={onScrollToList}
-        />
+          onCta={onScrollToList}>
+          {!!weatherDetail && (
+            <Text variant="sub" tone="text2" className="text-center">
+              {weatherDetail}
+            </Text>
+          )}
+        </Hero>
       </View>
 
       <View onLayout={(e) => onListLayout(e.nativeEvent.layout.y)} />

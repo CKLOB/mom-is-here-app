@@ -8,7 +8,14 @@ export type CalendarEvent = {
   externalId?: string | null;
 };
 
-export type Weather = { regionCode: string; summary: string; temperatureCelsius: number };
+export type Weather = {
+  regionCode: string;
+  summary: string;
+  temperatureCelsius: number;
+  precipitationProbability?: number | null;
+  todayMaxCelsius?: number | null;
+  todayMinCelsius?: number | null;
+};
 
 export type TodaySnapshot = {
   calendarIntegrated: boolean;
