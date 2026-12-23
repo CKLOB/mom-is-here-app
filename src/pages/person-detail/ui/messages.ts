@@ -4,8 +4,8 @@ export const messages = defineMessages({
   ko: {
     connection: '연결',
     changeFailed: '바꾸지 못했어요. 다시 시도해 주세요',
-    shareOn: '이제 서로의 소식이 보여요',
-    shareOff: '이제 서로의 소식이 보이지 않아요',
+    shareOn: (name: string) => `이제 ${name}에게 내 소식이 보여요`,
+    shareOff: (name: string) => `이제 ${name}에게 내 소식이 보이지 않아요`,
     invitedWaiting: (since: string) => `${since} 초대 · 수락 기다리는 중`,
     connected: (relation: string) => `${relation} · 연결됨`,
     inviteNote:
@@ -13,8 +13,9 @@ export const messages = defineMessages({
     resendInvite: '초대 링크 다시 보내기',
     cancelInvite: '초대 취소',
     shareSection: (name: string) => `${name}와 나누는 것`,
-    sharedPosts: '서로의 소식',
-    sharedPostsSub: '골라서 공유한 글만 보여요. 한 명이 끄면 서로의 소식이 모두 안 보여요',
+    sharedPosts: '내 소식을 이 사람에게 공유',
+    sharedPostsSub:
+      '끄면 내가 올린 소식이 이 사람에게 안 보여요. 상대가 올린 소식은 그대로 볼 수 있어요',
     privacyNote: '할 일, 일정, 생활 패턴, AI와 나눈 대화는 누구에게도 자동으로 공유되지 않아요.',
     clone: (name: string) => `${name} AI 클론`,
     cloneStatus: {
@@ -46,8 +47,8 @@ export const messages = defineMessages({
   en: {
     connection: 'Connection',
     changeFailed: "Couldn't change. Please try again",
-    shareOn: "You can now see each other's updates",
-    shareOff: "You can no longer see each other's updates",
+    shareOn: (name: string) => `${name} can now see your updates`,
+    shareOff: (name: string) => `${name} can no longer see your updates`,
     invitedWaiting: (since: string) => `Invited ${since} · waiting to accept`,
     connected: (relation: string) => `${relation} · connected`,
     inviteNote:
@@ -55,9 +56,8 @@ export const messages = defineMessages({
     resendInvite: 'Resend invite link',
     cancelInvite: 'Cancel invite',
     shareSection: (name: string) => `Shared with ${name}`,
-    sharedPosts: "Each other's updates",
-    sharedPostsSub:
-      "Only posts you each choose to share. If either of you turns this off, neither sees the other's",
+    sharedPosts: 'Share my updates with this person',
+    sharedPostsSub: "When off, this person can't see your posts. You can still see theirs",
     privacyNote:
       'Your tasks, schedule, routines, and AI chats are never shared with anyone automatically.',
     clone: (name: string) => `${name} AI clone`,
@@ -91,8 +91,8 @@ export const messages = defineMessages({
   ja: {
     connection: 'つながり',
     changeFailed: '変更できませんでした。もう一度お試しください',
-    shareOn: 'お互いの近況が見えるようになりました',
-    shareOff: 'お互いの近況は見えなくなりました',
+    shareOn: (name: string) => `${name}にあなたの近況が見えるようになりました`,
+    shareOff: (name: string) => `${name}にあなたの近況は見えなくなりました`,
     invitedWaiting: (since: string) => `${since}に招待 · 承認待ち`,
     connected: (relation: string) => `${relation} · 接続中`,
     inviteNote:
@@ -100,9 +100,9 @@ export const messages = defineMessages({
     resendInvite: '招待リンクを再送する',
     cancelInvite: '招待を取り消す',
     shareSection: (name: string) => `${name}と共有するもの`,
-    sharedPosts: 'お互いの近況',
+    sharedPosts: '自分の近況をこの人に共有',
     sharedPostsSub:
-      '選んで共有した投稿だけが見えます。どちらかがオフにすると、お互いの近況が見えなくなります',
+      'オフにすると、あなたの投稿はこの人に見えません。相手の投稿はそのまま見られます',
     privacyNote: 'タスク、予定、生活パターン、AIとの会話は誰にも自動で共有されません。',
     clone: (name: string) => `${name}のAIクローン`,
     cloneStatus: {
