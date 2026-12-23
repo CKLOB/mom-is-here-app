@@ -246,6 +246,9 @@ export function ParentInterviewPage() {
       <Text variant="meta" tone="text3" className="mt-1 px-1">
         {t.note}
       </Text>
+      <Text variant="meta" tone="text3" className="mt-1 px-1">
+        {t.aiNote}
+      </Text>
     </Screen>
   );
 }
