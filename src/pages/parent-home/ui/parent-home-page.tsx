@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { useStore } from '@/entities/demo';
 import { useFamilyRecipeActions } from '@/entities/family-recipe';
 import { useReceivedPosts } from '@/entities/shared-post';
+import { useMyVoice } from '@/entities/voice-clone';
 import { PostPhoto, ago, useReceivedLetters, usePeople } from '@/features/family';
 import { useMyParentName } from '@/features/parent-clone';
 import { useFamilyRecipeList } from '@/features/knowledge';
@@ -68,10 +69,20 @@ export function ParentHomePage() {
   const fail = (e: Error) => showToast(e.message || t.failed);
   const waiting = questions.filter((q) => q.status === 'waiting');
   const answered = questions.filter((q) => q.status === 'answered');
+  const voice = useMyVoice();
+  const needsVoice = voice.isSuccess && !voice.data?.registered;
 
   return (
     <Screen header={<ParentTop me={me} />} contentClassName="gap-3 pt-1">
       <CloneBanner />
+      {needsVoice && (
+        <Banner
+          icon="microphone"
+          title={t.voiceTitle}
+          sub={t.voiceSub}
+          onPress={() => router.push('/parent/voice')}
+        />
+      )}
       {waiting[0] ? (
         <Hero
           date={t.asked(waiting[0].asked, waiting[0].from ?? t.child)}
