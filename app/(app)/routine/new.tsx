@@ -1,3 +1,3 @@
-import { RoutineEditPage } from '@/pages/routine-edit';
+import { EventNewPage } from '@/pages/event-new';
 
-export default RoutineEditPage;
+export default EventNewPage;

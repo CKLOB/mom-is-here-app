@@ -123,7 +123,9 @@ export function PatternsPage() {
         <ErrorState onRetry={() => routines.refetch()} />
       ) : list.length === 0 ? (
         <EmptyState art="calendar" title={t.emptyTitle} sub={t.emptySub}>
-          <Cta onPress={() => router.push('/routine/new')}>{t.newRoutine}</Cta>
+          <Cta onPress={() => router.push({ pathname: '/event/new', params: { repeat: 'cycle' } })}>
+            {t.newRoutine}
+          </Cta>
         </EmptyState>
       ) : (
         <View className="gap-2.5">

@@ -14,7 +14,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const dateKey = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
 const DAY_MS = 86_400_000;
 
-export function CalendarView() {
+export function CalendarView({ onChore }: { onChore: (routineId: number) => void }) {
   const t = useT(messages);
   const now = new Date();
   const [ym, setYm] = useState({ year: now.getFullYear(), month: now.getMonth() + 1 });
@@ -157,12 +157,19 @@ export function CalendarView() {
             />
           ))}
           {dayChores.map((c) => (
-            <View key={c.routineId} className="flex-row gap-4 px-5 py-4">
+            <Pressable
+              key={c.routineId}
+              accessibilityRole="button"
+              onPress={() => onChore(c.routineId)}
+              className="flex-row items-center gap-4 px-5 py-4 active:bg-inset">
               <Text variant="sub" weight="medium" tone="text3" className="w-11 shrink-0">
                 {t.task}
               </Text>
-              <Text weight="medium">{c.title}</Text>
-            </View>
+              <Text weight="medium" className="min-w-0 flex-1">
+                {c.title}
+              </Text>
+              <Icon name="chevronRight" size={18} className="shrink-0 text-text-off" />
+            </Pressable>
           ))}
         </ListCard>
       )}
