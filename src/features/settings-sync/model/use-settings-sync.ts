@@ -125,7 +125,13 @@ export function useSettingsSync() {
       : undefined,
     { enabled: calendarLinked, region },
     (v) => set({ calendarLinked: v.enabled, region: v.region }),
-    (v) => putCalendar.mutate({ enabled: v.enabled, regionCode: v.region }, { onError: failed }),
+    (v) => {
+      const withdrawn = !!calendar?.enabled && agreed('CALENDAR_INTEGRATION') === false;
+      putCalendar.mutate(
+        { enabled: v.enabled && !withdrawn, regionCode: v.region },
+        { onError: failed },
+      );
+    },
   );
 
   useTwoWay(
