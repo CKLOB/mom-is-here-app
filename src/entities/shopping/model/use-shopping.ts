@@ -11,6 +11,7 @@ import {
   fetchOwnedItems,
   fetchPantrySuggestions,
   fetchShoppingItems,
+  setOwnedItemExpiry,
   setShoppingItemChecked,
   type ShoppingItem,
 } from '../api/shopping';
@@ -93,6 +94,7 @@ export function useShoppingActions() {
   };
   const owned = useMutation({ mutationFn: confirmOwnedItem, onSuccess: ownedChanged });
   const removeOwned = useMutation({ mutationFn: deleteOwnedItem, onSettled: ownedChanged });
+  const ownedExpiry = useMutation({ mutationFn: setOwnedItemExpiry, onSettled: ownedChanged });
 
-  return { add, remove, check, owned, removeOwned, fromRecipe };
+  return { add, remove, check, owned, removeOwned, ownedExpiry, fromRecipe };
 }
