@@ -13,6 +13,7 @@ import {
   type RoutineCategory,
 } from '@/entities/routine';
 import {
+  startRingtone,
   TASK_NAME_MAX,
   useAiCall,
   type Persona,
@@ -140,9 +141,12 @@ export function AiCallPage() {
   const label = target.label;
   const chosenPersona = myPersonas?.find((p) => p.id === target.personaId);
   const [ringing, setRinging] = useState(false);
+  const answered = useRef(false);
   useEffect(() => {
     if (!ringing) return;
+    answered.current = false;
     Vibration.vibrate(RING_PATTERN, true);
+    const tone = startRingtone(RING_MS / 1000);
     const timer = setTimeout(() => {
       setRinging(false);
       showToast(tr(messages).noAnswer);
@@ -150,9 +154,11 @@ export function AiCallPage() {
     return () => {
       clearTimeout(timer);
       Vibration.cancel();
+      tone.stop(!answered.current);
     };
   }, [ringing, showToast]);
   const answer = () => {
+    answered.current = true;
     setRinging(false);
     void call.start(withCheckIn(target.body));
   };
