@@ -19,6 +19,10 @@ export function useUpdateAiStyle() {
     onError: (_e, _v, ctx) => {
       if (ctx?.prev) qc.setQueryData(KEY, ctx.prev);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
+    onSettled: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: KEY }),
+        qc.invalidateQueries({ queryKey: ['briefing-today', 'summary'] }),
+      ]),
   });
 }

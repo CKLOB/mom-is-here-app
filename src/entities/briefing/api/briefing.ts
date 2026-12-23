@@ -10,7 +10,11 @@ export type BriefingItem = {
   note?: string | null;
 };
 
+export type BriefingSummary = { summary: string | null; aiGenerated: boolean };
+
 export const fetchTodayBriefing = () => request<BriefingItem[]>('/v1/briefings/today');
+
+export const fetchTodaySummary = () => request<BriefingSummary>('/v1/briefings/today/summary');
 
 export const acceptBriefingItem = (id: number) =>
   request<BriefingItem>(`/v1/briefings/items/${id}/accept`, { method: 'POST' });
