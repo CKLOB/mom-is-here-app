@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
+import { useRefreshLifeData } from '@/entities/ai-chat';
 import { useRefreshRoutines, type CreateRoutineBody } from '@/entities/routine';
 
 import { createAiCall } from './call-controller';
@@ -9,6 +10,12 @@ export function useAiCall(checkInCallId = 0) {
   const [call] = useState(() => findCheckInCall(checkInCallId) ?? createAiCall());
   const state = useSyncExternalStore(call.subscribe, call.getState, call.getState);
   const refreshRoutines = useRefreshRoutines();
+  const refreshLife = useRefreshLifeData();
+  const ended = state.phase === 'summary' || state.phase === 'failed';
+
+  useEffect(() => {
+    if (ended) void refreshLife();
+  }, [ended, refreshLife]);
 
   const registerTask = useCallback(
     async (index: number, body: CreateRoutineBody) => {

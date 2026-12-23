@@ -88,7 +88,7 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
                     <Tile
                       key={c.id}
                       art={<Illust name={AREA_ART[c.category]} size={80} />}
-                      label={cycleLabel(c.cycleDays, c.weekdays)}
+                      label={cycleLabel(c.cycleDays, c.weekdays, c.oneTime)}
                       title={c.name}
                       date={
                         saving
@@ -165,7 +165,7 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
         {actShown && !confirming && (
           <>
             <Text variant="meta" tone="text3">
-              {cycleLabel(actShown.cycleDays, actShown.weekdays)}
+              {cycleLabel(actShown.cycleDays, actShown.weekdays, actShown.oneTime)}
             </Text>
             <Text variant="head" className="mt-1">
               {actShown.name}

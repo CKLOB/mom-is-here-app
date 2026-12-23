@@ -9,6 +9,7 @@ import { openExternalUrl } from '@/shared/lib/open-external-url';
 import { Avatar, Icon, MiniBtn, Text } from '@/shared/ui';
 
 import type { ChatView } from '../model/chat-view';
+import { ChatActions } from './chat-actions';
 import { messages } from './messages';
 
 export function Rise({ className, children }: { className?: string; children: ReactNode }) {
@@ -132,6 +133,7 @@ export function ChatMessage({
             </View>
           )}
         </View>
+        {m.actions.length > 0 && <ChatActions actions={m.actions} />}
         {m.safety && (
           <View className="mt-2 rounded-card bg-card px-4 pb-4 pt-3.5">
             <View className="flex-row items-center gap-1.5">

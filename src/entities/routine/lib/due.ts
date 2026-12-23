@@ -47,8 +47,13 @@ export const weekdaysLabel = (weekdays: readonly Weekday[]) => {
   );
 };
 
-export const cycleLabel = (days?: number | null, weekdays?: readonly Weekday[]) => {
+export const cycleLabel = (
+  days?: number | null,
+  weekdays?: readonly Weekday[],
+  oneTime?: boolean,
+) => {
   const t = tr(messages);
+  if (oneTime) return t.once;
   if (weekdays?.length) return weekdaysLabel(weekdays);
   return days == null ? t.learning : days === 1 ? t.daily : t.every(days);
 };

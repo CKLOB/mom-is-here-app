@@ -40,7 +40,15 @@ import {
 import { messages } from './messages';
 
 const LAST = ['0', '1', '3', '7', '?'] as const;
-const REPEATS = ['cycle', 'weekdays'] as const;
+const REPEATS = ['once', 'cycle', 'weekdays'] as const;
+const DUE_IN = [0, 1, 2, 7] as const;
+const DAY = 86_400_000;
+
+const localDate = (offset: number) => {
+  const d = new Date(Date.now() + offset * DAY);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 const rise = FadeIn.duration(motion.rise);
@@ -77,20 +85,29 @@ function RoutineForm({ routine }: { routine?: Routine }) {
   const [name, setName] = useState(routine?.name ?? params.name ?? '');
   const [area, setArea] = useState<RoutineCategory>('OTHER');
   const [repeat, setRepeat] = useState<(typeof REPEATS)[number]>(
-    initialDays.length ? 'weekdays' : 'cycle',
+    routine?.oneTime ? 'once' : initialDays.length ? 'weekdays' : 'cycle',
   );
+  const [dueIn, setDueIn] = useState<number>(0);
+  const repeats = REPEATS.filter((k) => k !== 'once' || !routine || routine.oneTime);
   const [cycle, setCycle] = useState<number>(routine?.cycleDays ?? DEFAULT_CYCLE_DAYS);
   const [days, setDays] = useState<Weekday[]>(initialDays);
   const [last, setLast] = useState<string>('0');
   const [remind, setRemind] = useState(routine?.notificationEnabled ?? true);
   const cycles = [...new Set<number>([...CYCLE_DAYS, cycle])].sort((a, b) => a - b);
   const weekly = repeat === 'weekdays';
+  const once = repeat === 'once';
   const toggleDay = (d: Weekday) =>
     setDays((list) => (list.includes(d) ? list.filter((x) => x !== d) : [...list, d]));
 
   const createRoutine = () => {
     const n = name.trim();
-    if (weekly) {
+    if (once) {
+      const dueOn = localDate(dueIn);
+      create
+        .mutateAsync({ name: n, category: area, dueOn, notificationEnabled: remind })
+        .catch(() => showToast(t.createFailed(n)));
+      showToast(t.createdOnce(n, dueLabel(new Date(`${dueOn}T18:00:00`).toISOString())));
+    } else if (weekly) {
       create
         .mutateAsync({ name: n, category: area, weekdays: days, notificationEnabled: remind })
         .catch(() => showToast(t.createFailed(n)));
@@ -119,7 +136,8 @@ function RoutineForm({ routine }: { routine?: Routine }) {
     const body: UpdateRoutineBody = {};
     if (n !== r.name) body.name = n;
     if (weekly && !sameDays(days, r.weekdays ?? [])) body.weekdays = days;
-    if (!weekly && (r.weekdays?.length || cycle !== r.cycleDays)) body.cycleDays = cycle;
+    if (repeat === 'cycle' && (r.oneTime || r.weekdays?.length || cycle !== r.cycleDays))
+      body.cycleDays = cycle;
     if (remind !== (r.notificationEnabled ?? true)) body.notificationEnabled = remind;
     if (Object.keys(body).length) {
       update.mutate({ id: r.id, body }, { onError: () => showToast(t.saveFailed) });
@@ -170,13 +188,27 @@ function RoutineForm({ routine }: { routine?: Routine }) {
             {t.cycle}
           </Text>
           <View className="mt-2 flex-row gap-2">
-            {REPEATS.map((k) => (
+            {repeats.map((k) => (
               <Pill key={k} size="md" fill on={repeat === k} onPress={() => setRepeat(k)}>
                 {t.repeat[k]}
               </Pill>
             ))}
           </View>
-          {weekly ? (
+          {once ? (
+            routine ? (
+              <Text variant="sub" tone="text3" className="mt-3">
+                {t.onceDue(dueLabel(routine.nextDueAt))}
+              </Text>
+            ) : (
+              <View className="mt-3 flex-row flex-wrap gap-2">
+                {DUE_IN.map((d) => (
+                  <Pill key={d} size="md" on={dueIn === d} onPress={() => setDueIn(d)}>
+                    {t.dueIn[d]}
+                  </Pill>
+                ))}
+              </View>
+            )
+          ) : weekly ? (
             <View className="mt-3 flex-row gap-1.5">
               {WEEKDAYS.map((d) => (
                 <Pill key={d} size="md" fill on={days.includes(d)} onPress={() => toggleDay(d)}>
@@ -198,7 +230,7 @@ function RoutineForm({ routine }: { routine?: Routine }) {
               {t.weekdaysNote}
             </Text>
           )}
-          {!routine && !weekly && (
+          {!routine && repeat === 'cycle' && (
             <>
               <Text variant="meta" tone="text3" className="mt-5">
                 {t.lastDone}

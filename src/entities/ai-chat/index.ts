@@ -1,6 +1,8 @@
 export {
   AI_TIMEOUT_MS,
   type AskParentSuggestion,
+  type ChatAction,
+  type ChatActionCommand,
   type ChatMessage,
   type ChatRole,
   type ChatSource,
@@ -9,6 +11,7 @@ export {
   type SuggestedTask,
 } from './api/ai-chat';
 export { chatErrorMessage } from './lib/error';
+export { hasDoneAction, useChatAction, useRefreshLifeData } from './model/use-chat-action';
 export { useAiChat, useConversationPartner, type PendingQuestion } from './model/use-ai-chat';
 export { resolvePartner, useConversation, type ChatPartner } from './model/conversation';
 export { useConversations, useDeleteConversation } from './model/use-conversations';
