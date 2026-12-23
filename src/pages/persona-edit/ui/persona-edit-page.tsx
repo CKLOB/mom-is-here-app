@@ -11,6 +11,7 @@ import {
   PersonaAvatar,
   RELATION_MAX,
   TRAITS_MAX,
+  useDefaultVoices,
   usePersona,
   usePersonaActions,
   usePersonas,
@@ -18,6 +19,7 @@ import {
   type PersonaPhotoFile,
   type PersonaTone,
 } from '@/entities/ai-persona';
+import { useSpeechPlayer } from '@/features/voice-chat';
 import { ApiError } from '@/shared/api';
 import { tr, useT } from '@/shared/lib/i18n';
 import {
@@ -109,6 +111,22 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
   const [relation, setRelation] = useState(persona?.relationLabel ?? t.relations[0]);
   const [traits, setTraits] = useState(persona?.traits ?? '');
   const [tone, setTone] = useState(toneId(persona?.tonePreset ?? null));
+  const voices = useDefaultVoices(relation.trim()).data ?? [];
+  const [voicePick, setVoice] = useState(persona?.voiceKey ?? 'default');
+  const voice = voices.some((v) => v.key === voicePick) ? voicePick : 'default';
+  const chosenVoice = voices.find((v) => v.key === voice);
+  const player = useSpeechPlayer();
+  const [previewing, setPreviewing] = useState(false);
+  const preview = async (url: string) => {
+    setPreviewing(true);
+    try {
+      await player.play(await (await fetch(url)).arrayBuffer());
+    } catch {
+      showToast(t.previewFailed);
+    } finally {
+      setPreviewing(false);
+    }
+  };
   const [photo, setPhoto] = useState<PhotoDraft>({ kind: 'keep' });
   const [saving, setSaving] = useState(false);
   const [createdId, setCreatedId] = useState<number | null>(null);
@@ -146,6 +164,7 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
         relationLabel: relation.trim(),
         traits: traits.trim(),
         tonePreset: tone === 'none' ? null : TONE_OF[tone],
+        ...(voices.length > 0 && { voiceKey: chosenVoice?.key ?? '' }),
       };
       const existingId = persona?.id ?? createdId;
       const saved =
@@ -291,6 +310,36 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
           {t.toneHint}
         </Text>
       </View>
+
+      {voices.length > 0 && (
+        <View className="rounded-card bg-card pb-5">
+          <Text variant="meta" tone="text3" className="px-5 pt-5">
+            {t.voice}
+          </Text>
+          <Chips
+            items={[
+              ['default', t.defaultVoice] as const,
+              ...voices.map((v) => [v.key, v.name] as const),
+            ]}
+            value={voice}
+            onChange={setVoice}
+          />
+          {chosenVoice?.previewUrl && (
+            <View className="mx-5 mb-3 flex-row">
+              <MiniBtn
+                icon="speakerWave"
+                onPress={() =>
+                  !previewing && chosenVoice.previewUrl && preview(chosenVoice.previewUrl)
+                }>
+                {t.preview}
+              </MiniBtn>
+            </View>
+          )}
+          <Text variant="meta" tone="text3" className="mx-5">
+            {t.voiceHint}
+          </Text>
+        </View>
+      )}
 
       <Note>{t.note}</Note>
 
