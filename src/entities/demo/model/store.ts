@@ -24,7 +24,6 @@ export type Store = {
     voice: boolean;
     voiceClone: boolean;
     clone: boolean;
-    share: boolean;
   };
   toast: string | null;
   loginProvider: SocialProvider | null;
@@ -73,7 +72,6 @@ const seed = () => ({
     voice: true,
     voiceClone: false,
     clone: false,
-    share: true,
   },
   toast: null as string | null,
   loginProvider: null as SocialProvider | null,

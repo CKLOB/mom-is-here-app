@@ -26,7 +26,7 @@ export type PersonaBody = {
   name: string;
   relationLabel: string;
   traits?: string;
-  tonePreset?: PersonaTone;
+  tonePreset?: PersonaTone | null;
 };
 
 export type PersonaPhotoFile = { uri: string; name?: string | null; mimeType?: string | null };

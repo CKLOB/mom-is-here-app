@@ -14,6 +14,7 @@ import { useSpeak, useTranscribe } from '@/entities/ai-voice';
 import { parentName, useClones } from '@/entities/clone';
 import {
   useAiChat,
+  useConversation,
   useConversations,
   useDeleteConversation,
   type ChatMessage as AiMessage,
@@ -90,9 +91,21 @@ export function ParentsPage() {
       showToast(t.micDenied);
     });
   };
-  const [persona, setPersona] = useState<Persona>('basic');
+  const [picked, setPersona] = useState<Persona | null>(null);
+  const partner = useConversation((s) =>
+    s.conversationId == null ? undefined : s.partners[s.conversationId],
+  );
   const myPersonas = usePersonas().data;
-  const personaId = useStore((s) => s.personaId);
+  const pickedId = useStore((s) => s.personaId);
+  const lastId = partner?.kind === 'persona' ? partner.personaId : undefined;
+  const persona =
+    picked ??
+    (partner?.kind === 'clone' && activeClone
+      ? 'mom'
+      : myPersonas?.some((p) => p.id === lastId)
+        ? 'custom'
+        : 'basic');
+  const personaId = picked ? pickedId : (lastId ?? pickedId);
   const mine =
     persona === 'custom'
       ? (myPersonas?.find((p) => p.id === personaId) ?? myPersonas?.[0])
@@ -278,7 +291,10 @@ export function ParentsPage() {
               key={p.id}
               size="sm"
               on={mine?.id === p.id}
-              onPress={() => useStore.getState().set({ personaId: p.id })}>
+              onPress={() => {
+                setPersona('custom');
+                useStore.getState().set({ personaId: p.id });
+              }}>
               {p.name}
             </Pill>
           ))}
@@ -544,6 +560,8 @@ export function ParentsPage() {
           <Pressable
             accessibilityRole="button"
             onPress={() => {
+              setPersona(persona);
+              if (mine) useStore.getState().set({ personaId: mine.id });
               ai.reset();
               stopSpeaking();
               setHistory(false);
@@ -559,8 +577,17 @@ export function ParentsPage() {
         <ConversationList
           visible={history}
           currentId={ai.conversationId}
-          onOpen={(id) => {
-            ai.open(id);
+          onOpen={(c) => {
+            const last = useConversation.getState().partners[c.conversationId];
+            const mineId = last?.kind === 'persona' ? last.personaId : undefined;
+            if (myPersonas?.some((p) => p.id === mineId)) {
+              useStore.getState().set({ personaId: mineId });
+              setPersona('custom');
+            } else {
+              const clone = last ? last.kind === 'clone' : c.cloneId != null;
+              setPersona(clone && activeClone ? 'mom' : 'basic');
+            }
+            ai.open(c.conversationId);
             stopSpeaking();
             setHistory(false);
           }}
@@ -617,7 +644,7 @@ function ConversationList({
 }: {
   visible: boolean;
   currentId: number | null;
-  onOpen: (id: number) => void;
+  onOpen: (c: ConversationSummary) => void;
 }) {
   const t = useT(messages);
   const query = useConversations(visible);
@@ -654,7 +681,7 @@ function ConversationList({
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ selected: c.conversationId === currentId }}
-              onPress={() => onOpen(c.conversationId)}
+              onPress={() => onOpen(c)}
               className="min-w-0 flex-1 flex-row items-start gap-3 rounded-inset px-1 py-3 active:bg-inset">
               <IconDot name="bubble" size={36} />
               <View className="min-w-0 flex-1">

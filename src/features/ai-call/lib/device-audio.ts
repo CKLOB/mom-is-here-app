@@ -37,6 +37,7 @@ const applyRoute = (speaker: boolean) =>
 export function createDeviceAudio(
   onMicFrame: (frame: ArrayBuffer) => void,
   speakerOn = true,
+  waitForSession?: () => Promise<void>,
 ): DeviceAudio {
   let speaker = speakerOn;
   let context: AudioContext | null = null;
@@ -56,6 +57,7 @@ export function createDeviceAudio(
       if (permission !== 'Granted') throw new MicPermissionError();
 
       applyRoute(speaker);
+      await waitForSession?.();
       await AudioManager.setAudioSessionActivity(true);
 
       context = new AudioContext({ sampleRate: SAMPLE_RATE });
