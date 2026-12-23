@@ -18,6 +18,7 @@ import {
   type StyleId,
 } from '@/entities/demo';
 import { toMemberLanguage, useMyProfile, useUpdateLanguage } from '@/entities/member';
+import { ApiError } from '@/shared/api';
 import { tr, useLang } from '@/shared/lib/i18n';
 
 import { messages } from './messages';
@@ -123,7 +124,12 @@ export function useSettingsSync() {
   const putCheckIn = useUpdateCheckInSetting();
   const consentList = useConsents().data;
   const agreed = (type: ConsentType) => consentList?.find((c) => c.consentType === type)?.agreed;
-  const failed = () => showToast(tr(messages).saveFailed);
+  // 다시 시도(retryTransient)까지 실패했을 때만 온다. 무엇이 왜 실패했는지 남긴다
+  const failed = (what: 'style' | 'calendar' | 'checkIn' | 'consent') => (e: unknown) => {
+    if (__DEV__) console.warn(`[settings-sync] ${what}`, e instanceof ApiError ? e.status : e);
+    const t = tr(messages);
+    showToast(t.saveFailed(t.what[what]));
+  };
   const putStyle = useUpdateAiStyle();
   const putConsent = useUpdateConsent();
   const putCalendar = useUpdateCalendarSetting((b) =>
@@ -133,7 +139,7 @@ export function useSettingsSync() {
   );
 
   useTwoWay(aiStyle ? CODE_TO_STYLE[aiStyle.style] : undefined, style, setStyle, (v) =>
-    putStyle.mutate(STYLE_TO_CODE[v], { onError: failed }),
+    putStyle.mutate(STYLE_TO_CODE[v], { onError: failed('style') }),
   );
 
   useTwoWay(
@@ -146,7 +152,7 @@ export function useSettingsSync() {
       const withdrawn = !!calendar?.enabled && agreed('CALENDAR_INTEGRATION') === false;
       putCalendar.mutate(
         { enabled: v.enabled && !withdrawn, regionCode: v.region },
-        { onError: failed },
+        { onError: failed('calendar') },
       );
     },
   );
@@ -165,7 +171,7 @@ export function useSettingsSync() {
           preferredWindowStart: SLOT_WINDOW[v.slot][0],
           preferredWindowEnd: SLOT_WINDOW[v.slot][1],
         },
-        { onError: failed },
+        { onError: failed('checkIn') },
       ),
   );
 
@@ -176,7 +182,7 @@ export function useSettingsSync() {
       consentList ? (agreed(type) ?? consents[key]) : undefined,
       consents[key],
       (v) => set({ consents: { ...useStore.getState().consents, [key]: v } }),
-      (v) => putConsent.mutate({ type, agreed: v }, { onError: failed }),
+      (v) => putConsent.mutate({ type, agreed: v }, { onError: failed('consent') }),
     );
   }
 }
