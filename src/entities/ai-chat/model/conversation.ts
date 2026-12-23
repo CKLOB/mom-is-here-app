@@ -7,6 +7,18 @@ export type ChatPartner =
 
 const PARTNER_MAX = 200;
 
+type ServerPartner = { personaId?: number | null; cloneId?: number | null };
+
+export function resolvePartner(
+  server: ServerPartner | undefined,
+  local: ChatPartner | undefined,
+): ChatPartner | undefined {
+  if (server?.personaId != null) return { kind: 'persona', personaId: server.personaId };
+  if (local) return local;
+  if (server?.cloneId != null) return { kind: 'clone' };
+  return server?.personaId === null ? { kind: 'basic' } : undefined;
+}
+
 type ConversationState = {
   conversationId: number | null;
   partners: Record<number, ChatPartner>;
