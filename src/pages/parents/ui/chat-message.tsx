@@ -6,7 +6,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { SourceTag, useStore } from '@/entities/demo';
 import { useT } from '@/shared/lib/i18n';
 import { openExternalUrl } from '@/shared/lib/open-external-url';
-import { Avatar, Icon, MiniBtn, RichText, Text } from '@/shared/ui';
+import { Avatar, Icon, MiniBtn, Text } from '@/shared/ui';
 
 import type { ChatView } from '../model/chat-view';
 import { messages } from './messages';
@@ -93,7 +93,7 @@ export function ChatMessage({
       {aiAvatar ?? <Avatar name={t.momDad} ai size={32} />}
       <View className="min-w-0 max-w-[82%] shrink">
         <View className="rounded-card rounded-tl-tag bg-card px-4 py-3.5">
-          <RichText>{m.text}</RichText>
+          <Text>{m.text}</Text>
           {m.sources.length > 0 && (
             <View className="mt-3 flex-row flex-wrap gap-1.5">
               {m.sources.map((s) => {
