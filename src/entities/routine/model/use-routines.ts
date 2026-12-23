@@ -54,9 +54,11 @@ export function useRoutineActions() {
     mutationKey: CREATE_KEY,
     mutationFn: async ({ lastDoneAt, notificationEnabled, ...body }: CreateInput) => {
       let routine = await createRoutine(body);
-      if (lastDoneAt) routine = await completeRoutine(routine.id, lastDoneAt);
-      if (notificationEnabled === false)
-        routine = await updateRoutine(routine.id, { notificationEnabled });
+      try {
+        if (lastDoneAt) routine = await completeRoutine(routine.id, lastDoneAt);
+        if (notificationEnabled === false)
+          routine = await updateRoutine(routine.id, { notificationEnabled });
+      } catch {}
       return routine;
     },
     onMutate: async ({ lastDoneAt, notificationEnabled, ...body }) => {
