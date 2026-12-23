@@ -51,7 +51,7 @@ export function CycleSuggestionCard({ routines }: { routines: Routine[] }) {
   const { acceptSuggestion, rejectSuggestion } = useRoutineActions();
   const patterns = useLifePatterns();
   const refreshPatterns = useRefreshLifePatterns();
-  const { acceptBusy, rejectBusy } = useLifePatternActions();
+  const { acceptBusy, rejectBusy, acceptBuy, rejectBuy } = useLifePatternActions();
   const onError = (e: Error) => {
     showToast(e instanceof ApiError && e.status === 409 ? t.suggestionChanged : t.tempError);
     void refreshPatterns();
@@ -60,13 +60,38 @@ export function CycleSuggestionCard({ routines }: { routines: Routine[] }) {
     acceptSuggestion.isPending ||
     rejectSuggestion.isPending ||
     acceptBusy.isPending ||
-    rejectBusy.isPending;
+    rejectBusy.isPending ||
+    acceptBuy.isPending ||
+    rejectBuy.isPending;
 
   if (patterns.isPending) return null;
 
   if (patterns.isSuccess) {
     const s = patterns.data.enabled ? patterns.data.suggestion : null;
     if (!s || routines.some((r) => r.id === s.routineId && isTempId(r.id))) return null;
+    if (s.type === 'REPURCHASE') {
+      const { purchaseId, itemName } = s;
+      if (purchaseId == null || !itemName) return null;
+      return (
+        <SuggestionCard
+          title={s.message}
+          reason={s.reason}
+          keep={t.repurchaseKeep}
+          accept={t.repurchaseAccept}
+          busy={busy}
+          onKeep={() => rejectBuy.mutate(purchaseId, { onError })}
+          onAccept={() =>
+            acceptBuy.mutate(purchaseId, {
+              onSuccess: () => showToast(t.repurchaseAccepted(itemName)),
+              onError,
+            })
+          }
+        />
+      );
+    }
+    const routineId = s.routineId;
+    const routineName = s.routineName ?? '';
+    if (routineId == null) return null;
     if (s.type === 'BUSY_DAY')
       return (
         <SuggestionCard
@@ -77,15 +102,15 @@ export function CycleSuggestionCard({ routines }: { routines: Routine[] }) {
           busy={busy}
           onKeep={() => rejectBusy.mutate(undefined, { onError })}
           onAccept={() =>
-            acceptBusy.mutate(s.routineId, {
-              onSuccess: () => showToast(t.busyAccepted(s.routineName)),
+            acceptBusy.mutate(routineId, {
+              onSuccess: () => showToast(t.busyAccepted(routineName)),
               onError,
             })
           }
         />
       );
     const days = s.suggestedCycleDays;
-    if (!days) return null;
+    if ((s.type !== 'CYCLE' && s.type !== 'POSTPONE') || !days) return null;
     return (
       <SuggestionCard
         title={s.message}
@@ -93,11 +118,11 @@ export function CycleSuggestionCard({ routines }: { routines: Routine[] }) {
         keep={t.suggestionKeep}
         accept={t.suggestionAccept}
         busy={busy}
-        onKeep={() => rejectSuggestion.mutate(s.routineId, { onSettled: refreshPatterns, onError })}
+        onKeep={() => rejectSuggestion.mutate(routineId, { onSettled: refreshPatterns, onError })}
         onAccept={() => {
-          showToast(t.suggestionAccepted(s.routineName, days));
+          showToast(t.suggestionAccepted(routineName, days));
           acceptSuggestion.mutate(
-            { id: s.routineId, cycleDays: days },
+            { id: routineId, cycleDays: days },
             { onSettled: refreshPatterns, onError },
           );
         }}
