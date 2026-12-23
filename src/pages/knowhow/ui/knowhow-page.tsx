@@ -90,6 +90,11 @@ export function KnowhowPage() {
   const tabs = TAB_KEYS.map((k) => [k, m.tabs[k]] as const);
   const [cat, setCat] = useState<(typeof CAT_KEYS)[number]>('all');
   const [tcat, setTcat] = useState<'all' | 'saved' | 'mine'>(() => (params.mine ? 'mine' : 'all'));
+  const [seenMine, setSeenMine] = useState(params.mine);
+  if (params.mine !== seenMine) {
+    setSeenMine(params.mine);
+    if (params.mine) setTcat('mine');
+  }
   const [searching, setSearching] = useState(false);
   const [q, setQ] = useState('');
   const showToast = useStore((s) => s.showToast);
