@@ -9,14 +9,18 @@ import {
   deleteRoutine,
   fetchRoutines,
   postponeRoutine,
+  updateRoutine,
   type CreateRoutineBody,
   type Routine,
+  type UpdateRoutineBody,
 } from '../api/routine';
-import { nextDueAt } from '../lib/due';
+import { nextDueAt, postponedDueAt } from '../lib/due';
 
 const KEY = ['routines'] as const;
 const CREATE_KEY = ['routines', 'create'] as const;
 const DAY = 86_400_000;
+
+type CreateInput = CreateRoutineBody & { lastDoneAt?: string; notificationEnabled?: boolean };
 
 export const useRoutines = () => useQuery({ queryKey: KEY, queryFn: fetchRoutines });
 
@@ -48,21 +52,28 @@ export function useRoutineActions() {
 
   const create = useMutation({
     mutationKey: CREATE_KEY,
-    mutationFn: async ({ lastDoneAt, ...body }: CreateRoutineBody & { lastDoneAt?: string }) => {
-      const routine = await createRoutine(body);
-      return lastDoneAt ? completeRoutine(routine.id, lastDoneAt) : routine;
+    mutationFn: async ({ lastDoneAt, notificationEnabled, ...body }: CreateInput) => {
+      let routine = await createRoutine(body);
+      try {
+        if (lastDoneAt) routine = await completeRoutine(routine.id, lastDoneAt);
+        if (notificationEnabled === false)
+          routine = await updateRoutine(routine.id, { notificationEnabled });
+      } catch {}
+      return routine;
     },
-    onMutate: async ({ lastDoneAt, name, category, initialCycleDays }) => {
+    onMutate: async ({ lastDoneAt, notificationEnabled, ...body }) => {
       const now = new Date().toISOString();
       const last = lastDoneAt ?? now;
       const routine: Routine = {
         id: tempId(),
-        name,
-        category,
-        cycleDays: initialCycleDays,
+        name: body.name,
+        category: body.category,
+        cycleDays: body.initialCycleDays ?? null,
+        weekdays: body.weekdays ?? [],
+        notificationEnabled: notificationEnabled ?? true,
         source: 'OBSERVED',
         lastCompletedAt: last,
-        nextDueAt: nextDueAt(last, initialCycleDays),
+        nextDueAt: body.initialCycleDays ? nextDueAt(last, body.initialCycleDays) : undefined,
         createdAt: now,
       };
       await optimistic((list) => [...list, routine]);
@@ -75,6 +86,21 @@ export function useRoutineActions() {
     onSettled: () => {
       if (qc.isMutating({ mutationKey: CREATE_KEY }) === 1) refresh();
     },
+  });
+
+  const update = useMutation({
+    mutationFn: ({ id, body }: { id: number; body: UpdateRoutineBody }) => updateRoutine(id, body),
+    onMutate: ({ id, body }) =>
+      optimistic(
+        patch(id, (r) => ({
+          ...r,
+          ...body,
+          ...(body.weekdays ? { cycleDays: null } : {}),
+          ...(body.cycleDays ? { weekdays: [] } : {}),
+        })),
+      ),
+    onError: (_e, _v, ctx) => rollback(ctx),
+    onSettled: refresh,
   });
 
   const complete = useMutation({
@@ -97,12 +123,7 @@ export function useRoutineActions() {
   const postpone = useMutation({
     mutationFn: ({ id, days }: { id: number; days: number }) => postponeRoutine(id, days),
     onMutate: ({ id, days }) =>
-      optimistic(
-        patch(id, (r) => {
-          const base = new Date(r.nextDueAt ?? r.lastCompletedAt ?? Date.now()).getTime();
-          return { ...r, nextDueAt: new Date(base + days * DAY).toISOString() };
-        }),
-      ),
+      optimistic(patch(id, (r) => ({ ...r, nextDueAt: postponedDueAt(r, days) }))),
     onError: (_e, _v, ctx) => rollback(ctx),
     onSettled: refresh,
   });
@@ -114,5 +135,5 @@ export function useRoutineActions() {
     onSettled: refresh,
   });
 
-  return { create, complete, postpone, remove };
+  return { create, update, complete, postpone, remove };
 }

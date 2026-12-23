@@ -53,7 +53,7 @@ export function PatternsPage() {
                 <BasisTag basis={r.source === 'OBSERVED' ? 'observed' : 'estimated'} />
               </View>
               <Text weight="medium" className="mt-1">
-                {cycleLabel(r.cycleDays)}
+                {cycleLabel(r.cycleDays, r.weekdays)}
               </Text>
               <Text variant="sub" tone="text3" className="mt-0.5">
                 {r.lastCompletedAt ? t.lastDone(dayLabel(r.lastCompletedAt, t.date)) : t.neverDone}
