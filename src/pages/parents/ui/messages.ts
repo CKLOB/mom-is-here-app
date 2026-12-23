@@ -4,7 +4,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 export const messages = defineMessages({
   ko: {
-    personas: { basic: '기본 엄빠 AI', mom: '부모 클론', custom: '내 엄마' },
+    personas: { basic: '기본 엄빠 AI', mom: '부모 클론', custom: '내 AI 가족' },
     cloneTab: (p: string) => `${p} 클론`,
     micDenied: '마이크를 허용하지 않아 음성 질문을 쓸 수 없어요',
     readingDefault: '기본 합성 음성으로 읽는 중',
@@ -94,7 +94,7 @@ export const messages = defineMessages({
     riskyNote: '위험한 답변은 바로 확인하고, 필요하면 비슷한 답을 막을게요.',
   },
   en: {
-    personas: { basic: 'Mom & Dad AI', mom: 'Parent clone', custom: 'My mom' },
+    personas: { basic: 'Mom & Dad AI', mom: 'Parent clone', custom: 'My AI family' },
     cloneTab: (p: string) => `${p} clone`,
     micDenied: "Microphone access is off, so you can't ask by voice",
     readingDefault: 'Reading with the default voice',
@@ -185,7 +185,7 @@ export const messages = defineMessages({
     riskyNote: "We'll check unsafe answers right away and block similar ones if needed.",
   },
   ja: {
-    personas: { basic: '基本ママパパAI', mom: '親のクローン', custom: 'わたしのお母さん' },
+    personas: { basic: '基本ママパパAI', mom: '親のクローン', custom: 'わたしのAI家族' },
     cloneTab: (p: string) => `${p}のクローン`,
     micDenied: 'マイクが許可されていないため、音声で質問できません',
     readingDefault: '基本の合成音声で読み上げ中',
