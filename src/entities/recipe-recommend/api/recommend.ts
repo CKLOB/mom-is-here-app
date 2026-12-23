@@ -24,10 +24,15 @@ export const recommendRecipes = (ingredients: string[]) =>
     body: { ingredients },
   });
 
-export const amountLabel = (a: RecipeAmount) =>
-  [a.name, a.quantity != null ? String(a.quantity) + (a.unit ?? '') : (a.unit ?? '')]
-    .filter(Boolean)
-    .join(' ');
+const TIGHT_UNIT = /^(?:g|kg|mg|ml|l|cc|%)$/i;
+
+const withUnit = (quantity: number | string, unit: string) =>
+  /^[a-z]/i.test(unit) && !TIGHT_UNIT.test(unit) ? `${quantity} ${unit}` : `${quantity}${unit}`;
+
+export const amountLabel = (a: RecipeAmount) => {
+  const unit = a.unit?.trim() ?? '';
+  return [a.name, a.quantity != null ? withUnit(a.quantity, unit) : unit].filter(Boolean).join(' ');
+};
 
 export type FridgePhoto = { uri: string; name?: string | null; mimeType?: string | null };
 
