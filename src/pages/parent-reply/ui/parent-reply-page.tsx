@@ -92,6 +92,26 @@ export function ParentReplyPage() {
       </Screen>
     );
 
+  if (q.status === 'answered' && (answer.isIdle || answer.isError))
+    return (
+      <Screen header={<AppBar title={t.sentReply} onBack={goBack} />}>
+        <View className="rounded-card bg-card p-5">
+          <Text variant="meta" tone="text3">
+            {t.question(q.from ?? t.child)}
+          </Text>
+          <Text variant="title" className="mt-2">
+            {q.text}
+          </Text>
+          <View className="mt-4 rounded-inset bg-inset p-4">
+            <Text>{q.answer}</Text>
+            <Text variant="meta" tone="text3" className="mt-2">
+              {t.repliedAt(q.asked)}
+            </Text>
+          </View>
+        </View>
+      </Screen>
+    );
+
   return (
     <>
       <Screen
