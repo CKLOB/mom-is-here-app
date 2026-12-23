@@ -1,2 +1,6 @@
-export { type CalendarSetting } from './api/calendar-setting';
-export { useCalendarSetting, useUpdateCalendarSetting } from './model/use-calendar-setting';
+export { type CalendarSetting, type WeatherRegion } from './api/calendar-setting';
+export {
+  useCalendarSetting,
+  useUpdateCalendarSetting,
+  useWeatherRegions,
+} from './model/use-calendar-setting';

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   fetchCalendarSetting,
+  fetchWeatherRegions,
   updateCalendarSetting,
   type CalendarSetting,
 } from '../api/calendar-setting';
@@ -31,3 +32,6 @@ export function useUpdateCalendarSetting(
     onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
   });
 }
+
+export const useWeatherRegions = () =>
+  useQuery({ queryKey: ['weather-regions'], queryFn: fetchWeatherRegions, staleTime: Infinity });
