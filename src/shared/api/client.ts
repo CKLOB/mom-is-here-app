@@ -60,6 +60,8 @@ export function createApiClient({ baseUrl, onSessionExpired, fetchImpl = fetch }
           { method: 'POST', body: { refreshToken: current.refreshToken } },
           null,
         );
+        // 서버가 잠깐 안 될 때(5xx·429)는 refresh token이 아직 유효할 수 있어 로그인을 유지한다
+        if (res.status >= 500 || res.status === 429) return null;
         if (!res.ok) throw new ApiError(res.status, 'reissue failed');
         const next = (await res.json()) as Tokens;
         await setTokens(next);

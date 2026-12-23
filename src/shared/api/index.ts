@@ -2,6 +2,7 @@ import { createApiClient } from './client';
 import { getTokens } from './token-store';
 
 export { ApiError, createApiClient, type ApiClient, type RequestInit } from './client';
+export { isTransientError, retryTransient } from './retry';
 export { clearTokens, getTokens, setTokens, type Tokens } from './token-store';
 
 let onSessionExpired: (() => void) | undefined;
