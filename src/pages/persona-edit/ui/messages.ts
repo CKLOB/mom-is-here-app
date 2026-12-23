@@ -16,6 +16,7 @@ export const messages = defineMessages({
     savedButPhoto: (e: string) => `저장했지만 ${e}`,
     createdButPhoto: (n: string, e: string) => `${n}을(를) 만들었지만 ${e}`,
     saved: '저장했어요',
+    toneKept: '저장했지만 말투는 아직 되돌릴 수 없어서 그대로예요',
     created: (n: string) => `${n}을(를) 만들었어요`,
     deleteTitle: (n: string) => `${n}을(를) 지울까요?`,
     deleteBody: '등록한 사진도 함께 지워지고 되돌릴 수 없어요.',
@@ -58,6 +59,7 @@ export const messages = defineMessages({
     createdButPhoto: (n: string, e: string) =>
       `Created ${n}, but ${e.charAt(0).toLowerCase()}${e.slice(1)}`,
     saved: 'Saved',
+    toneKept: "Saved, but the tone can't be reset yet, so it stays the same",
     created: (n: string) => `Created ${n}`,
     deleteTitle: (n: string) => `Delete ${n}?`,
     deleteBody: "The photo will be deleted too, and this can't be undone.",
@@ -101,6 +103,7 @@ export const messages = defineMessages({
     savedButPhoto: (e: string) => `保存しましたが、${e}`,
     createdButPhoto: (n: string, e: string) => `${n}を作りましたが、${e}`,
     saved: '保存しました',
+    toneKept: '保存しましたが、話し方はまだ元に戻せないためそのままです',
     created: (n: string) => `${n}を作りました`,
     deleteTitle: (n: string) => `${n}を削除しますか？`,
     deleteBody: '登録した写真も一緒に削除され、元に戻せません。',
