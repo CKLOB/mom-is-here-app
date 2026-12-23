@@ -150,6 +150,12 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
               sub={t.shoppingBannerSub}
               onPress={() => router.push('/shopping')}
             />
+            <Banner
+              icon="clock"
+              title={t.billsBanner}
+              sub={t.billsBannerSub}
+              onPress={() => router.push('/bills')}
+            />
           </View>
         </View>
       ) : (
