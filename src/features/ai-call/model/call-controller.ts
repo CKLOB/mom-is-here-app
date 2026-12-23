@@ -5,15 +5,18 @@ import { tr } from '@/shared/lib/i18n';
 
 import { endAiCall, registerAiCallTask, startAiCall, type StartAiCallBody } from '../api/ai-calls';
 import { createDeviceAudio, MicPermissionError, type DeviceAudio } from '../lib/device-audio';
-import { AiCallSession, type CallStats } from './call-session';
+import { AiCallSession, type AudioPort, type CallStats } from './call-session';
 import { messages } from './messages';
-import { type CallFailure, type TaskCandidate } from './protocol';
+import { SAMPLE_RATE, type CallFailure, type TaskCandidate } from './protocol';
 
 export type CallPhase = 'idle' | 'connecting' | 'live' | 'ending' | 'summary' | 'failed';
 
 export const TASK_NAME_MAX = 50;
 
 const SUMMARY_WAIT_MS = 15_000;
+const RELEASE_MUTE_DELAY_MS = 350;
+const THINKING_TIMEOUT_MS = 20_000;
+const SPEAKING_TAIL_MS = 150;
 
 export type CallState = {
   phase: CallPhase;
@@ -22,6 +25,10 @@ export type CallState = {
   clonedVoice: boolean;
   muted: boolean;
   speaker: boolean;
+  pushToTalk: boolean;
+  talking: boolean;
+  thinking: boolean;
+  aiSpeaking: boolean;
   summary: string;
   candidates: TaskCandidate[];
   endedByLimit: boolean;
@@ -37,6 +44,10 @@ const INITIAL: CallState = {
   clonedVoice: false,
   muted: false,
   speaker: true,
+  pushToTalk: false,
+  talking: false,
+  thinking: false,
+  aiSpeaking: false,
   summary: '',
   candidates: [],
   endedByLimit: false,
@@ -65,10 +76,60 @@ export function createAiCall() {
   let gotSummary = false;
   let startSeq = 0;
   let summaryTimer: ReturnType<typeof setTimeout> | null = null;
+  let micMuted = false;
+  let muteTimer: ReturnType<typeof setTimeout> | null = null;
+  let speakTimer: ReturnType<typeof setTimeout> | null = null;
+  let thinkTimer: ReturnType<typeof setTimeout> | null = null;
+  let speakingUntil = 0;
+
+  const clearTurnTimers = () => {
+    for (const t of [muteTimer, speakTimer, thinkTimer]) if (t) clearTimeout(t);
+    muteTimer = speakTimer = thinkTimer = null;
+    speakingUntil = 0;
+  };
+
+  const applyMic = () => {
+    const want = state.muted || (state.pushToTalk && !state.talking);
+    if (!session || want === micMuted) return;
+    session.control(want ? 'mute' : 'unmute');
+    micMuted = want;
+  };
+
+  const onAiAudio = (frame: ArrayBuffer) => {
+    const now = Date.now();
+    speakingUntil = Math.max(now, speakingUntil) + (frame.byteLength / 2 / SAMPLE_RATE) * 1000;
+    if (thinkTimer) clearTimeout(thinkTimer);
+    thinkTimer = null;
+    if (!state.aiSpeaking || state.thinking) patch({ aiSpeaking: true, thinking: false });
+    if (speakTimer) clearTimeout(speakTimer);
+    speakTimer = setTimeout(
+      () => patch({ aiSpeaking: false }),
+      speakingUntil - now + SPEAKING_TAIL_MS,
+    );
+  };
+
+  const onAiCleared = () => {
+    speakingUntil = 0;
+    if (speakTimer) clearTimeout(speakTimer);
+    speakTimer = null;
+    if (state.aiSpeaking) patch({ aiSpeaking: false });
+  };
+
+  const watch = (device: DeviceAudio): AudioPort => ({
+    play: (frame) => {
+      device.play(frame);
+      onAiAudio(frame);
+    },
+    clear: () => {
+      device.clear();
+      onAiCleared();
+    },
+  });
 
   const cleanup = async () => {
     if (summaryTimer) clearTimeout(summaryTimer);
     summaryTimer = null;
+    clearTurnTimers();
     const a = audio;
     audio = null;
     session = null;
@@ -97,7 +158,8 @@ export function createAiCall() {
 
   const end = () => {
     userEnded = true;
-    patch({ phase: 'ending' });
+    clearTurnTimers();
+    patch({ phase: 'ending', talking: false, thinking: false, aiSpeaking: false });
     const a = audio;
     audio = null;
     a?.clear();
@@ -108,7 +170,14 @@ export function createAiCall() {
   };
 
   const start = async (body: StartAiCallBody) => {
-    setState({ ...INITIAL, phase: 'connecting', speaker: state.speaker });
+    setState({
+      ...INITIAL,
+      phase: 'connecting',
+      speaker: state.speaker,
+      pushToTalk: state.pushToTalk,
+    });
+    micMuted = false;
+    clearTurnTimers();
     const token = ++startSeq;
     const cancelled = () => startSeq !== token;
     const { checkInCallId } = body;
@@ -150,8 +219,11 @@ export function createAiCall() {
       callId = res.callId;
       patch({ notice: res.notice, clonedVoice: res.voiceSource === 'CLONED' });
 
-      session = new AiCallSession(res, device, {
-        onListening: () => patch({ phase: 'live', liveAt: state.liveAt ?? Date.now() }),
+      session = new AiCallSession(res, watch(device), {
+        onListening: () => {
+          patch({ phase: 'live', liveAt: state.liveAt ?? Date.now() });
+          applyMic();
+        },
         onSummary: ({ summary, taskCandidates }) => {
           gotSummary = true;
           patch({
@@ -195,9 +267,37 @@ export function createAiCall() {
     start,
     end,
     toggleMute: () => {
-      const muted = !state.muted;
-      session?.control(muted ? 'mute' : 'unmute');
-      patch({ muted });
+      patch({ muted: !state.muted });
+      applyMic();
+    },
+    setPushToTalk: (on: boolean) => {
+      if (state.pushToTalk === on) return;
+      if (muteTimer) clearTimeout(muteTimer);
+      muteTimer = null;
+      patch({ pushToTalk: on, talking: false, thinking: false });
+      applyMic();
+    },
+    pressTalk: () => {
+      if (!state.pushToTalk || state.phase !== 'live') return;
+      if (muteTimer) clearTimeout(muteTimer);
+      muteTimer = null;
+      if (state.aiSpeaking || speakingUntil > Date.now()) session?.control('interrupt');
+      if (thinkTimer) clearTimeout(thinkTimer);
+      thinkTimer = null;
+      patch({ talking: true, thinking: false });
+      applyMic();
+    },
+    releaseTalk: () => {
+      if (!state.talking) return;
+      patch({ talking: false, thinking: true });
+      muteTimer = setTimeout(() => {
+        muteTimer = null;
+        applyMic();
+      }, RELEASE_MUTE_DELAY_MS);
+      thinkTimer = setTimeout(() => {
+        thinkTimer = null;
+        patch({ thinking: false });
+      }, THINKING_TIMEOUT_MS);
     },
     toggleSpeaker: () => {
       const next = !state.speaker;
@@ -216,7 +316,7 @@ export function createAiCall() {
       patch({ registered: [...state.registered, index] });
       return routine;
     },
-    reset: () => setState({ ...INITIAL, speaker: state.speaker }),
+    reset: () => setState({ ...INITIAL, speaker: state.speaker, pushToTalk: state.pushToTalk }),
     dispose: () => {
       startSeq++;
       session?.abort();

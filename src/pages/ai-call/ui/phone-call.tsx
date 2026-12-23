@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient as Fade, Rect, Stop } from 'react-native-svg'; // ds-ok: 실제 전화처럼 보이는 통화 화면 배경
@@ -110,5 +110,107 @@ export function PhoneButton({
       </PressableScale>
       <PhoneText size="sub">{label}</PhoneText>
     </View>
+  );
+}
+
+const TAP_MS = 350;
+
+export function PhoneTalkButton({
+  label,
+  hint,
+  talking,
+  disabled,
+  onStart,
+  onStop,
+}: {
+  label: string;
+  hint: string;
+  talking: boolean;
+  disabled?: boolean;
+  onStart: () => void;
+  onStop: () => void;
+}) {
+  const pressedAt = useRef(0);
+  const latched = useRef(false);
+  const stopOnRelease = useRef(false);
+  const toggle = () => {
+    if (talking) {
+      latched.current = false;
+      onStop();
+    } else {
+      latched.current = true;
+      onStart();
+    }
+  };
+  return (
+    <View className="items-center gap-3" style={{ opacity: disabled ? 0.4 : 1 }}>
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint={hint}
+        accessibilityState={{ disabled, selected: talking }}
+        accessibilityActions={[{ name: 'activate' }]}
+        onAccessibilityAction={(e) => e.nativeEvent.actionName === 'activate' && toggle()}
+        disabled={disabled}
+        scaleTo={0.94}
+        onPressIn={() => {
+          if (latched.current) {
+            stopOnRelease.current = true;
+            return;
+          }
+          pressedAt.current = Date.now();
+          onStart();
+        }}
+        onPressOut={() => {
+          if (stopOnRelease.current) {
+            stopOnRelease.current = false;
+            latched.current = false;
+            onStop();
+            return;
+          }
+          if (Date.now() - pressedAt.current < TAP_MS) latched.current = true;
+          else onStop();
+        }}
+        className="rounded-chip">
+        <View
+          className="size-[112px] items-center justify-center rounded-chip"
+          style={{ backgroundColor: talking ? FG : GLASS }}>
+          <Icon name="microphone" size={44} color={talking ? ICON_ON : FG} />
+        </View>
+      </PressableScale>
+      <PhoneText size="sub">{label}</PhoneText>
+    </View>
+  );
+}
+
+export function PhoneChip({
+  label,
+  on,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  on: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <PressableScale
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: on, disabled }}
+      onPress={onPress}
+      disabled={disabled}
+      scaleTo={0.95}
+      className="rounded-chip">
+      <View
+        className="h-10 flex-row items-center gap-2 rounded-chip px-4"
+        style={{ backgroundColor: on ? FG : GLASS, opacity: disabled ? 0.4 : 1 }}>
+        <Icon name="microphone" size={18} color={on ? ICON_ON : FG} />
+        <Text variant="sub" weight="medium" style={{ color: on ? ICON_ON : FG }}>
+          {label}
+        </Text>
+      </View>
+    </PressableScale>
   );
 }
