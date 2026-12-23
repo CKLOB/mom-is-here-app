@@ -27,7 +27,7 @@ App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상
 - ✅ 계정 삭제: 앱 마이 페이지 "회원 탈퇴" + 웹 안내 페이지
 - ✅ Sign in with Apple 지원 (소셜 로그인을 제공하므로 Apple 요구사항 충족)
 - ✅ 권한 문구: 마이크, 카메라·사진 보관함(`app.json`, 냉장고 사진으로 재료 찾기), 캘린더 읽기(`app.config.ts`의 `expo-calendar` 플러그인). iOS `NSCalendarsUsageDescription`과 Android `READ_CALENDAR`만 쓰고, 쓰기 권한(`WRITE_CALENDAR`)은 막아 두었다. 위치·연락처는 쓰지 않는다
-- ✅ 백그라운드 모드 `audio`·`remote-notification`(`app.json`): `audio`는 AI 엄빠 음성 통화 중 화면이 꺼져도 대화가 이어지게 할 때 쓴다. iOS 1.0은 안부 전화(PushKit VoIP + CallKit)를 빼고 낸다(2026-12-22 결정). 앱이 꺼진 상태에서 받기를 누르면 통화가 시작되지 않아 심사 반려 위험이 커서다. `voip` 모드를 지우고, 네이티브 모듈 `check-in-call`을 iOS 자동 연결에서 뺐다(`package.json` `expo.autolinking.ios.exclude`). 마이 탭 항목은 모듈이 없으면 숨는다. 다시 넣을 때는 두 설정을 되돌리고 꺼진 상태 수신을 고친다
+- ⚠️ 백그라운드 모드 `voip`·`audio`·`remote-notification`(`app.json`): `voip`는 안부 전화 수신(PushKit VoIP + CallKit), `audio`는 통화 중 화면이 꺼져도 대화가 이어지게 할 때 쓴다. iOS 1.0은 안부 전화를 빼고 냈고(2026-12-22 결정), 그다음 버전부터 다시 넣는다. Apple은 VoIP 푸시를 받으면 반드시 CallKit 수신 화면을 띄우게 하고, 통화 기능이 없는 앱의 `voip` 모드를 반려할 수 있다. 앱을 완전히 끄고 잠근 실기기에서 받기 → 대화가 되는지 확인한 뒤에만 제출하고, 5-2의 데모 영상을 심사 메모에 붙인다
 - ✅ 수출 규정: `ITSAppUsesNonExemptEncryption: false`
 
 ## 3. 스토어 등록 정보 초안 (한국어)
@@ -101,6 +101,13 @@ Voice call
 - "Call Mom & Dad AI" (Mom & Dad tab > call) is a live two-way voice conversation with the AI.
   The "audio" background mode keeps that conversation going when the screen locks.
 
+Background mode "voip" (PushKit + CallKit)
+- Feature: "Check-in call". When the user turns it on (My tab > 엄마 안부 전화, OFF by default),
+  the AI "mom" calls the user at most once a day, inside the time window the user chooses.
+- Every VoIP push immediately reports an incoming call to CallKit. Answering opens a live
+  voice conversation with the AI; declining or not answering within 60 seconds ends it.
+- Demo video: <link>. To try it, turn the feature on and set the time window to the current hour.
+
 Family features (need two accounts)
 - A parent account can be invited by link to share recipes and tips and to record an
   interview. Second demo account (already connected): <id> / <password>.
@@ -120,9 +127,15 @@ summarized. Voice goes to ElevenLabs (USA). Users agree to this on the sign-up c
 parents see it again before agreeing to an AI clone, and it is listed in the privacy policy.
 ```
 
-### 5-2. 안부 전화 데모 영상
+### 5-2. 안부 전화 데모 영상 (30~60초, 실기기 화면 녹화)
 
-iOS 1.0에서 안부 전화를 뺐으므로 필요 없다. iOS에 다시 넣는 버전에서 앱 완전 종료 → 잠금 화면 수신 → 받기 → 대화 → 거절 순서로 30~60초 녹화한다.
+iOS 1.0에는 필요 없다. 안부 전화가 들어가는 다음 버전부터 붙인다.
+
+1. 마이 → 엄마 안부 전화: 켜기, 주기 "매일", 시간대를 지금 시각이 들어가게 설정
+2. 앱을 완전히 종료하고 잠금 화면으로 간다
+3. CallKit 수신 화면이 뜨면 받기 → AI 엄마와 두세 마디 대화 → 끊기
+4. 다시 걸려 오게 한 뒤 거절 (부재중 처리 확인)
+5. 안부 전화 끄기를 보여 주며 끝낸다
 
 Play Console 앱 액세스에도 같은 데모 계정과 "로그인 → 약관 동의 → 온보딩" 순서를 적는다.
 

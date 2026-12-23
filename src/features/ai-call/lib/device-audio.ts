@@ -34,6 +34,9 @@ const applyRoute = (speaker: boolean) =>
     android: { mode: 'inCommunication', communicationDevice: speaker ? 'speaker' : 'earpiece' },
   });
 
+export const requestCallMic = async () =>
+  (await AudioManager.requestRecordingPermissions()) === 'Granted';
+
 export function createDeviceAudio(
   onMicFrame: (frame: ArrayBuffer) => void,
   speakerOn = true,
@@ -53,8 +56,7 @@ export function createDeviceAudio(
 
   return {
     async start() {
-      const permission = await AudioManager.requestRecordingPermissions();
-      if (permission !== 'Granted') throw new MicPermissionError();
+      if (!(await requestCallMic())) throw new MicPermissionError();
 
       applyRoute(speaker);
       await waitForSession?.();

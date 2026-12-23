@@ -115,12 +115,9 @@ public final class CheckInCallManager: NSObject, CXProviderDelegate {
   }
 
   private func deliver(action: String, id: Int) {
+    pending.append(["action": action, "checkInCallId": id])
     let handler = action == "answer" ? onAnswer : onDecline
-    if let handler = handler {
-      handler(id)
-    } else {
-      pending.append(["action": action, "checkInCallId": id])
-    }
+    handler?(id)
   }
 
   public func providerDidReset(_ provider: CXProvider) {

@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { useCheckInSetting, useUpdateCheckInSetting } from '@/entities/check-in-call';
 import { useStore, type CheckInCycle, type CheckInSlot } from '@/entities/demo';
+import { requestCallMic } from '@/features/ai-call';
 import { usePermission } from '@/features/permission';
 import { requestPushPermission } from '@/features/push-token';
 import { useT } from '@/shared/lib/i18n';
@@ -45,6 +46,7 @@ export function CheckInSettingsPage() {
       async () => {
         await requestPushPermission();
         if (useStore.getState().perms.push !== 'granted') return showToast(t.needPush);
+        if (Platform.OS === 'ios' && !(await requestCallMic())) return showToast(t.needMic);
         saveEnabled(true);
       },
       () => showToast(t.needPush),

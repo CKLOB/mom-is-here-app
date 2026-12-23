@@ -85,14 +85,5 @@
   },
   "engines": {
     "node": "^22.13.0 || ^24.3.0 || >=26.0.0"
-  },
-  "expo": {
-    "autolinking": {
-      "ios": {
-        "exclude": [
-          "check-in-call"
-        ]
-      }
-    }
   }
 }

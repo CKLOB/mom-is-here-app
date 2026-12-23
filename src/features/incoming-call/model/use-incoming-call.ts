@@ -11,6 +11,7 @@ import { tr } from '@/shared/lib/i18n';
 
 import { clearCallNotification, DECLINE, registerCallTask, RING_TIMEOUT_MS } from './android-task';
 import { messages } from './messages';
+import { setCallOpener } from './native-calls';
 import { parseIncomingCall, type IncomingCall } from './payload';
 
 const handled = new Set<string>();
@@ -106,17 +107,7 @@ export function useIncomingCall() {
         native.addListener('onVoipToken', (e) => {
           if (e.token) sendVoipToken(e.token).catch(warn);
         }),
-        native.addListener('onAnswer', (e) => {
-          if (e.checkInCallId && once(`answer-${e.checkInCallId}`)) accept(e.checkInCallId);
-        }),
-        native.addListener('onDecline', (e) => {
-          if (e.checkInCallId) declineCheckInCall(e.checkInCallId).catch(warn);
-        }),
       );
-      for (const p of native.takePending()) {
-        if (p.action === 'answer' && once(`answer-${p.checkInCallId}`)) accept(p.checkInCallId);
-        else if (p.action === 'decline') declineCheckInCall(p.checkInCallId).catch(warn);
-      }
     }
 
     return () => {
@@ -124,4 +115,9 @@ export function useIncomingCall() {
       subs.forEach((s) => s.remove());
     };
   }, [granted]);
+
+  useEffect(() => {
+    setCallOpener((checkInCallId) => accept(checkInCallId));
+    return () => setCallOpener(null);
+  }, []);
 }
