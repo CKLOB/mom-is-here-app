@@ -1,6 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { createCalendarEvent, deleteCalendarEvent, fetchMonth, fetchToday } from '../api/calendar';
+import {
+  createCalendarEvent,
+  deleteCalendarEvent,
+  fetchMonth,
+  fetchToday,
+  updateCalendarEvent,
+  type CalendarEventBody,
+} from '../api/calendar';
 
 const KEY = ['calendar-today'] as const;
 
@@ -26,4 +33,13 @@ export function useCreateEvent() {
 export function useDeleteEvent() {
   const refresh = useRefreshCalendar();
   return useMutation({ mutationFn: deleteCalendarEvent, onSuccess: refresh });
+}
+
+export function useUpdateEvent() {
+  const refresh = useRefreshCalendar();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: CalendarEventBody }) =>
+      updateCalendarEvent(id, body),
+    onSuccess: refresh,
+  });
 }

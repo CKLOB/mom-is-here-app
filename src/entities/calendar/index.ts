@@ -16,4 +16,5 @@ export {
   useMonth,
   useRefreshCalendar,
   useToday,
+  useUpdateEvent,
 } from './model/use-calendar';
