@@ -57,6 +57,10 @@ export function useSampleRecorder() {
     return seconds;
   };
 
+  const drop = (line: number) => {
+    lines.current[line] = [];
+  };
+
   const total = () => lines.current.flat().reduce((n, c) => n + c.length, 0) / SAMPLE_RATE;
 
   const build = async (): Promise<string> => {
@@ -88,5 +92,5 @@ export function useSampleRecorder() {
     [],
   );
 
-  return { start, stop, total, build, reset };
+  return { start, stop, drop, total, build, reset };
 }
