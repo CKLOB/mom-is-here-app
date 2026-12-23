@@ -62,10 +62,16 @@ export function createDeviceAudio(
       await waitForSession?.();
       await AudioManager.setAudioSessionActivity(true);
 
-      context = new AudioContext({ sampleRate: SAMPLE_RATE });
+      context = new AudioContext({
+        sampleRate: SAMPLE_RATE,
+        androidOutputProfile: 'voiceCommunication',
+      });
       newQueue();
 
-      recorder = new AudioRecorder();
+      recorder = new AudioRecorder({
+        iosVoiceProcessing: true,
+        androidInputPreset: 'voiceCommunication',
+      });
       recorder.onAudioReady(
         { sampleRate: SAMPLE_RATE, bufferLength: MIC_FRAME_SAMPLES, channelCount: 1 },
         ({ buffer }) => onMicFrame(floatToPcm16(buffer.getChannelData(0), buffer.sampleRate)),
