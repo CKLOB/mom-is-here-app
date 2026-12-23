@@ -19,8 +19,7 @@ export function useDeleteConversation() {
   return useMutation({
     mutationFn: deleteConversation,
     onSuccess: (_r, id) => {
-      const state = useConversation.getState();
-      if (state.conversationId === id) state.setConversationId(null);
+      useConversation.getState().forget(id);
       qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
     },
   });

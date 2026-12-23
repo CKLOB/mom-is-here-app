@@ -267,7 +267,7 @@ export function SettingsPage() {
               close();
               await signOut(s.loginProvider);
               queryClient.clear();
-              useConversation.getState().setConversationId(null);
+              useConversation.getState().clear();
               s.clearAccount();
             }}>
             {t.logout}
@@ -310,7 +310,7 @@ export function SettingsPage() {
               }
               close();
               queryClient.clear();
-              useConversation.getState().setConversationId(null);
+              useConversation.getState().clear();
               s.clearAccount();
               s.showToast(t.leaveDone);
             }}>
