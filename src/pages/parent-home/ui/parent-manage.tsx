@@ -2,9 +2,11 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
+import { useReleaseClone } from '@/entities/clone';
 import { useConnectionActions, useConnections } from '@/entities/connection';
 import { useStore } from '@/entities/demo';
 import { useDeleteVoice, useMyVoice } from '@/entities/voice-clone';
+import { useParentClone } from '@/features/parent-clone';
 import { useT } from '@/shared/lib/i18n';
 import { Cta, Icon, ListCard, SectionTitle, Sheet, Text, Toggle } from '@/shared/ui';
 
@@ -43,7 +45,22 @@ export function ParentManage({ me }: { me: string }) {
   const voice = useMyVoice().data;
   const deleteVoice = useDeleteVoice();
   const hasVoice = !!voice?.registered;
-  const [useAi, setUseAi] = useState(true);
+  const { clone } = useParentClone();
+  const release = useReleaseClone();
+  const stopAi = () =>
+    Alert.alert(t.stopAiTitle, t.stopAiBody, [
+      { text: t.cancel, style: 'cancel' },
+      {
+        text: t.stopAiConfirm,
+        style: 'destructive',
+        onPress: () =>
+          clone &&
+          release.mutate(clone.id, {
+            onSuccess: () => showToast(t.stopped),
+            onError: () => showToast(t.stopFailed),
+          }),
+      },
+    ]);
   const [withdraw, setWithdraw] = useState(false);
   const [leave, setLeave] = useState(false);
   const connections = useConnections().data ?? [];
@@ -65,20 +82,22 @@ export function ParentManage({ me }: { me: string }) {
           </View>
           <Icon name="chevronRight" size={20} className="text-text-off" />
         </Pressable>
-        <ManageRow
-          title={t.useAi}
-          sub={t.useAiSub}
-          right={
-            <Toggle
-              label={t.useAi}
-              on={useAi}
-              onChange={() => {
-                setUseAi(!useAi);
-                showToast(useAi ? t.aiOff : t.aiOn);
-              }}
-            />
-          }
-        />
+        {clone && clone.status !== 'RELEASED' && (
+          <Pressable
+            accessibilityRole="button"
+            disabled={release.isPending}
+            onPress={stopAi}
+            // ds-ok: 리스트 행 구분선
+            className="flex-row items-center gap-3 border-t border-divider px-5 py-4 active:bg-inset">
+            <View className="flex-1">
+              <Text weight="medium">{t.stopAi}</Text>
+              <Text variant="sub" tone="text3">
+                {t.stopAiSub}
+              </Text>
+            </View>
+            <Icon name="chevronRight" size={20} className="text-text-off" />
+          </Pressable>
+        )}
         <ManageRow
           title={t.voice}
           sub={hasVoice ? t.voiceOn : t.voiceOff}
