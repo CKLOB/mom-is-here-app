@@ -39,7 +39,7 @@ export function FriendInvitePage() {
   const [state, setState] = useState<'open' | 'done' | 'declined'>('open');
   const fail = (e: unknown) => showToast(e instanceof Error ? e.message : t.failed);
   const decide = (kind: 'done' | 'declined') => {
-    if (!code) return setState(kind);
+    if (!code) return kind === 'done' ? showToast(t.previewOnly) : setState(kind);
     const m = kind === 'done' ? accept : reject;
     m.mutate(code, { onSuccess: () => setState(kind), onError: fail });
   };
@@ -72,14 +72,7 @@ export function FriendInvitePage() {
         contentClassName="pt-14"
         footer={
           <BottomCTA>
-            <View className="gap-2">
-              <Cta onPress={() => router.replace(onboarded ? '/' : '/onboarding')}>
-                {t.startApp}
-              </Cta>
-              <Cta tone="fill" onPress={() => router.replace('/my')}>
-                {t.demoBack}
-              </Cta>
-            </View>
+            <Cta onPress={() => router.replace(onboarded ? '/' : '/onboarding')}>{t.startApp}</Cta>
           </BottomCTA>
         }>
         <StepCard art="heart" title={t.connectedTitle(rel)} sub={t.connectedSub(rel)} />
