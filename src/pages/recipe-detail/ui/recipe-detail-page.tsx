@@ -82,7 +82,10 @@ export function RecipeDetailPage() {
                   fromRecipe.mutate(
                     { recipeName: r.title, ingredients: need.map((n) => n.name) },
                     {
-                      onSuccess: () => showToast(t.added(need.length)),
+                      onSuccess: () => {
+                        showToast(t.added(need.length));
+                        router.push('/shopping');
+                      },
                       onError: () => showToast(t.failed),
                     },
                   );
