@@ -22,10 +22,14 @@ export const messages = defineMessages({
     from: (name: string) => `${name}에서 담김`,
     search: '상품 검색',
     remove: '삭제',
+    already: (name: string) => `${name}은(는) 이미 목록에 있어요`,
+    owned: '집에 있는 재료 보기',
   },
   en: {
     error: 'Something went wrong. Please try again',
     title: 'Shopping',
+    already: (name: string) => `${name} is already on the list`,
+    owned: 'See what you have at home',
     emptyTitle: 'Nothing to buy',
     emptySub: 'Add ingredients from recipes\nor add items yourself',
     payOutside: 'Checkout happens outside the app',
@@ -67,5 +71,7 @@ export const messages = defineMessages({
     from: (name: string) => `${name}から追加`,
     search: '商品を検索',
     remove: '削除',
+    already: (name: string) => `${name}はもうリストにあります`,
+    owned: '家にある材料を見る',
   },
 });

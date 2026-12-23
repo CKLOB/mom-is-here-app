@@ -1,4 +1,9 @@
-export { type OwnedItem, type PantrySuggestion, type ShoppingItem } from './api/shopping';
+export {
+  type OwnedItem,
+  type PantrySuggestion,
+  type RecipeIngredient,
+  type ShoppingItem,
+} from './api/shopping';
 export {
   useOwnedItems,
   usePantrySuggestions,

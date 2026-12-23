@@ -74,11 +74,15 @@ export function ShoppingPage() {
   const [skipped, setSkipped] = useState<string[]>([]);
   const suggestions = usePantrySuggestions();
   const pantry = (suggestions.data ?? []).filter((p) => !skipped.includes(norm(p.name)));
-  const inList = (n: string) =>
-    shopping.find((i) => !i.checked && !isTempId(i.id) && norm(i.name) === norm(n));
+  const listed = (n: string) => shopping.find((i) => !i.checked && norm(i.name) === norm(n));
+  const inList = (n: string) => {
+    const item = listed(n);
+    return item && !isTempId(item.id) ? item : undefined;
+  };
   const left = shopping.filter((i) => !i.checked).length;
   const onError = () => showToast(t.error);
-  const addShop = (n: string) => add.mutate({ name: n }, { onError });
+  const addShop = (n: string) =>
+    listed(n) ? showToast(t.already(n)) : add.mutate({ name: n }, { onError });
 
   const submit = () => {
     if (name.trim()) {
@@ -135,6 +139,10 @@ export function ShoppingPage() {
               </Pressable>
             </View>
 
+            <ListCard className="mt-3">
+              <LinkRow title={t.owned} onPress={() => router.push('/pantry')} />
+            </ListCard>
+
             {pantry.length > 0 && (
               <>
                 <SectionTitle>{t.pantryTitle}</SectionTitle>
@@ -156,7 +164,7 @@ export function ShoppingPage() {
                           disabled={owned.isPending || remove.isPending}
                           onPress={() => {
                             if (v === 'need') {
-                              if (!inList(p.name)) addShop(p.name);
+                              if (!listed(p.name)) addShop(p.name);
                               return setSkipped([...skipped, norm(p.name)]);
                             }
                             owned.mutate(p.name, {

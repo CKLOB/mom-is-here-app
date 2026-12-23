@@ -1,14 +1,16 @@
+import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import {
   amountLabel,
   useRecommendRecipes,
+  useScanFridge,
   type RecipeRecommendation,
 } from '@/entities/recipe-recommend';
-import { useShoppingActions } from '@/entities/shopping';
+import { useOwnedItems, useShoppingActions } from '@/entities/shopping';
 import { ApiError } from '@/shared/api';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
@@ -19,6 +21,9 @@ import {
   EmptyState,
   Field,
   Icon,
+  LinkRow,
+  ListCard,
+  MiniBtn,
   Note,
   Screen,
   SectionTitle,
@@ -27,6 +32,16 @@ import {
 } from '@/shared/ui';
 
 import { messages } from './messages';
+
+const MAX_BYTES = 10 * 1024 * 1024;
+
+const norm = (n: string) => n.trim().toLowerCase();
+
+const merge = (list: string[], more: string[]) =>
+  more.reduce(
+    (acc, n) => (n.trim() && !acc.some((x) => norm(x) === norm(n)) ? [...acc, n.trim()] : acc),
+    list,
+  );
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/knowhow?tab=recipe'));
 
@@ -79,7 +94,13 @@ function Result({ r }: { r: RecipeRecommendation }) {
           disabled={fromRecipe.isPending}
           onPress={() =>
             fromRecipe.mutate(
-              { recipeName: r.title, ingredients: r.missingIngredients.map((m) => m.name) },
+              {
+                recipeName: r.title,
+                ingredients: r.missingIngredients.map((m) => ({
+                  name: m.name,
+                  quantity: amountLabel({ ...m, name: '' }),
+                })),
+              },
               {
                 onSuccess: (added) => {
                   showToast(added.length ? t.added(added.length) : t.alreadyInCart);
@@ -98,14 +119,52 @@ function Result({ r }: { r: RecipeRecommendation }) {
 
 export function RecipeRecommendPage() {
   const t = useT(messages);
+  const showToast = useStore((s) => s.showToast);
   const recommend = useRecommendRecipes();
+  const scan = useScanFridge();
+  const owned = useOwnedItems();
   const [input, setInput] = useState('');
-  const [items, setItems] = useState<string[]>([]);
+  const [picked, setItems] = useState<string[] | null>(null);
+  const [cameraOff, setCameraOff] = useState(false);
+  const [found, setFound] = useState<number | null>(null);
+  const items =
+    picked ??
+    merge(
+      [],
+      (owned.data ?? []).map((o) => o.name),
+    );
 
   const add = () => {
-    const v = input.trim();
-    if (v && !items.includes(v)) setItems([...items, v]);
+    setItems(merge(items, [input]));
     setInput('');
+  };
+
+  const scanPhoto = (asset: ImagePicker.ImagePickerAsset) => {
+    if (asset.fileSize && asset.fileSize > MAX_BYTES) return showToast(t.tooBig);
+    setFound(null);
+    scan.mutate(
+      { uri: asset.uri, name: asset.fileName, mimeType: asset.mimeType },
+      {
+        onSuccess: (res) => {
+          setItems((prev) => merge(prev ?? items, res.ingredients));
+          setFound(res.ingredients.length);
+        },
+        onError: () => showToast(t.scanFailed),
+      },
+    );
+  };
+
+  const takePhoto = async () => {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    setCameraOff(!perm.granted);
+    if (!perm.granted) return;
+    const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.6 });
+    if (!res.canceled) scanPhoto(res.assets[0]);
+  };
+
+  const pickPhoto = async () => {
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.6 });
+    if (!res.canceled) scanPhoto(res.assets[0]);
   };
   const error =
     recommend.error instanceof ApiError && recommend.error.status === 503
@@ -127,6 +186,41 @@ export function RecipeRecommendPage() {
         </BottomCTA>
       }>
       <View className="gap-3">
+        <View className="gap-3 rounded-card bg-card px-5 py-5">
+          <Text weight="medium">{t.photoTitle}</Text>
+          <Text variant="sub" tone="text2">
+            {t.photoNote}
+          </Text>
+          {scan.isPending ? (
+            <Text variant="sub" tone="text3">
+              {t.scanning}
+            </Text>
+          ) : (
+            <View className="flex-row gap-2">
+              <MiniBtn icon="camera" onPress={takePhoto}>
+                {t.takePhoto}
+              </MiniBtn>
+              <MiniBtn icon="image" onPress={pickPhoto}>
+                {t.pickPhoto}
+              </MiniBtn>
+            </View>
+          )}
+          {cameraOff && (
+            <Note>
+              <View className="gap-2">
+                <Text variant="sub" tone="text2">
+                  {t.cameraOff}
+                </Text>
+                <View className="flex-row">
+                  <MiniBtn onPress={() => Linking.openSettings().catch(() => showToast(t.failed))}>
+                    {t.openSettings}
+                  </MiniBtn>
+                </View>
+              </View>
+            </Note>
+          )}
+        </View>
+        {found !== null && <Note>{found ? t.found(found) : t.notFound}</Note>}
         <View className="flex-row items-end gap-2">
           <View className="flex-1">
             <Field
@@ -163,6 +257,9 @@ export function RecipeRecommendPage() {
           </View>
         )}
         {error && <Note>{error}</Note>}
+        <ListCard>
+          <LinkRow title={t.owned} onPress={() => router.push('/pantry')} />
+        </ListCard>
       </View>
 
       {recommend.isPending && (

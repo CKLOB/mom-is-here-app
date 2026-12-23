@@ -6,6 +6,7 @@ import {
   addFromRecipe,
   addShoppingItem,
   confirmOwnedItem,
+  deleteOwnedItem,
   deleteShoppingItem,
   fetchOwnedItems,
   fetchPantrySuggestions,
@@ -86,13 +87,12 @@ export function useShoppingActions() {
     onSettled: refresh,
   });
   const fromRecipe = useMutation({ mutationFn: addFromRecipe, onSuccess: refresh });
-  const owned = useMutation({
-    mutationFn: confirmOwnedItem,
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: PANTRY_KEY });
-      qc.invalidateQueries({ queryKey: OWNED_KEY });
-    },
-  });
+  const ownedChanged = () => {
+    qc.invalidateQueries({ queryKey: OWNED_KEY });
+    qc.invalidateQueries({ queryKey: PANTRY_KEY });
+  };
+  const owned = useMutation({ mutationFn: confirmOwnedItem, onSuccess: ownedChanged });
+  const removeOwned = useMutation({ mutationFn: deleteOwnedItem, onSettled: ownedChanged });
 
-  return { add, remove, check, owned, fromRecipe };
+  return { add, remove, check, owned, removeOwned, fromRecipe };
 }

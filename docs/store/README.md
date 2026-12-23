@@ -26,7 +26,7 @@ App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상
 - ✅ **로그인 버튼 로고**: `src/shared/ui/icon/brand-mark.tsx`. Google은 공식 4색 G, 카카오는 말풍선 심볼, Apple은 사과 로고로 각 브랜드 가이드 모양과 같다 (2026-12-22 대조)
 - ✅ 계정 삭제: 앱 마이 페이지 "회원 탈퇴" + 웹 안내 페이지
 - ✅ Sign in with Apple 지원 (소셜 로그인을 제공하므로 Apple 요구사항 충족)
-- ✅ 권한 문구: 마이크, 사진 보관함(`app.json`), 캘린더 읽기(`app.config.ts`의 `expo-calendar` 플러그인). iOS `NSCalendarsUsageDescription`과 Android `READ_CALENDAR`만 쓰고, 쓰기 권한(`WRITE_CALENDAR`)은 막아 두었다. 카메라·위치·연락처는 쓰지 않는다
+- ✅ 권한 문구: 마이크, 카메라·사진 보관함(`app.json`, 냉장고 사진으로 재료 찾기), 캘린더 읽기(`app.config.ts`의 `expo-calendar` 플러그인). iOS `NSCalendarsUsageDescription`과 Android `READ_CALENDAR`만 쓰고, 쓰기 권한(`WRITE_CALENDAR`)은 막아 두었다. 위치·연락처는 쓰지 않는다
 - ✅ 백그라운드 모드 `audio`·`remote-notification`(`app.json`): `audio`는 AI 엄빠 음성 통화 중 화면이 꺼져도 대화가 이어지게 할 때 쓴다. iOS 1.0은 안부 전화(PushKit VoIP + CallKit)를 빼고 낸다(2026-12-22 결정). 앱이 꺼진 상태에서 받기를 누르면 통화가 시작되지 않아 심사 반려 위험이 커서다. `voip` 모드를 지우고, 네이티브 모듈 `check-in-call`을 iOS 자동 연결에서 뺐다(`package.json` `expo.autolinking.ios.exclude`). 마이 탭 항목은 모듈이 없으면 숨는다. 다시 넣을 때는 두 설정을 되돌리고 꺼진 상태 수신을 고친다
 - ✅ 수출 규정: `ITSAppUsesNonExemptEncryption: false`
 
@@ -59,6 +59,7 @@ App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상
 | 이름, 소셜 회원 번호, (선택) 이메일                  | 계정·앱 기능       | 예                                                 | 아니요                      | 필수           |
 | 사용자 콘텐츠: 장보기·루틴·일정·가족 공유 글·AI 대화 | 앱 기능            | 예                                                 | 예: AI Hub(AI 답변)         | 필수           |
 | 사진: AI 엄마 프로필 사진, 가족 소식 사진            | 앱 기능            | 예 (프로필은 본인만, 소식 사진은 고른 가족만 조회) | 아니요                      | 선택           |
+| 사진: 냉장고 사진(재료 찾기)                         | 앱 기능            | 저장하지 않음(분석 후 버림)                        | 예: AI 서비스(재료 인식)    | 선택           |
 | 오디오: 음성 질문, 부모님 목소리 샘플                | 앱 기능            | 질문과 원본 샘플은 저장 안 함, 음색 식별값만 보관  | 예: ElevenLabs(변환·목소리) | 선택           |
 | 기기 푸시 토큰                                       | 알림               | 예                                                 | 예: Google Firebase         | 선택           |
 | 대략적 위치(선택한 지역, GPS 아님)                   | 날씨               | 예                                                 | 기상청                      | 선택           |
