@@ -22,12 +22,23 @@ export const setShoppingItemChecked = (id: number, checked: boolean) =>
 export const deleteShoppingItem = (id: number) =>
   request<void>(`/v1/shopping/items/${id}`, { method: 'DELETE' });
 
-export type OwnedItem = { id: number; name: string; confirmedAt: string };
+export type OwnedItem = {
+  id: number;
+  name: string;
+  confirmedAt: string;
+  expiresOn?: string | null;
+};
 
 export const fetchOwnedItems = () => request<OwnedItem[]>('/v1/shopping/owned-items');
 
-export const confirmOwnedItem = (name: string) =>
-  request<OwnedItem>('/v1/shopping/owned-items', { method: 'POST', body: { name } });
+export const confirmOwnedItem = (body: { name: string; expiresOn?: string | null }) =>
+  request<OwnedItem>('/v1/shopping/owned-items', { method: 'POST', body });
+
+export const setOwnedItemExpiry = ({ id, expiresOn }: { id: number; expiresOn: string | null }) =>
+  request<OwnedItem>(`/v1/shopping/owned-items/${id}/expiry`, {
+    method: 'PUT',
+    body: { expiresOn },
+  });
 
 export const deleteOwnedItem = (id: number) =>
   request<void>(`/v1/shopping/owned-items/${id}`, { method: 'DELETE' });
