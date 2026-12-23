@@ -2,27 +2,43 @@ import { request } from '@/shared/api';
 
 export type RoutineCategory = 'LAUNDRY' | 'CLEANING' | 'RECYCLING' | 'OTHER';
 
+export type Weekday =
+  'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
+
 export type Routine = {
   id: number;
   name: string;
   category: RoutineCategory;
-  cycleDays?: number;
+  cycleDays?: number | null;
   source: 'ESTIMATED' | 'OBSERVED';
   lastCompletedAt?: string;
   nextDueAt?: string;
   createdAt: string;
+  weekdays?: Weekday[];
+  notificationEnabled?: boolean;
 };
 
 export type CreateRoutineBody = {
   name: string;
   category: RoutineCategory;
-  initialCycleDays: number;
+  initialCycleDays?: number;
+  weekdays?: Weekday[];
+};
+
+export type UpdateRoutineBody = {
+  name?: string;
+  cycleDays?: number;
+  weekdays?: Weekday[];
+  notificationEnabled?: boolean;
 };
 
 export const fetchRoutines = () => request<Routine[]>('/v1/routines');
 
 export const createRoutine = (body: CreateRoutineBody) =>
   request<Routine>('/v1/routines', { method: 'POST', body });
+
+export const updateRoutine = (id: number, body: UpdateRoutineBody) =>
+  request<Routine>(`/v1/routines/${id}`, { method: 'PATCH', body });
 
 export const completeRoutine = (id: number, completedAt?: string) =>
   request<Routine>(`/v1/routines/${id}/complete`, { method: 'POST', body: { completedAt } });
