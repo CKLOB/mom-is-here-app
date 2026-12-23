@@ -2,7 +2,6 @@ import { defineMessages } from '@/shared/lib/i18n';
 
 export const messages = defineMessages({
   ko: {
-    cookTime: (n: string) => `조리 시간 ${n}분`,
     failed: '레시피를 보내지 못했어요. 다시 시도해 주세요',
     dish: '요리 이름',
     dishPlaceholder: '예: 아빠 된장찌개',
@@ -18,7 +17,6 @@ export const messages = defineMessages({
     memoPlaceholder: '불은 약하게. 급하면 다 탄다',
   },
   en: {
-    cookTime: (n: string) => `Cook time: ${n} min`,
     failed: "Couldn't send the recipe. Please try again",
     dish: 'Dish name',
     dishPlaceholder: "e.g. Dad's doenjang stew",
@@ -34,7 +32,6 @@ export const messages = defineMessages({
     memoPlaceholder: 'Keep the heat low. Rush it and it burns',
   },
   ja: {
-    cookTime: (n: string) => `調理時間 ${n}分`,
     failed: 'レシピを送れませんでした。もう一度お試しください',
     dish: '料理名',
     dishPlaceholder: '例：お父さんの味噌チゲ',

@@ -3,9 +3,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   approveFamilyRecipe,
   createFamilyRecipe,
+  deleteFamilyRecipe,
   fetchFamilyRecipes,
   rejectFamilyRecipe,
   type FamilyRecipe,
+  type ReviewFamilyRecipe,
 } from '../api/family-recipe';
 
 const KEY = ['family-recipes'] as const;
@@ -15,10 +17,13 @@ export const useFamilyRecipes = () => useQuery({ queryKey: KEY, queryFn: fetchFa
 export function useFamilyRecipeActions() {
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: KEY });
-  const review = (status: 'APPROVED' | 'REJECTED', fn: (id: number) => Promise<FamilyRecipe>) =>
+  const review = (
+    status: 'APPROVED' | 'REJECTED',
+    fn: (r: ReviewFamilyRecipe) => Promise<FamilyRecipe>,
+  ) =>
     ({
       mutationFn: fn,
-      onMutate: async (id: number) => {
+      onMutate: async ({ id }: ReviewFamilyRecipe) => {
         await qc.cancelQueries({ queryKey: KEY });
         const prev = qc.getQueryData<FamilyRecipe[]>(KEY);
         qc.setQueryData<FamilyRecipe[]>(KEY, (list) =>
@@ -26,7 +31,7 @@ export function useFamilyRecipeActions() {
         );
         return { prev };
       },
-      onError: (_e: Error, _id: number, ctx?: { prev?: FamilyRecipe[] }) => {
+      onError: (_e: Error, _r: ReviewFamilyRecipe, ctx?: { prev?: FamilyRecipe[] }) => {
         if (ctx?.prev) qc.setQueryData(KEY, ctx.prev);
       },
       onSettled: refresh,
@@ -35,5 +40,6 @@ export function useFamilyRecipeActions() {
     create: useMutation({ mutationFn: createFamilyRecipe, onSuccess: refresh }),
     approve: useMutation(review('APPROVED', approveFamilyRecipe)),
     reject: useMutation(review('REJECTED', rejectFamilyRecipe)),
+    remove: useMutation({ mutationFn: deleteFamilyRecipe, onSuccess: refresh }),
   };
 }
