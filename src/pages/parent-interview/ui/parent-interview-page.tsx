@@ -8,6 +8,7 @@ import { useAnswerInterview, useGenerateProfile, useInterview } from '@/entities
 import { useStore } from '@/entities/demo';
 import { useParentClone } from '@/features/parent-clone';
 import { useVoiceInput, VOICE_TYPE, VoiceMicDenied } from '@/features/voice-chat';
+import { ApiError } from '@/shared/api';
 import { useT } from '@/shared/lib/i18n';
 import {
   BottomCTA,
@@ -106,7 +107,10 @@ export function ParentInterviewPage() {
   const total = questions.length;
   const answered = questions.filter((q) => q.answer).length;
   const q = questions.find((x) => !x.answer && !skipped.includes(x.no));
-  const needsProfile = clone.status === 'CONSENTED' || clone.status === 'INTERVIEWING';
+  const needsProfile =
+    clone.status === 'CONSENTED' ||
+    clone.status === 'INTERVIEWING' ||
+    (clone.status === 'ACTIVE' && questions.some((x) => x.pending));
 
   const send = async () => {
     if (!q) return;
@@ -123,7 +127,13 @@ export function ParentInterviewPage() {
       if (needsProfile) await generate.mutateAsync();
       router.replace('/parent/review');
     } catch (e) {
-      showToast(e instanceof Error && e.message ? e.message : t.summarizeFailed);
+      showToast(
+        e instanceof ApiError && e.status === 409
+          ? t.answersChanged
+          : e instanceof Error && e.message
+            ? e.message
+            : t.summarizeFailed,
+      );
     }
   };
 

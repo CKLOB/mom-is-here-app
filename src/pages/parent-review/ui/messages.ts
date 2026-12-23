@@ -13,7 +13,7 @@ export const messages = defineMessages({
     notDoneSub: '답한 내용을 AI가 정리하면 여기서 확인해요',
     goInterview: '인터뷰 하러 가기',
     activeTitle: '이 내용으로 AI가 답해요',
-    activeSub: '내가 승인한 것만 쓰이고 있어요. 바꾸고 싶으면 클론을 해제해요.',
+    activeSub: '내가 승인한 것만 쓰이고 있어요. 새 질문에 답하면 내용을 더할 수 있어요.',
     draftTitle: '인터뷰로 이렇게 정리했어요',
     draftSub: '켜 둔 것만 AI가 써요. 승인하기 전에는 아무것도 쓰이지 않아요.',
     noDrafts: '정리할 내용이 없어요. 인터뷰에 몇 가지 더 답한 뒤 다시 정리해 보세요.',
@@ -31,6 +31,11 @@ export const messages = defineMessages({
     cancel: '취소',
     released: '클론을 해제했어요',
     releaseConfirm: '해제하기',
+    addAnswers: (n: number) => `새 질문 ${n}개에 답하기`,
+    addTitle: '더한 답변으로 이렇게 정리했어요',
+    addSub: '켜 둔 것만 지금 쓰는 내용에 더해져요. 승인하기 전에는 예전 내용만 써요.',
+    nowUsing: '지금 쓰고 있는 내용',
+    added: '더했어요. 이제 엄빠 AI가 이 내용도 써요',
   },
   en: {
     category: {
@@ -48,7 +53,7 @@ export const messages = defineMessages({
     notDoneSub: 'Check here once AI sums up your answers',
     goInterview: 'Go to interview',
     activeTitle: 'AI answers with this',
-    activeSub: 'Only what you approved is used. To change it, turn off the clone.',
+    activeSub: 'Only what you approved is used. Answer new questions to add more.',
     draftTitle: "Here's what AI summed up",
     draftSub: "AI only uses what's on. Nothing is used until you approve.",
     noDrafts: 'Nothing to sum up yet. Answer a few more interview questions and try again.',
@@ -66,6 +71,11 @@ export const messages = defineMessages({
     cancel: 'Cancel',
     released: 'Clone turned off',
     releaseConfirm: 'Turn off',
+    addAnswers: (n: number) => `Answer ${n} new ${n === 1 ? 'question' : 'questions'}`,
+    addTitle: 'Here is what your new answers add',
+    addSub: 'Only what you keep on is added. Until you approve, only the old content is used.',
+    nowUsing: 'Used now',
+    added: 'Added. Mom & Dad AI now uses this too',
   },
   ja: {
     category: {
@@ -83,7 +93,7 @@ export const messages = defineMessages({
     notDoneSub: '回答をAIがまとめると、ここで確認できます',
     goInterview: 'インタビューへ',
     activeTitle: 'この内容でAIが答えます',
-    activeSub: '承認したものだけ使われています。変えたいときはクローンを解除してください。',
+    activeSub: '承認したものだけ使われています。新しい質問に答えると内容を足せます。',
     draftTitle: 'インタビューからこうまとめました',
     draftSub: 'オンにしたものだけAIが使います。承認するまで何も使われません。',
     noDrafts:
@@ -102,5 +112,10 @@ export const messages = defineMessages({
     cancel: 'キャンセル',
     released: 'クローンを解除しました',
     releaseConfirm: '解除する',
+    addAnswers: (n: number) => `新しい質問${n}個に答える`,
+    addTitle: '追加した回答をこうまとめました',
+    addSub: 'オンにしたものだけ今の内容に追加されます。承認するまでは前の内容だけを使います。',
+    nowUsing: '今使っている内容',
+    added: '追加しました。ママパパAIがこの内容も使います',
   },
 });
