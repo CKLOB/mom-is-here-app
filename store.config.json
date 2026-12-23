@@ -1,0 +1,54 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "version": "1.0.0",
+    "copyright": "2026 CKLOB",
+    "categories": ["LIFESTYLE"],
+    "info": {
+      "ko": {
+        "title": "엄마왔다",
+        "subtitle": "혼자 사는 청년을 위한 AI 생활 도우미",
+        "promoText": "오늘 할 일부터 장보기, 막히는 집안일 질문까지. 혼자 사는 일상을 엄빠 AI가 챙겨 줘요.",
+        "description": "혼자 살아도, 모든 것을 혼자 감당할 필요는 없으니까.\n엄마왔다는 독립생활을 시작한 사람의 일상을 챙겨 주는 AI 생활 도우미예요.\n\n· 오늘 할 일: 집안일 루틴과 일정을 모아 오늘 필요한 일만 보여줘요\n· 장보기·요리: 냉장고 재료로 만들 수 있는 요리를 추천하고, 부족한 재료는 장보기 목록에 담아요\n· 엄빠 AI: 빨래, 청소, 요리처럼 막히는 순간에 물어보면 차근차근 알려줘요. 말로도 물어볼 수 있어요\n· 가족 연결(선택): 부모님이나 가까운 사람을 초대해 레시피와 생활 팁을 주고받아요\n· 부모님 목소리(선택): 부모님이 직접 동의하고 등록한 목소리로만 답변을 들려줘요\n\n엄빠 AI는 AI예요. 실제 부모님을 대신하지 않고 틀릴 수 있어요. 건강·응급 상황은 119나 전문 기관에 먼저 연락해 주세요.",
+        "keywords": [
+          "자취",
+          "1인가구",
+          "집안일",
+          "장보기",
+          "레시피",
+          "생활팁",
+          "AI",
+          "가족",
+          "루틴",
+          "독립"
+        ],
+        "supportUrl": "https://mom-is-here-web.vercel.app/support",
+        "privacyPolicyUrl": "https://mom-is-here-web.vercel.app/privacy"
+      },
+      "en-US": {
+        "title": "Mom Is Here",
+        "subtitle": "AI life helper for solo living",
+        "promoText": "From today's to-dos and groceries to chores you're stuck on, Mom & Dad AI looks after life on your own.",
+        "description": "Living alone doesn't mean you have to handle everything alone.\nMom Is Here is an AI life helper for people starting independent life.\n\n· Today's to-dos: brings your chore routines and schedule together and shows only what you need today\n· Groceries & cooking: suggests dishes you can make with what's in your fridge and adds missing ingredients to your shopping list\n· Mom & Dad AI: ask when you're stuck on laundry, cleaning or cooking and get step-by-step help. You can ask by voice too\n· Family connection (optional): invite your parents or someone close to share recipes and life tips\n· Parent's voice (optional): hear answers only in a voice your parent agreed to and registered themselves\n\nMom & Dad AI is an AI. It does not replace your real parents and can make mistakes. For health or emergencies, contact 119 or a professional first.",
+        "keywords": [
+          "living alone",
+          "single",
+          "chores",
+          "groceries",
+          "recipe",
+          "life tips",
+          "AI",
+          "family",
+          "routine",
+          "independence"
+        ],
+        "supportUrl": "https://mom-is-here-web.vercel.app/support",
+        "privacyPolicyUrl": "https://mom-is-here-web.vercel.app/privacy"
+      }
+    },
+    "release": {
+      "automaticRelease": false,
+      "phasedRelease": false
+    }
+  }
+}
