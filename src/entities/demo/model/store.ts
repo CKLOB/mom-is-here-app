@@ -37,6 +37,7 @@ export type Store = {
   checkIn: CheckInSetting;
   personaId: number | null;
   myGuideIds: number[];
+  blockedTipAuthors: number[];
   perms: Record<PermKey, Perm>;
   pushAsked: boolean;
 
@@ -50,6 +51,7 @@ export type Store = {
   reset: () => void;
   clearAccount: () => void;
   addMyGuide: (id: number) => void;
+  blockTipAuthor: (memberId: number) => void;
   setPerm: (k: PermKey, v: Perm) => void;
 };
 
@@ -84,6 +86,7 @@ const seed = () => ({
   checkIn: { enabled: false, cycle: 'every2', slot: 'evening' } as CheckInSetting,
   personaId: null as number | null,
   myGuideIds: [] as number[],
+  blockedTipAuthors: [] as number[],
   perms: { mic: 'ask', calendar: 'granted', push: 'ask' } as Record<PermKey, Perm>,
   pushAsked: false,
 });
@@ -145,6 +148,10 @@ export const useStore = create<Store>()(
         set((s) => ({ ...seed(), theme: s.theme, fontScale: s.fontScale, perms: s.perms })),
       addMyGuide: (id) =>
         set((s) => ({ myGuideIds: [id, ...s.myGuideIds.filter((x) => x !== id)].slice(0, 20) })),
+      blockTipAuthor: (memberId) =>
+        set((s) => ({
+          blockedTipAuthors: [...s.blockedTipAuthors.filter((x) => x !== memberId), memberId],
+        })),
       setPerm: (k, v) => set((s) => ({ perms: { ...s.perms, [k]: v } })),
     }),
     {

@@ -77,7 +77,7 @@ App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상
 - 부모님 연결은 두 계정이 필요한 기능이다. 단독 사용 가능한 핵심 기능(할 일, 장보기, AI 질문)부터 보면 된다고 안내하고, 가능하면 연결된 두 번째 테스트 계정도 준비한다
 - AI 합성 음성은 본인이 동의하고 등록한 목소리만 쓰며 응답에 합성 음성 표시 헤더(`X-Synthetic-Voice`)가 붙는다. 앱 안 고지도 있다 (AI 답변 안내 웹 페이지)
 - 사용자 생성 콘텐츠: 노하우 글은 운영자 검토 후 게시되고 신고 기능이 있다. AI 답변도 신고할 수 있다
-- ❓ **차단 기능이 없다.** Apple 1.2는 신고·필터·차단·연락처를 요구한다. 노하우가 운영자 검토 후 공개되는 구조라 대체로 통과하지만, 심사에서 지적되면 작성자 숨기기를 추가한다
+- ✅ **차단**: 다른 사람 팁의 "차단"을 누르면 그 작성자의 팁이 그 기기에서 더 이상 보이지 않고, 운영자에게 신고(사유 "사용자 차단")도 함께 간다. 차단 목록은 앱 저장소(`blockedTipAuthors`)에 있고 로그아웃·탈퇴 때 지워진다. 1.0(빌드 5)에는 없고 다음 빌드부터 들어간다
 
 ### 5-1. App Store 심사 메모 초안 (App Review Information → Notes)
 
@@ -106,7 +106,7 @@ Family features (need two accounts)
 
 User-generated content
 - Public tips are reviewed by an operator before they are published.
-- Tips and AI answers have a Report button. Reported content is removed and repeat
+- Tips and AI answers have a Report button. Tips also have a Block button that hides all tips from that author and notifies moderators. Reported content is removed and repeat
   offenders are restricted (Terms, section 6).
 
 Account deletion: My tab > 설정 (Settings) > 회원 탈퇴 (Delete account) (also https://mom-is-here-web.vercel.app/delete-account).
@@ -155,7 +155,7 @@ Play Console 앱 액세스에도 같은 데모 계정과 "로그인 → 약관 �
 | 2   | AI Hub 데이터 처리 방침 미검토        | 높음   | 서버 보고서에 "개인정보 및 AI Hub 데이터 처리 정책 검토 전까지 합성 데이터만 보냈다"고 적혀 있다. 실제 사용자 대화를 보내기 전에 보관 기간·학습 사용·재전송 여부를 확인하고 개인정보처리방침의 위탁 목록에 맞춘다          |
 | 3   | 제3자 AI 데이터 공유 고지             | 높음   | 최근 Apple 심사 지침(5.1.2(i))이 제3자 AI에 개인정보를 보낼 때 명시 고지와 동의를 요구하는 것으로 알고 있다. 제출 전 최신 지침으로 확인하고, 가입 약관의 AI 안내에 "대화 내용이 AI 서비스 업체로 전달된다"를 분명히 적는다 |
 | 4   | 음성 기능 미검증                      | 높음   | 앱 녹음·재생과 서버 ElevenLabs 경로(STT·TTS·클로닝·통화)가 모두 실기기·실계정으로 검증되지 않았다. 서버 보고서도 이 부분을 미검증으로 적었다. 실기기 검증의 첫 항목                                                        |
-| 5   | 사용자 차단 기능 없음                 | 중간   | Apple 1.2(사용자 생성 콘텐츠)는 신고·차단·연락처를 요구한다. 노하우 글은 운영자 검토 후 게시되고 신고가 있어 통과 가능성이 크다. 지적되면 작성자 숨기기를 추가한다                                                         |
+| 5   | 사용자 차단 기능                      | 낮음   | 노하우 팁 작성자 차단을 추가했다(다음 빌드). 1.0 심사에서 지적되면 이 빌드를 올린다                                                                                                                                        |
 | 6   | Google 개인 계정의 비공개 테스트 요건 | 중간   | 2023-11 이후 만든 **개인** 개발자 계정은 프로덕션 출시 전에 테스터 12명 이상이 14일 이상 비공개 테스트를 해야 한다. 조직 계정이면 해당 없음. 계정 종류를 확인하고, 개인이면 테스터 모집을 지금 시작한다                    |
 | 7   | 소셜 로그인 외부 승인                 | 중간   | 구글 OAuth 동의 화면 "테스트" → 게시, 카카오 동의항목(이메일 등)·앱 검수. 심사관이 쓸 계정이 로그인 가능해야 한다 (테스트 사용자 등록 또는 게시)                                                                           |
 | 8   | Apple 탈퇴 시 토큰 철회               | 낮음   | 개발 서버에 Apple 키 4개를 넣었다(2026-12-22). iPhone에서 Apple 로그인 → 탈퇴 → 설정의 "Apple로 로그인" 목록에서 앱이 사라지는지만 확인하면 된다                                                                           |

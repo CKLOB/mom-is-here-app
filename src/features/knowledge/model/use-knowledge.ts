@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 import { useFamilyRecipes, type FamilyRecipe } from '@/entities/family-recipe';
-import type { Recipe, Tip } from '@/entities/demo';
+import { useStore, type Recipe, type Tip } from '@/entities/demo';
 import { useSavedTips, useTips, type TipItem } from '@/entities/tip';
 import { useT, type MessageShape } from '@/shared/lib/i18n';
 
@@ -29,15 +29,20 @@ export function useTipFeed(keyword: string, onlySaved: boolean) {
   const all = useTips(keyword);
   const saved = useSavedTips();
   const t = useT(messages);
-  const items = onlySaved ? saved.data : all.data;
+  const blocked = useStore((s) => s.blockedTipAuthors);
+  const source = onlySaved ? saved.data : all.data;
+  const items = useMemo(
+    () => (source ?? []).filter((x) => !blocked.includes(x.memberId)),
+    [source, blocked],
+  );
   const tips = useMemo(() => {
     const ids = new Set((saved.data ?? []).map((x) => x.id));
-    return (items ?? []).map((x) => toTip(x, ids, t.tipAuthor));
+    return items.map((x) => toTip(x, ids, t.tipAuthor));
   }, [items, saved.data, t]);
   const q = onlySaved ? saved : all;
   return {
     tips,
-    raw: items ?? [],
+    raw: items,
     isPending: q.isPending,
     isError: q.isError,
     refetch: q.refetch,

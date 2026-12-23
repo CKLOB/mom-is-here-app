@@ -93,6 +93,7 @@ export function KnowhowPage() {
   const [searching, setSearching] = useState(false);
   const [q, setQ] = useState('');
   const showToast = useStore((s) => s.showToast);
+  const blockTipAuthor = useStore((s) => s.blockTipAuthor);
   const [keyword, setKeyword] = useState('');
   useEffect(() => {
     const id = setTimeout(() => setKeyword(q), 300);
@@ -117,6 +118,22 @@ export function KnowhowPage() {
   const rl = familyRecipes.filter((r) => r.title.includes(q));
   const tl = feed.tips;
   const ml = myTips.filter((t) => (t.title + t.body).includes(q));
+  const confirmBlock = (tipId: string) => {
+    const raw = feed.raw.find((x) => String(x.id) === tipId);
+    if (!raw) return;
+    Alert.alert(m.blockTitle, m.blockBody, [
+      { text: m.cancel, style: 'cancel' },
+      {
+        text: m.block,
+        style: 'destructive',
+        onPress: () => {
+          blockTipAuthor(raw.memberId);
+          report.mutate({ id: raw.id, reason: '사용자 차단' });
+          showToast(m.blocked);
+        },
+      },
+    ]);
+  };
   const confirmDelete = (id: number) =>
     Alert.alert(m.deleteTitle, m.deleteBody, [
       { text: m.cancel, style: 'cancel' },
@@ -469,6 +486,17 @@ export function KnowhowPage() {
                         {m.report}
                       </Text>
                     </Pressable>
+                    {feed.raw.find((x) => String(x.id) === t.id)?.memberId !== myId && (
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => confirmBlock(t.id)}
+                        className="h-9 flex-row items-center gap-1 px-2 active:opacity-70">
+                        <Icon name="close" size={14} className="text-text-off" />
+                        <Text variant="sub" tone="textOff">
+                          {m.block}
+                        </Text>
+                      </Pressable>
+                    )}
                   </View>
                 </View>
               ))}
