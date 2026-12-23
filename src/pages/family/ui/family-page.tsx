@@ -2,9 +2,10 @@ import { isUsableClone, useClones } from '@/entities/clone';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { useConnections } from '@/entities/connection';
+import { useDeleteQuestion } from '@/entities/parent-question';
 import { useSendWellbeing } from '@/entities/daily-care';
 import { StateGate, useStore, type Question } from '@/entities/demo';
 import { ApiError } from '@/shared/api';
@@ -117,6 +118,7 @@ function Letters() {
   const open = questions.find((q) => q.id === openId) ?? null;
   const [visible, setVisible] = useState(false);
   const { question: target } = useLocalSearchParams<{ question?: string }>();
+  const showGone = useStore((s) => s.showToast);
   // 답장 알림으로 들어오면 그 편지를 연다. 방금 온 답이 '기다리는 중'으로 보이지 않게 먼저 새로 받는다.
   useEffect(() => {
     if (!target) return;
@@ -128,13 +130,15 @@ function Letters() {
         setBox(q.parentAnswer ? 'got' : 'sent');
         setOpenId(target);
         setVisible(true);
+      } else if (data) {
+        showGone(t.questionGone);
       }
       router.setParams({ question: undefined, tab: undefined });
     });
     return () => {
       live = false;
     };
-  }, [target, refetch]);
+  }, [target, refetch, showGone, t]);
   const got = questions.filter((q) => q.status === 'answered');
   const sent = questions.filter((q) => q.status === 'waiting');
   const list = box === 'got' ? got : sent;
@@ -252,6 +256,27 @@ function AnswerSheet({
 }) {
   const t = useT(messages);
   const cur = q;
+  const del = useDeleteQuestion();
+  const showToast = useStore((s) => s.showToast);
+  const confirmDelete = (id: number) =>
+    Alert.alert(t.deleteQuestionTitle, t.deleteQuestionBody, [
+      { text: t.cancel, style: 'cancel' },
+      {
+        text: t.delete,
+        style: 'destructive',
+        onPress: () =>
+          del.mutate(id, {
+            onSuccess: () => {
+              showToast(t.questionDeleted);
+              onClose();
+            },
+            onError: (e) =>
+              showToast(
+                e instanceof ApiError && e.status === 409 ? t.questionAnswered : t.deleteFailed,
+              ),
+          }),
+      },
+    ]);
   return (
     <Sheet visible={visible && !!cur} onClose={onClose}>
       {cur && (
@@ -282,6 +307,16 @@ function AnswerSheet({
             ) : (
               <Cta tone="fill" onPress={onClose}>
                 {t.close}
+              </Cta>
+            )}
+            {cur.status === 'waiting' && (
+              <Cta
+                tone="danger"
+                icon="trash"
+                className="mt-2"
+                disabled={del.isPending}
+                onPress={() => confirmDelete(Number(cur.id))}>
+                {t.deleteQuestion}
               </Cta>
             )}
           </View>

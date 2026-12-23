@@ -6,6 +6,7 @@ import { useTranscribe } from '@/entities/ai-voice';
 import { useStore } from '@/entities/demo';
 import { useAnswerQuestion } from '@/entities/parent-question';
 import { useReceivedLetters } from '@/features/family';
+import { ApiError } from '@/shared/api';
 import { useVoiceInput, VOICE_TYPE, VoiceMicDenied } from '@/features/voice-chat';
 import { useT } from '@/shared/lib/i18n';
 import {
@@ -125,7 +126,12 @@ export function ParentReplyPage() {
                   { id: Number(q.id), answer: text.trim(), addToFamilyKnowledge: toFamily },
                   {
                     onSuccess: () => setSent(true),
-                    onError: (e) => showToast(e.message || t.sendFailed),
+                    onError: (e) =>
+                      showToast(
+                        e instanceof ApiError && e.status === 404
+                          ? t.deletedWhileWriting
+                          : e.message || t.sendFailed,
+                      ),
                   },
                 )
               }>
