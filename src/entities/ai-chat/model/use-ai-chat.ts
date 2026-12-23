@@ -11,7 +11,7 @@ import {
   type SendChatBody,
 } from '../api/ai-chat';
 import { chatErrorMessage } from '../lib/error';
-import { useConversation } from './conversation';
+import { resolvePartner, useConversation, type ChatPartner } from './conversation';
 import { CONVERSATIONS_KEY } from './use-conversations';
 
 const messagesKey = (conversationId: number | null) =>
@@ -22,6 +22,20 @@ export type PendingQuestion = {
   question: string;
   error?: string;
 };
+
+export function useConversationPartner(): ChatPartner | undefined {
+  const conversationId = useConversation((s) => s.conversationId);
+  const local = useConversation((s) =>
+    s.conversationId == null ? undefined : s.partners[s.conversationId],
+  );
+  const first = useQuery({
+    queryKey: messagesKey(conversationId),
+    queryFn: () => fetchMessages(conversationId!),
+    enabled: conversationId != null,
+  }).data?.find((m) => m.role === 'ASSISTANT');
+  if (conversationId == null) return undefined;
+  return resolvePartner(first, local);
+}
 
 export function useAiChat({ cloneId, personaId }: { cloneId?: number; personaId?: number } = {}) {
   const qc = useQueryClient();

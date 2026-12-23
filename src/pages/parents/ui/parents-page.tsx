@@ -13,8 +13,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSpeak, useTranscribe } from '@/entities/ai-voice';
 import { parentName, useClones } from '@/entities/clone';
 import {
+  resolvePartner,
   useAiChat,
   useConversation,
+  useConversationPartner,
   useConversations,
   useDeleteConversation,
   type ChatMessage as AiMessage,
@@ -91,9 +93,7 @@ export function ParentsPage() {
     });
   };
   const [picked, setPersona] = useState<Persona | null>(null);
-  const partner = useConversation((s) =>
-    s.conversationId == null ? undefined : s.partners[s.conversationId],
-  );
+  const partner = useConversationPartner();
   const myPersonas = usePersonas().data;
   const pickedId = useStore((s) => s.personaId);
   const lastId = partner?.kind === 'persona' ? partner.personaId : undefined;
@@ -577,7 +577,7 @@ export function ParentsPage() {
           visible={history}
           currentId={ai.conversationId}
           onOpen={(c) => {
-            const last = useConversation.getState().partners[c.conversationId];
+            const last = resolvePartner(c, useConversation.getState().partners[c.conversationId]);
             const mineId = last?.kind === 'persona' ? last.personaId : undefined;
             if (myPersonas?.some((p) => p.id === mineId)) {
               useStore.getState().set({ personaId: mineId });

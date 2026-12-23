@@ -27,6 +27,7 @@ export type ChatMessage = {
   familySources: FamilySource[];
   suggestedTasks: SuggestedTask[];
   askParent?: AskParentSuggestion | null;
+  personaId?: number | null;
   createdAt: string;
 };
 
@@ -71,6 +72,7 @@ export type ConversationSummary = {
   lastMessagePreview: string;
   lastMessageAt: string;
   cloneId: number | null;
+  personaId?: number | null;
 };
 
 export type ConversationPage = {
