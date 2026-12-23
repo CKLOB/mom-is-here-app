@@ -4,9 +4,20 @@ import { Pressable, View } from 'react-native';
 
 import { useCreateEvent, useUpdateEvent } from '@/entities/calendar';
 import { useStore } from '@/entities/demo';
+import {
+  CYCLE_DAYS,
+  DEFAULT_CYCLE_DAYS,
+  WEEKDAYS,
+  cycleLabel,
+  useRoutineActions,
+  weekdayLabel,
+  weekdaysLabel,
+  type RoutineCategory,
+  type Weekday,
+} from '@/entities/routine';
 import { ApiError } from '@/shared/api';
 import { useT } from '@/shared/lib/i18n';
-import { AppBar, BottomCTA, Cta, Field, Note, Screen, Text, Toggle } from '@/shared/ui';
+import { AppBar, BottomCTA, Cta, Field, Note, Pill, Screen, Text, Toggle } from '@/shared/ui';
 
 import { dateKey, parseDate } from './date';
 import { DateSheet } from './date-sheet';
@@ -19,8 +30,24 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 type Picker = 'startDate' | 'startTime' | 'endDate' | 'endTime';
 
+const REPEATS = ['none', 'cycle', 'weekdays'] as const;
+type Repeat = (typeof REPEATS)[number];
+const DAY_MS = 86_400_000;
+
+const CATEGORY_HINTS: [RegExp, RoutineCategory][] = [
+  [/빨래|세탁|수건|이불|laundry|wash|洗濯/i, 'LAUNDRY'],
+  [/분리수거|쓰레기|재활용|recycl|trash|garbage|ゴミ/i, 'RECYCLING'],
+  [/청소|설거지|화장실|clean|掃除/i, 'CLEANING'],
+];
+const guessCategory = (name: string): RoutineCategory =>
+  CATEGORY_HINTS.find(([re]) => re.test(name))?.[1] ?? 'OTHER';
+
 type EventParams = {
   date?: string;
+  name?: string;
+  repeat?: string;
+  from?: string;
+  hint?: string;
   id?: string;
   title?: string;
   startAt?: string;
@@ -60,7 +87,19 @@ export function EventNewPage() {
   const update = useUpdateEvent();
   const pending = create.isPending || update.isPending;
   const [form, setForm] = useState(() => initial(params));
-  const [title, setTitle] = useState(params.title ?? '');
+  const [title, setTitle] = useState(params.title ?? params.name ?? '');
+  const [repeat, setRepeat] = useState<Repeat>(
+    editId === null && (params.repeat === 'cycle' || params.repeat === 'weekdays')
+      ? params.repeat
+      : 'none',
+  );
+  const [cycle, setCycle] = useState<number>(DEFAULT_CYCLE_DAYS);
+  const [days, setDays] = useState<Weekday[]>([]);
+  const { create: createRoutine } = useRoutineActions();
+  const repeating = repeat !== 'none';
+  const fromChat = params.from === 'chat';
+  const toggleDay = (d: Weekday) =>
+    setDays((list) => (list.includes(d) ? list.filter((x) => x !== d) : [...list, d]));
   const [place, setPlace] = useState(params.location ?? '');
   const [open, setOpen] = useState<Picker | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
@@ -69,7 +108,8 @@ export function EventNewPage() {
   const endAt = form.allDay
     ? parseDate(form.endDate, '00:00', 1)
     : parseDate(form.endDate, form.endTime);
-  const valid = endAt > startAt;
+  const valid = repeating || endAt > startAt;
+  const done = () => (fromChat && router.canGoBack() ? router.back() : back());
 
   const show = (p: Picker) => {
     setSheetKey((n) => n + 1);
@@ -78,7 +118,29 @@ export function EventNewPage() {
   const setStartDate = (v: string) =>
     setForm((f) => ({ ...f, startDate: v, endDate: f.endDate < v ? v : f.endDate }));
 
+  const addRepeating = () => {
+    const name = title.trim();
+    const category = guessCategory(name);
+    const first = parseDate(form.startDate);
+    if (repeat === 'weekdays') {
+      createRoutine
+        .mutateAsync({ name, category, weekdays: days })
+        .catch(() => s.showToast(t.addFailed));
+      s.showToast(t.addedWeekly(weekdaysLabel(days)));
+    } else {
+      const lastDoneAt = new Date(
+        Math.min(Date.now(), first.getTime() - cycle * DAY_MS + 12 * 3_600_000),
+      ).toISOString();
+      createRoutine
+        .mutateAsync({ name, category, initialCycleDays: cycle, lastDoneAt })
+        .catch(() => s.showToast(t.addFailed));
+      s.showToast(t.addedCycle(cycleLabel(cycle)));
+    }
+    done();
+  };
+
   const submit = () => {
+    if (repeating) return addRepeating();
     const body = {
       title: title.trim(),
       startAt: startAt.toISOString(),
@@ -103,7 +165,7 @@ export function EventNewPage() {
     create.mutate(body, {
       onSuccess: () => {
         s.showToast(t.added(startAt.getMonth() + 1, startAt.getDate()));
-        back();
+        done();
       },
       onError: () => s.showToast(t.addFailed),
     });
@@ -152,13 +214,18 @@ export function EventNewPage() {
         header={<AppBar title={editId !== null ? t.editTitle : t.title} onBack={back} />}
         footer={
           <BottomCTA>
-            <Cta disabled={!title.trim() || !valid || pending} onPress={submit}>
+            <Cta
+              disabled={
+                !title.trim() || !valid || pending || (repeat === 'weekdays' && days.length === 0)
+              }
+              onPress={submit}>
               {editId !== null ? t.save : t.submit}
             </Cta>
           </BottomCTA>
         }>
         <View className="gap-3">
-          {!s.calendarLinked && editId === null && <Note>{t.noCalendar}</Note>}
+          {fromChat && <Note>{params.hint ? t.fromChatHint(params.hint) : t.fromChat}</Note>}
+          {!s.calendarLinked && editId === null && !repeating && <Note>{t.noCalendar}</Note>}
           <View className="rounded-card bg-card p-5">
             <Field
               label={t.event}
@@ -166,31 +233,87 @@ export function EventNewPage() {
               onChangeText={setTitle}
               placeholder={t.eventPlaceholder}
             />
-            <View className="mt-5 flex-row items-center">
-              <Text weight="medium" className="flex-1">
-                {t.allDay}
-              </Text>
-              <Toggle
-                label={t.allDay}
-                on={form.allDay}
-                onChange={() => setForm((f) => ({ ...f, allDay: !f.allDay }))}
-              />
-            </View>
-            {range('start')}
-            {range('end')}
-            {!valid && (
-              <Text variant="sub" tone="danger" className="mt-2">
-                {t.endBeforeStart}
+            {editId === null && (
+              <>
+                <Text variant="meta" tone="text3" className="mb-2 mt-5">
+                  {t.repeat}
+                </Text>
+                <View className="flex-row gap-2">
+                  {REPEATS.map((k) => (
+                    <Pill key={k} size="md" fill on={repeat === k} onPress={() => setRepeat(k)}>
+                      {t.repeats[k]}
+                    </Pill>
+                  ))}
+                </View>
+                {repeat === 'cycle' && (
+                  <View className="mt-3 flex-row flex-wrap gap-2">
+                    {CYCLE_DAYS.map((d) => (
+                      <Pill key={d} size="md" on={cycle === d} onPress={() => setCycle(d)}>
+                        {cycleLabel(d)}
+                      </Pill>
+                    ))}
+                  </View>
+                )}
+                {repeat === 'weekdays' && (
+                  <View className="mt-3 flex-row gap-1.5">
+                    {WEEKDAYS.map((d) => (
+                      <Pill
+                        key={d}
+                        size="md"
+                        fill
+                        on={days.includes(d)}
+                        onPress={() => toggleDay(d)}>
+                        {weekdayLabel(d)}
+                      </Pill>
+                    ))}
+                  </View>
+                )}
+              </>
+            )}
+            {repeat === 'cycle' && (
+              <>
+                <Text variant="meta" tone="text3" className="mb-2 mt-5">
+                  {t.firstDay}
+                </Text>
+                <View className="flex-row gap-2">
+                  {pickerButton('startDate', t.firstDay, dateLabel(form.startDate))}
+                </View>
+              </>
+            )}
+            {repeating && (
+              <Text variant="sub" tone="text3" className="mt-3">
+                {t.repeatNote}
               </Text>
             )}
-            <View className="mt-5">
-              <Field
-                label={t.place}
-                value={place}
-                onChangeText={setPlace}
-                placeholder={t.placePlaceholder}
-              />
-            </View>
+            {!repeating && (
+              <>
+                <View className="mt-5 flex-row items-center">
+                  <Text weight="medium" className="flex-1">
+                    {t.allDay}
+                  </Text>
+                  <Toggle
+                    label={t.allDay}
+                    on={form.allDay}
+                    onChange={() => setForm((f) => ({ ...f, allDay: !f.allDay }))}
+                  />
+                </View>
+                {range('start')}
+                {range('end')}
+                {!valid && (
+                  <Text variant="sub" tone="danger" className="mt-2">
+                    {t.endBeforeStart}
+                  </Text>
+                )}
+                <View className="mt-5">
+                  <Field
+                    label={t.place}
+                    value={place}
+                    onChangeText={setPlace}
+                    placeholder={t.placePlaceholder}
+                  />
+                </View>
+              </>
+            )}
           </View>
         </View>
       </Screen>
