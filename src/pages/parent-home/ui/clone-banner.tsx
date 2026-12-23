@@ -15,7 +15,8 @@ export function CloneBanner() {
   const t = useT(messages).banner;
   const { clone } = useParentClone();
   const showToast = useStore((s) => s.showToast);
-  const interviewing = clone?.status === 'CONSENTED' || clone?.status === 'INTERVIEWING';
+  const interviewing =
+    clone?.status === 'CONSENTED' || clone?.status === 'INTERVIEWING' || clone?.status === 'ACTIVE';
   const interview = useInterview(interviewing ? clone?.id : undefined);
   const [asking, setAsking] = useState(false);
   const setConsent = useUpdateConsent();
@@ -82,17 +83,21 @@ export function CloneBanner() {
       />
     );
 
-  if (clone.status === 'ACTIVE')
+  const questions = interview.data?.questions ?? [];
+
+  if (clone.status === 'ACTIVE') {
+    const unanswered = questions.filter((q) => !q.answer).length;
+    const pending = questions.some((q) => q.pending);
     return (
       <Banner
         icon="sparkleFill"
         title={t.activeTitle}
-        sub={t.activeSub}
-        onPress={() => router.push('/parent/review')}
+        sub={pending ? t.activePending : unanswered ? t.activeMore(unanswered) : t.activeSub}
+        onPress={() => router.push(pending || unanswered ? '/parent/interview' : '/parent/review')}
       />
     );
+  }
 
-  const questions = interview.data?.questions ?? [];
   const answered = questions.filter((q) => q.answer).length;
   return (
     <Banner
