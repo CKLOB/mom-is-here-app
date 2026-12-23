@@ -33,8 +33,6 @@ export const messages = defineMessages({
     agreeLabel: '초대 수락 및 이용 범위 동의',
     required: '필수',
     agreeText: '초대 수락 · 이용 범위 동의',
-    optional: '선택',
-    interview: 'AI 인터뷰 참여',
   },
   en: {
     failed: "Couldn't do that",
@@ -68,8 +66,6 @@ export const messages = defineMessages({
     agreeLabel: 'Accept invite and agree to the scope of use',
     required: 'Required',
     agreeText: 'Accept invite · Agree to scope of use',
-    optional: 'Optional',
-    interview: 'Join AI interview',
   },
   ja: {
     failed: '処理できませんでした',
@@ -103,7 +99,5 @@ export const messages = defineMessages({
     agreeLabel: '招待の承認と利用範囲への同意',
     required: '必須',
     agreeText: '招待の承認 · 利用範囲への同意',
-    optional: '任意',
-    interview: 'AIインタビューに参加',
   },
 });

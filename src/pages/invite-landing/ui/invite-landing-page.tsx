@@ -19,7 +19,6 @@ import {
   Screen,
   SectionTitle,
   Text,
-  Toggle,
 } from '@/shared/ui';
 
 import { messages } from './messages';
@@ -42,7 +41,6 @@ export function InviteLandingPage() {
   const nameKey = code ? 'parent' : who === 'mom' ? 'mom' : 'dad';
   const name = t.names[nameKey];
   const [ok, setOk] = useState(false);
-  const [interview, setInterview] = useState(true);
   const [declined, setDeclined] = useState(false);
 
   if (declined)
@@ -147,17 +145,6 @@ export function InviteLandingPage() {
               {t.agreeText}
             </Text>
           </Pressable>
-        </View>
-        <View
-          // ds-ok: 리스트 행 구분선
-          className="flex-row items-center gap-3.5 border-t border-divider py-3 pl-5 pr-4">
-          <Text className="flex-1">
-            <Text variant="sub" weight="medium" tone="text3">
-              {t.optional}{' '}
-            </Text>
-            {t.interview}
-          </Text>
-          <Toggle label={t.interview} on={interview} onChange={() => setInterview(!interview)} />
         </View>
       </View>
     </Screen>
