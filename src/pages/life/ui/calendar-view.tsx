@@ -6,7 +6,7 @@ import { useMonth, type CalendarDay } from '@/entities/calendar';
 import type { CalEvent } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
-import { ErrorState, Icon, ListCard, SectionTitle, Skeleton, Text } from '@/shared/ui';
+import { ErrorState, Icon, ListCard, MiniBtn, SectionTitle, Skeleton, Text } from '@/shared/ui';
 
 import { EventRow, useConfirmDeleteEvent } from './event-row';
 import { messages } from './messages';
@@ -133,10 +133,17 @@ export function CalendarView() {
       ) : query.isError ? (
         <ErrorState onRetry={() => query.refetch()} />
       ) : dayEvents.length + dayChores.length === 0 ? (
-        <View className="rounded-card bg-card py-10">
+        <View className="items-center gap-3 rounded-card bg-card py-10">
           <Text variant="sub" tone="text3" className="text-center">
             {query.data?.calendarIntegrated === false ? t.calendarOffHint : t.emptyDay}
           </Text>
+          {query.data?.calendarIntegrated === false ? (
+            <MiniBtn onPress={() => router.push('/my')}>{t.calendarConnect}</MiniBtn>
+          ) : (
+            <MiniBtn icon="plus" onPress={() => router.push('/event/new')}>
+              {t.addEvent}
+            </MiniBtn>
+          )}
         </View>
       ) : (
         <ListCard>

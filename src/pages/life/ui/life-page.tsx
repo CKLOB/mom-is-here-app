@@ -118,14 +118,7 @@ function FirstDay() {
           </Text>
         </View>
       </View>
-      <SectionTitle
-        action={
-          <Text variant="sub" tone="text3">
-            0/{m.steps.length}
-          </Text>
-        }>
-        {m.getStarted}
-      </SectionTitle>
+      <SectionTitle>{m.getStarted}</SectionTitle>
       <ListCard>
         {m.steps.map(([t, d], i) => (
           <Pressable
