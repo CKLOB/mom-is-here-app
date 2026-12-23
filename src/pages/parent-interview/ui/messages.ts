@@ -34,6 +34,7 @@ export const messages = defineMessages({
     pasteEmpty: '먼저 메시지를 복사해 주세요',
     pasteNote: '자녀에게 보냈던 메시지를 복사해 붙여 넣어도 돼요. 내가 쓴 말만 넣어 주세요.',
     note: '답하기 어려운 건 건너뛰어도 돼요. 언제든 그만하고 나중에 이어서 할 수 있어요.',
+    aiNote: '정리된 내용을 만들 때 답변 원문이 OpenGateway를 거쳐 OpenAI(미국)로 전달돼요.',
   },
   en: {
     noCloneTitle: 'No AI clone in progress',
@@ -68,6 +69,8 @@ export const messages = defineMessages({
     pasteEmpty: 'Copy a message first',
     pasteNote: 'You can paste a message you sent your child. Only include your own words.',
     note: 'Skip anything hard to answer. Stop anytime and pick up later.',
+    aiNote:
+      'When the summary is made, your answers as written are sent to OpenAI (USA) through OpenGateway.',
   },
   ja: {
     noCloneTitle: '進行中のAIクローンはありません',
@@ -103,5 +106,6 @@ export const messages = defineMessages({
     pasteNote:
       '子どもに送ったメッセージを貼り付けても大丈夫です。自分が書いた言葉だけ入れてください。',
     note: '答えにくいものはスキップしても大丈夫です。いつでもやめて、あとで続きができます。',
+    aiNote: 'まとめを作るとき、回答の原文がOpenGateway経由でOpenAI（米国）に送られます。',
   },
 });
