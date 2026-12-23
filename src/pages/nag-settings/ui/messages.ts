@@ -42,6 +42,9 @@ export const messages = defineMessages({
     hour: '시',
     minute: '분',
     save: '저장',
+    eventReminder: '일정 전 알림',
+    eventReminderOn: '일정 1시간 전쯤 알려줘요',
+    eventReminderOff: '일정 전에 따로 알리지 않아요',
   },
   en: {
     levels: [
@@ -84,6 +87,9 @@ export const messages = defineMessages({
     hour: 'Hour',
     minute: 'Minute',
     save: 'Save',
+    eventReminder: 'Event reminders',
+    eventReminderOn: 'We remind you about an hour before events',
+    eventReminderOff: "We won't remind you before events",
   },
   ja: {
     levels: [
@@ -126,5 +132,8 @@ export const messages = defineMessages({
     hour: '時',
     minute: '分',
     save: '保存',
+    eventReminder: '予定前の通知',
+    eventReminderOn: '予定の約1時間前にお知らせします',
+    eventReminderOff: '予定の前にはお知らせしません',
   },
 });

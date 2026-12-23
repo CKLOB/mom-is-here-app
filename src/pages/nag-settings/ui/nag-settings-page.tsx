@@ -57,6 +57,7 @@ export function NagSettingsPage() {
   const enabled = server?.enabled ?? true;
   const careOn = server?.careEnabled ?? true;
   const familyOn = server?.familyEnabled ?? true;
+  const eventOn = server?.eventReminderEnabled ?? true;
   const snoozed = snoozedUntil(server);
   const save = (patch: {
     enabled?: boolean;
@@ -65,6 +66,7 @@ export function NagSettingsPage() {
     to?: string;
     care?: boolean;
     family?: boolean;
+    event?: boolean;
   }) => {
     const next = {
       enabled: patch.enabled ?? enabled,
@@ -73,6 +75,7 @@ export function NagSettingsPage() {
       quietHoursEnd: patch.to ?? quietVal.quietTo,
       ...(patch.care !== undefined && { careEnabled: patch.care }),
       ...(patch.family !== undefined && { familyEnabled: patch.family }),
+      ...(patch.event !== undefined && { eventReminderEnabled: patch.event }),
     };
     update.mutate(next, { onError: () => s.showToast(t.saveFailed) });
   };
@@ -151,6 +154,22 @@ export function NagSettingsPage() {
             </View>
             <Toggle label={t.care} on={careOn} onChange={() => save({ care: !careOn })} />
           </View>
+          {careOn && (
+            // ds-ok: 리스트 행 구분선
+            <View className="flex-row items-center gap-3 border-t border-divider px-5 py-4">
+              <View className="min-w-0 flex-1">
+                <Text weight="medium">{t.eventReminder}</Text>
+                <Text variant="sub" tone="text2">
+                  {eventOn ? t.eventReminderOn : t.eventReminderOff}
+                </Text>
+              </View>
+              <Toggle
+                label={t.eventReminder}
+                on={eventOn}
+                onChange={() => save({ event: !eventOn })}
+              />
+            </View>
+          )}
           {/* ds-ok: 리스트 행 구분선 */}
           <View className="flex-row items-center gap-3 border-t border-divider px-5 py-4">
             <View className="min-w-0 flex-1">
