@@ -31,12 +31,6 @@ export const createCalendarEvent = (body: CalendarEventBody) =>
 export const deleteCalendarEvent = (id: number) =>
   request<void>(`/v1/calendar/events/${id}`, { method: 'DELETE' });
 
-export const updateCalendarEvent = async (id: number, body: CalendarEventBody) => {
-  const created = await createCalendarEvent(body);
-  await deleteCalendarEvent(id);
-  return created;
-};
-
 export type CalendarChore = {
   routineId: number;
   title: string;
