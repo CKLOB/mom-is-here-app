@@ -1,9 +1,9 @@
-import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient as Fade, Rect, Stop } from 'react-native-svg'; // ds-ok: 실제 전화처럼 보이는 통화 화면 배경
 
+import { useLightStatusBar } from '@/shared/lib/status-bar';
 import { Icon, PressableScale, Text, type IconName } from '@/shared/ui';
 
 const FG = '#FFFFFF'; // ds-ok: 어두운 통화 배경 위 글자는 테마와 상관없이 흰색
@@ -20,11 +20,9 @@ const BG: Record<Tone, string> = { glass: GLASS, accept: ACCEPT, decline: DECLIN
 
 export function PhoneBackdrop({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
+  useLightStatusBar();
   return (
-    <View
-      className="flex-1"
-      style={{ paddingTop: insets.top + 48, paddingBottom: insets.bottom + 32 }}>
-      <StatusBar style="light" />
+    <View className="flex-1" style={{ backgroundColor: BG_STOPS[2] }}>
       <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
         <Defs>
           <Fade id="call-bg" x1="0" y1="0" x2="0" y2="1">
@@ -35,7 +33,11 @@ export function PhoneBackdrop({ children }: { children: ReactNode }) {
         </Defs>
         <Rect width="100%" height="100%" fill="url(#call-bg)" />
       </Svg>
-      {children}
+      <View
+        className="flex-1"
+        style={{ paddingTop: insets.top + 48, paddingBottom: insets.bottom + 32 }}>
+        {children}
+      </View>
     </View>
   );
 }
