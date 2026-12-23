@@ -102,6 +102,12 @@ export function MyPage() {
           onPress={() => go('/my/personas')}
           divider
         />
+        <LinkRow
+          title={t.aiMemory}
+          sub={t.aiMemorySub}
+          onPress={() => go('/my/ai-memory')}
+          divider
+        />
         {checkInCallSupported && (
           <LinkRow
             title={t.checkIn}
