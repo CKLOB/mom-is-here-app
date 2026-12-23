@@ -1,2 +1,7 @@
-export { amountLabel, type RecipeAmount, type RecipeRecommendation } from './api/recommend';
-export { useRecommendRecipes } from './model/use-recommend';
+export {
+  amountLabel,
+  type FridgePhoto,
+  type RecipeAmount,
+  type RecipeRecommendation,
+} from './api/recommend';
+export { useRecommendRecipes, useScanFridge } from './model/use-recommend';

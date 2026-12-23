@@ -23,6 +23,20 @@ export const messages = defineMessages({
     emptyTitle: '만들 만한 요리를 못 찾았어요',
     emptySub: '재료를 더 적어 보면 찾을 수 있어요',
     results: '추천 요리',
+    photoTitle: '냉장고 사진으로 재료 찾기',
+    photoNote:
+      '사진은 재료를 찾는 데만 AI 서비스로 보내고 저장하지 않아요. 찾은 재료는 아래에서 고치고 빼면 돼요.',
+    takePhoto: '사진 찍기',
+    pickPhoto: '앨범에서 고르기',
+    scanning: '사진에서 재료를 찾는 중…',
+    cameraOff: '카메라 권한이 꺼져 있어요. 휴대폰 설정에서 켜거나, 앨범에서 사진을 골라 주세요.',
+    openSettings: '설정 열기',
+    found: (n: number) =>
+      `사진에서 재료 ${n}개를 찾았어요. 틀린 건 눌러서 빼고, 빠진 건 직접 적어 주세요.`,
+    notFound: '사진에서 재료를 찾지 못했어요. 직접 적어 주세요.',
+    scanFailed: '사진을 보내지 못했어요. 다시 시도해 주세요',
+    tooBig: '사진이 너무 커요. 10MB 이하로 골라 주세요',
+    owned: '집에 있는 재료 관리',
   },
   en: {
     family: 'Family recipe',
@@ -46,6 +60,20 @@ export const messages = defineMessages({
     emptyTitle: "Couldn't find a dish to make",
     emptySub: 'Try adding more ingredients',
     results: 'Suggested dishes',
+    photoTitle: 'Find ingredients from a fridge photo',
+    photoNote:
+      "The photo is sent to an AI service only to find ingredients and isn't saved. Fix or remove what it finds below.",
+    takePhoto: 'Take photo',
+    pickPhoto: 'Choose from album',
+    scanning: 'Finding ingredients in the photo…',
+    cameraOff: 'Camera access is off. Turn it on in Settings, or choose a photo from your album.',
+    openSettings: 'Open Settings',
+    found: (n: number) =>
+      `Found ${n} ${n === 1 ? 'ingredient' : 'ingredients'}. Tap wrong ones to remove them and type in anything missing.`,
+    notFound: "Couldn't find ingredients in the photo. Please type them in.",
+    scanFailed: "Couldn't send the photo. Please try again",
+    tooBig: 'The photo is too large. Choose one under 10MB',
+    owned: 'Manage what you have at home',
   },
   ja: {
     family: '家族のレシピ',
@@ -69,5 +97,20 @@ export const messages = defineMessages({
     emptyTitle: '作れそうな料理が見つかりませんでした',
     emptySub: '材料をもっと入れると見つかるかもしれません',
     results: 'おすすめ料理',
+    photoTitle: '冷蔵庫の写真から材料を探す',
+    photoNote:
+      '写真は材料を探すためだけにAIサービスへ送り、保存しません。見つかった材料は下で直したり外したりできます。',
+    takePhoto: '写真を撮る',
+    pickPhoto: 'アルバムから選ぶ',
+    scanning: '写真から材料を探しています…',
+    cameraOff:
+      'カメラへのアクセスがオフです。端末の設定でオンにするか、アルバムから写真を選んでください。',
+    openSettings: '設定を開く',
+    found: (n: number) =>
+      `写真から材料を${n}個見つけました。違うものはタップで外し、足りないものは入力してください。`,
+    notFound: '写真から材料を見つけられませんでした。入力してください。',
+    scanFailed: '写真を送れませんでした。もう一度お試しください',
+    tooBig: '写真が大きすぎます。10MB以下を選んでください',
+    owned: '家にある材料を管理',
   },
 });
