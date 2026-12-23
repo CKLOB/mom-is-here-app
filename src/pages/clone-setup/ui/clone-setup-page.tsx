@@ -201,7 +201,7 @@ export function CloneSetupPage() {
             <Chips
               items={list.map((c) => [
                 String(c.id),
-                `${parentName(c.parentLabel)} · ${t.status[c.status]}`,
+                `${parentName(c.parentLabel)} · ${c.status === 'ACTIVE' && c.enabled === false ? t.paused : t.status[c.status]}`,
               ])}
               value={String(clone?.id)}
               onChange={(v) => setPickedId(Number(v))}
@@ -252,7 +252,9 @@ export function CloneSetupPage() {
       {clone && (
         <>
           {active ? (
-            <Note className="mt-3">{t.activeNote(name)}</Note>
+            <Note className="mt-3">
+              {clone.enabled === false ? t.pausedNote(name) : t.activeNote(name)}
+            </Note>
           ) : (
             <Note className="mt-3">{t.pendingNote(name)}</Note>
           )}

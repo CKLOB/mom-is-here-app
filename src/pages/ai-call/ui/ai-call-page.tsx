@@ -4,7 +4,7 @@ import { BackHandler, Vibration, View } from 'react-native';
 
 import { PersonaAvatar, usePersonas } from '@/entities/ai-persona';
 import { declineCheckInCall } from '@/entities/check-in-call';
-import { parentName, useClones } from '@/entities/clone';
+import { isUsableClone, parentName, useClones } from '@/entities/clone';
 import { useStore } from '@/entities/demo';
 import {
   CYCLE_DAYS,
@@ -102,13 +102,11 @@ export function AiCallPage() {
   const myPersonas = usePersonas().data;
   const targets: Target[] = [
     ...PERSONAS.map((k) => ({ key: k, label: t.personas[k], body: { persona: k } })),
-    ...(clones ?? [])
-      .filter((c) => c.status === 'ACTIVE')
-      .map((c) => ({
-        key: `clone-${c.id}`,
-        label: t.clone(parentName(c.parentLabel)),
-        body: { persona: c.parentLabel, cloneId: c.id, voiceOwnerId: c.parentMemberId },
-      })),
+    ...(clones ?? []).filter(isUsableClone).map((c) => ({
+      key: `clone-${c.id}`,
+      label: t.clone(parentName(c.parentLabel)),
+      body: { persona: c.parentLabel, cloneId: c.id, voiceOwnerId: c.parentMemberId },
+    })),
     ...(myPersonas ?? []).map((p) => ({
       key: `persona-${p.id}`,
       label: p.name,
@@ -436,6 +434,11 @@ export function AiCallPage() {
         {!!call.notice && (
           <PhoneText size="sub" soft>
             {call.notice}
+          </PhoneText>
+        )}
+        {call.clonedVoice && (
+          <PhoneText size="sub" soft>
+            {t.clonedVoice}
           </PhoneText>
         )}
       </View>

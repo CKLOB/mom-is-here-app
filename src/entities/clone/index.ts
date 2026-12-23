@@ -7,6 +7,7 @@ export {
   type InterviewQuestion,
   type ParentLabel,
   type ProfileItem,
+  isUsableClone,
 } from './api/clone';
 export {
   parentName,
@@ -19,4 +20,5 @@ export {
   useInterview,
   useReleaseClone,
   useRequestClone,
+  useSetCloneEnabled,
 } from './model/use-clones';

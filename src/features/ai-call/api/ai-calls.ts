@@ -17,6 +17,7 @@ export type StartAiCallResponse = {
   ticket: string;
   ticketExpiresAt: string;
   context: string;
+  voiceSource?: 'CLONED' | 'DEFAULT';
 };
 
 export type EndAiCallBody = { latenciesMs: number[]; bargeInCount: number };
