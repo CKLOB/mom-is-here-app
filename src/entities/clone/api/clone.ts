@@ -27,6 +27,7 @@ export type InterviewQuestion = {
   category: CloneCategory;
   question: string;
   answer?: string | null;
+  pending?: boolean;
 };
 
 export type CloneInterview = {
