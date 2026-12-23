@@ -11,7 +11,9 @@ import {
   fetchProfile,
   generateProfile,
   releaseClone,
+  setCloneEnabled,
   requestClone,
+  type Clone,
   type ParentLabel,
 } from '../api/clone';
 import { messages } from './messages';
@@ -83,6 +85,18 @@ export function useApproveProfile(cloneId: number) {
   return useMutation({
     mutationFn: (itemIds: number[]) => approveProfile(cloneId, itemIds),
     onSuccess: refresh,
+  });
+}
+
+export function useSetCloneEnabled() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, enabled }: { id: number; enabled: boolean }) => setCloneEnabled(id, enabled),
+    onSuccess: (clone) =>
+      qc.setQueryData<Clone[]>(KEY, (list) =>
+        list?.map((c) => (c.id === clone.id ? { ...c, ...clone } : c)),
+      ),
+    onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
   });
 }
 
