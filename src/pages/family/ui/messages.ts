@@ -65,6 +65,10 @@ export const messages = defineMessages({
     questionDeleted: '질문을 지웠어요',
     questionAnswered: '방금 답장이 와서 지울 수 없어요',
     questionGone: '보낸 분이 지운 질문이에요',
+    editPost: '글 고치기',
+    editSub: '사진과 보는 사람은 그대로이고, 다시 알림이 가지 않아요.',
+    edited: '글을 고쳤어요',
+    editFailed: '글을 고치지 못했어요. 다시 시도해 주세요',
   },
   en: {
     people: (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`,
@@ -129,6 +133,10 @@ export const messages = defineMessages({
     questionDeleted: 'Question deleted',
     questionAnswered: "A reply just arrived, so it can't be deleted",
     questionGone: 'The sender deleted this question',
+    editPost: 'Edit post',
+    editSub: 'The photo and audience stay the same, and no one is notified again.',
+    edited: 'Post updated',
+    editFailed: "Couldn't update the post. Please try again",
   },
   ja: {
     people: (n: number) => `${n}人`,
@@ -193,5 +201,9 @@ export const messages = defineMessages({
     questionDeleted: '質問を削除しました',
     questionAnswered: 'ちょうど返事が届いたため削除できません',
     questionGone: '送った人が削除した質問です',
+    editPost: '投稿を編集',
+    editSub: '写真と公開範囲はそのままで、再度通知は送られません。',
+    edited: '投稿を編集しました',
+    editFailed: '投稿を編集できませんでした。もう一度お試しください',
   },
 });

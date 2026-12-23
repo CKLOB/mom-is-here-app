@@ -19,6 +19,8 @@ import {
 import { InviteSheet } from '@/features/invite';
 import {
   PostPhoto,
+  ReportPostButton,
+  ReportPostSheet,
   ago,
   useParents,
   usePeople,
@@ -41,6 +43,7 @@ import {
   Sheet,
   Skeleton,
   Text,
+  TextArea,
   Tile,
   TileGrid,
   TopTabs,
@@ -338,6 +341,7 @@ function Feed() {
   const [invite, setInvite] = useState(false);
   const [menu, setMenu] = useState<{ post: SharedPost; key: number } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [reportId, setReportId] = useState<number | null>(null);
   const posts: FeedPost[] = [
     ...(sent.data ?? []).map((p) => ({ ...p, mine: true })),
     ...(received.data ?? []).map((p) => ({ ...p, mine: false })),
@@ -397,6 +401,7 @@ function Feed() {
               <Icon name="moreHorizontal" size={20} className="text-text-off" />
             </Pressable>
           )}
+          {!p.mine && <ReportPostButton onPress={() => setReportId(p.id)} />}
         </View>
         {!!p.caption && <Text className="px-5 pt-3">{p.caption}</Text>}
         <PostPhoto post={p} />
@@ -453,6 +458,7 @@ function Feed() {
       />
       {list}
       <InviteSheet who={invite ? '가족' : null} onClose={() => setInvite(false)} />
+      <ReportPostSheet postId={reportId} onClose={() => setReportId(null)} />
       {menu && (
         <PostMenu
           key={menu.key}
@@ -495,16 +501,48 @@ function PostMenu({
 }) {
   const t = useT(messages);
   const { people } = usePeople();
-  const { remove, setTargets } = useSharedPostActions();
+  const { remove, setTargets, setCaption } = useSharedPostActions();
   const showToast = useStore((s) => s.showToast);
   const connected = people.filter((p) => p.status === 'connected' && p.perms.feed);
-  const [mode, setMode] = useState<'menu' | 'audience' | 'delete'>('menu');
+  const [mode, setMode] = useState<'menu' | 'audience' | 'delete' | 'edit'>('menu');
+  const [caption, setCaptionText] = useState(post.caption);
+  const nextCaption = caption.trim();
   const [to, setTo] = useState(
     connected.filter((p) => post.targetMemberIds.includes(p.memberId)).map((p) => p.memberId),
   );
 
   let body;
-  if (mode === 'delete') {
+  if (mode === 'edit') {
+    body = (
+      <>
+        <Text variant="head">{t.editPost}</Text>
+        <Text variant="sub" tone="text2" className="mt-1">
+          {t.editSub}
+        </Text>
+        <TextArea
+          className="mt-4"
+          value={caption}
+          onChangeText={setCaptionText}
+          maxLength={500}
+          accessibilityLabel={t.editPost}
+          autoFocus
+        />
+        <Cta
+          className="mt-6"
+          disabled={!nextCaption || nextCaption === post.caption.trim()}
+          onPress={() => {
+            setCaption.mutate(
+              { id: post.id, caption: nextCaption },
+              { onError: () => showToast(t.editFailed) },
+            );
+            showToast(t.edited);
+            onClose();
+          }}>
+          {t.save}
+        </Cta>
+      </>
+    );
+  } else if (mode === 'delete') {
     body = (
       <>
         <Text variant="head">{t.deleteTitle}</Text>
@@ -589,6 +627,9 @@ function PostMenu({
           {post.caption}
         </Text>
         <View className="mt-5 gap-2">
+          <Cta tone="fill" icon="pencil" onPress={() => setMode('edit')}>
+            {t.editPost}
+          </Cta>
           <Cta tone="fill" icon="lock" onPress={() => setMode('audience')}>
             {t.changeAudience}
           </Cta>
