@@ -1,8 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Vibration, View } from 'react-native';
 
 import { PersonaAvatar, usePersonas } from '@/entities/ai-persona';
+import { declineCheckInCall } from '@/entities/check-in-call';
 import { parentName, useClones } from '@/entities/clone';
 import { useStore } from '@/entities/demo';
 import {
@@ -72,6 +73,8 @@ const draftFrom = (index: number, c: TaskCandidate): TaskDraft => ({
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 const RING_MS = 30_000;
+/** 안부 전화는 서버가 60초 뒤 놓친 전화로 바꾼다 */
+const CHECK_IN_RING_MS = 60_000;
 const RING_PATTERN = [0, 800, 1200];
 
 const clock = (sec: number) =>
@@ -82,7 +85,14 @@ export function AiCallPage() {
   const categories = useRoutineCategories();
   const call = useAiCall();
   const showToast = useStore((s) => s.showToast);
-  const params = useLocalSearchParams<{ target?: string; checkInCallId?: string }>();
+  const params = useLocalSearchParams<{
+    target?: string;
+    checkInCallId?: string;
+    /** 안부 전화를 건 사람 (푸시의 callerName, 예: 아빠) */
+    callerName?: string;
+    /** 앱을 보고 있을 때 온 안부 전화: 바로 잇지 않고 벨을 울린다 */
+    ring?: string;
+  }>();
   const clones = useClones().data;
   const myPersonas = usePersonas().data;
   const targets: Target[] = [
@@ -132,32 +142,42 @@ export function AiCallPage() {
   const checkInCallId = Number.isInteger(parsedCheckIn) && parsedCheckIn > 0 ? parsedCheckIn : 0;
   const withCheckIn = (b: StartAiCallBody): StartAiCallBody =>
     checkInCallId ? { ...b, checkInCallId } : b;
+  const ringIncoming = !!checkInCallId && params.ring === '1';
   const autoStarted = useRef(false);
   useEffect(() => {
-    if (!checkInCallId || autoStarted.current || call.phase !== 'idle') return;
+    if (!checkInCallId || ringIncoming || autoStarted.current || call.phase !== 'idle') return;
     autoStarted.current = true;
     void call.start(withCheckIn(target.body));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [checkInCallId]);
-  const label = target.label;
+  const label = (checkInCallId && params.callerName) || target.label;
   const chosenPersona = myPersonas?.find((p) => p.id === target.personaId);
-  const [ringing, setRinging] = useState(false);
+  const [ringing, setRinging] = useState(ringIncoming);
   const answered = useRef(false);
   useEffect(() => {
     if (!ringing) return;
     answered.current = false;
     Vibration.vibrate(RING_PATTERN, true);
-    const tone = startRingtone(RING_MS / 1000);
+    const ringMs = checkInCallId ? CHECK_IN_RING_MS : RING_MS;
+    const tone = startRingtone(ringMs / 1000);
     const timer = setTimeout(() => {
       setRinging(false);
       showToast(tr(messages).noAnswer);
-    }, RING_MS);
+      if (checkInCallId) goBack();
+    }, ringMs);
     return () => {
       clearTimeout(timer);
       Vibration.cancel();
       tone.stop(!answered.current);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ringing, showToast]);
+  const decline = useCallback(() => {
+    setRinging(false);
+    if (!checkInCallId) return;
+    declineCheckInCall(checkInCallId).catch(() => undefined);
+    goBack();
+  }, [checkInCallId]);
   const answer = () => {
     answered.current = true;
     setRinging(false);
@@ -183,12 +203,12 @@ export function AiCallPage() {
   useEffect(() => {
     if (!inCall) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (ringingIdle) setRinging(false);
+      if (ringingIdle) decline();
       else if (live) endCall();
       return true;
     });
     return () => sub.remove();
-  }, [inCall, ringingIdle, live, endCall]);
+  }, [inCall, ringingIdle, live, endCall, decline]);
   const lock = <Stack.Screen options={{ gestureEnabled: !inCall }} />;
   const avatar = chosenPersona ? (
     <PersonaAvatar persona={chosenPersona} size={180} />
@@ -210,13 +230,7 @@ export function AiCallPage() {
         </View>
         <View className="flex-1 items-center justify-center">{avatar}</View>
         <View className="flex-row justify-between px-6">
-          <PhoneButton
-            icon="phoneFill"
-            hangUp
-            label={t.decline}
-            tone="decline"
-            onPress={() => setRinging(false)}
-          />
+          <PhoneButton icon="phoneFill" hangUp label={t.decline} tone="decline" onPress={decline} />
           <PhoneButton icon="phoneFill" label={t.accept} tone="accept" onPress={answer} />
         </View>
       </PhoneBackdrop>
