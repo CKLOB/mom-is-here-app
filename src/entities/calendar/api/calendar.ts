@@ -6,6 +6,9 @@ export type CalendarEvent = {
   startAt: string;
   endAt: string;
   externalId?: string | null;
+  allDay?: boolean;
+  location?: string | null;
+  source?: 'MANUAL' | 'DEVICE';
 };
 
 export type Weather = {
@@ -29,11 +32,16 @@ export type CalendarEventBody = {
   title: string;
   startAt: string;
   endAt: string;
+  allDay?: boolean;
+  location?: string;
   externalId?: string;
 };
 
 export const createCalendarEvent = (body: CalendarEventBody) =>
   request<CalendarEvent>('/v1/calendar/events', { method: 'POST', body });
+
+export const updateCalendarEvent = (id: number, body: Omit<CalendarEventBody, 'externalId'>) =>
+  request<CalendarEvent>(`/v1/calendar/events/${id}`, { method: 'PUT', body });
 
 export const deleteCalendarEvent = (id: number) =>
   request<void>(`/v1/calendar/events/${id}`, { method: 'DELETE' });
