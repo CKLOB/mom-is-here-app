@@ -34,7 +34,6 @@ import {
 import { ApiError } from '@/shared/api';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
-import { stripMarkdown } from '@/shared/lib/markdown';
 import { useTheme } from '@/shared/lib/theme';
 import {
   Avatar,
@@ -171,7 +170,7 @@ export function ParentsPage() {
     setSpeaking(key);
     const ownerId = persona === 'mom' ? activeClone?.parentMemberId : undefined;
     speakAnswer.mutate(
-      { text: stripMarkdown(answer.content), messageId: answer.id, ownerId },
+      { text: answer.content, messageId: answer.id, ownerId },
       {
         onSuccess: (r) => {
           if (!focused.current) return setSpeaking((cur) => (cur === key ? null : cur));
