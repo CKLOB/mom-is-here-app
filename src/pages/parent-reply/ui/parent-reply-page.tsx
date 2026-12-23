@@ -20,10 +20,10 @@ import {
   Text,
   TextArea,
   Toggle,
+  WaveBars,
 } from '@/shared/ui';
 
 import { messages } from './messages';
-import { WaveBars } from './wave-bars';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
