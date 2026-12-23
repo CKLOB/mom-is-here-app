@@ -71,7 +71,5 @@ export const regions = [
   '제주',
 ] as const;
 
-export const toRegion = (v: string): string => regions.find((r) => v.startsWith(r)) ?? v;
-
 export type Perm = 'ask' | 'granted' | 'denied';
 export type PermKey = 'mic' | 'calendar' | 'push';

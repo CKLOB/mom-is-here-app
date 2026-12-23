@@ -94,6 +94,7 @@ export const messages = defineMessages({
     heroWeather: (summary: string, temp: number) =>
       `오늘은 ${summary}, ${temp}°\n할 일을 챙겨볼게요`,
     heroDefault: '오늘 할 일을\n같이 챙겨볼게요',
+    heroNoWeather: '날씨를 불러오지 못했어요\n할 일은 같이 챙겨볼게요',
     heroCta: (n: number) => `오늘 할 일 ${n}개 확인하기`,
     heroAllDone: '오늘 할 일을 다 했어요',
     todayTasks: '오늘 할 일',
@@ -212,6 +213,7 @@ export const messages = defineMessages({
     heroWeather: (summary: string, temp: number) =>
       `Today: ${summary}, ${temp}°\nLet's handle your tasks`,
     heroDefault: "Let's handle\ntoday's tasks together",
+    heroNoWeather: "Couldn't load the weather\nLet's still handle your tasks",
     heroCta: (n: number) => (n === 1 ? 'See 1 task for today' : `See ${n} tasks for today`),
     heroAllDone: 'All done for today',
     todayTasks: "Today's tasks",
@@ -330,6 +332,7 @@ export const messages = defineMessages({
     heroWeather: (summary: string, temp: number) =>
       `今日は${summary}、${temp}°\nタスクを確認しましょう`,
     heroDefault: '今日のタスクを\n一緒に確認しましょう',
+    heroNoWeather: '天気を読み込めませんでした\nタスクは一緒に確認しましょう',
     heroCta: (n: number) => `今日のタスク${n}件を確認`,
     heroAllDone: '今日のタスクは全部終わりました',
     todayTasks: '今日のタスク',

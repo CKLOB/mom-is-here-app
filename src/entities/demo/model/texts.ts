@@ -302,7 +302,13 @@ export function usePermInfo(): Record<PermKey, PermText & { icon: (typeof PERM_I
   return { mic: one('mic'), calendar: one('calendar'), push: one('push') };
 }
 
+/** '서울' 또는 '서울 마포구' 같은 날씨 지역 코드를 보여줄 이름으로 바꾼다. 구·군 이름은 서버가 한국어로만 준다. */
 export function useRegionLabel(): (region: string) => string {
   const r = useT(m).regions as Record<string, string>;
-  return (region) => r[region] ?? region;
+  return (region) => {
+    const [sido = '', ...rest] = region.trim().split(/\s+/);
+    const name = rest.join(' ');
+    const sidoLabel = r[sido] ?? sido;
+    return name && name !== '전체' ? `${sidoLabel} ${name}` : sidoLabel;
+  };
 }
