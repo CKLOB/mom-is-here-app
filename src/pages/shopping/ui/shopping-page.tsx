@@ -167,13 +167,16 @@ export function ShoppingPage() {
                               if (!listed(p.name)) addShop(p.name);
                               return setSkipped([...skipped, norm(p.name)]);
                             }
-                            owned.mutate(p.name, {
-                              onSuccess: () => {
-                                const item = inList(p.name);
-                                if (item) remove.mutate(item.id, { onError });
+                            owned.mutate(
+                              { name: p.name },
+                              {
+                                onSuccess: () => {
+                                  const item = inList(p.name);
+                                  if (item) remove.mutate(item.id, { onError });
+                                },
+                                onError,
                               },
-                              onError,
-                            });
+                            );
                           }}
                           className="h-8 items-center justify-center rounded-chip border border-hairline px-3" // ds-ok: 선택 칩 외곽선
                         >
