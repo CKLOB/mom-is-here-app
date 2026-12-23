@@ -1,11 +1,19 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import { useFamilyRecipeActions } from '@/entities/family-recipe';
 import { useReceivedPosts } from '@/entities/shared-post';
 import { useMyVoice } from '@/entities/voice-clone';
-import { PostPhoto, ago, useReceivedLetters, usePeople } from '@/features/family';
+import {
+  PostPhoto,
+  ReportPostButton,
+  ReportPostSheet,
+  ago,
+  useReceivedLetters,
+  usePeople,
+} from '@/features/family';
 import { useMyParentName } from '@/features/parent-clone';
 import { useFamilyRecipeList } from '@/features/knowledge';
 import { cn } from '@/shared/lib/cn';
@@ -63,6 +71,7 @@ export function ParentHomePage() {
   const myId = useMyMemberId();
   const { letters: questions } = useReceivedLetters();
   const received = useReceivedPosts();
+  const [reportId, setReportId] = useState<number | null>(null);
   const { people } = usePeople();
   const news = [...(received.data ?? [])].sort((x, y) => y.createdAt.localeCompare(x.createdAt));
   const showToast = useStore((s) => s.showToast);
@@ -144,12 +153,13 @@ export function ParentHomePage() {
             <View key={p.id} className="overflow-hidden rounded-card bg-card pb-5">
               <View className="flex-row items-center gap-3 px-5 pt-5">
                 <Avatar name={author} size={36} />
-                <View>
+                <View className="flex-1">
                   <Text weight="medium">{author}</Text>
                   <Text variant="meta" tone="text3">
                     {ago(p.createdAt)}
                   </Text>
                 </View>
+                <ReportPostButton onPress={() => setReportId(p.id)} />
               </View>
               {!!p.caption && <Text className="px-5 pt-3">{p.caption}</Text>}
               <PostPhoto post={p} />
@@ -226,6 +236,7 @@ export function ParentHomePage() {
           </TileGrid>
         </>
       )}
+      <ReportPostSheet postId={reportId} onClose={() => setReportId(null)} />
     </Screen>
   );
 }

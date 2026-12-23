@@ -2,8 +2,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { useCreateEvent } from '@/entities/calendar';
+import { useCreateEvent, useUpdateEvent } from '@/entities/calendar';
 import { useStore } from '@/entities/demo';
+import { ApiError } from '@/shared/api';
 import { useT } from '@/shared/lib/i18n';
 import { AppBar, BottomCTA, Cta, Field, Note, Screen, Text, Toggle } from '@/shared/ui';
 
@@ -18,19 +19,49 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 type Picker = 'startDate' | 'startTime' | 'endDate' | 'endTime';
 
-function initial(date?: string) {
-  const day = date && DAY_RE.test(date) ? date : dateKey(new Date());
+type EventParams = {
+  date?: string;
+  id?: string;
+  title?: string;
+  startAt?: string;
+  endAt?: string;
+  allDay?: string;
+  location?: string;
+};
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const hhmm = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const midnight = (d: Date) => d.getHours() === 0 && d.getMinutes() === 0;
+
+function initial(p: EventParams) {
+  const start = p.startAt ? new Date(p.startAt) : null;
+  const end = p.endAt ? new Date(p.endAt) : null;
+  if (start && end && !isNaN(start.getTime()) && !isNaN(end.getTime())) {
+    const allDay = p.allDay === '1' || (end > start && midnight(start) && midnight(end));
+    const last = allDay ? new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1) : end;
+    return {
+      allDay,
+      startDate: dateKey(start),
+      startTime: allDay ? '19:00' : hhmm(start),
+      endDate: dateKey(last < start ? start : last),
+      endTime: allDay ? '20:00' : hhmm(end),
+    };
+  }
+  const day = p.date && DAY_RE.test(p.date) ? p.date : dateKey(new Date());
   return { allDay: false, startDate: day, startTime: '19:00', endDate: day, endTime: '20:00' };
 }
 
 export function EventNewPage() {
   const s = useStore();
   const t = useT(messages);
-  const { date } = useLocalSearchParams<{ date?: string }>();
+  const params = useLocalSearchParams<EventParams>();
+  const editId = params.id ? Number(params.id) : null;
   const create = useCreateEvent();
-  const [form, setForm] = useState(() => initial(date));
-  const [title, setTitle] = useState('');
-  const [place, setPlace] = useState('');
+  const update = useUpdateEvent();
+  const pending = create.isPending || update.isPending;
+  const [form, setForm] = useState(() => initial(params));
+  const [title, setTitle] = useState(params.title ?? '');
+  const [place, setPlace] = useState(params.location ?? '');
   const [open, setOpen] = useState<Picker | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
 
@@ -48,8 +79,27 @@ export function EventNewPage() {
     setForm((f) => ({ ...f, startDate: v, endDate: f.endDate < v ? v : f.endDate }));
 
   const submit = () => {
-    const name = place.trim() ? `${title.trim()} · ${place.trim()}` : title.trim();
-    const body = { title: name, startAt: startAt.toISOString(), endAt: endAt.toISOString() };
+    const body = {
+      title: title.trim(),
+      startAt: startAt.toISOString(),
+      endAt: endAt.toISOString(),
+      allDay: form.allDay,
+      ...(place.trim() && { location: place.trim() }),
+    };
+    if (editId !== null) {
+      update.mutate(
+        { id: editId, ...body },
+        {
+          onSuccess: () => {
+            s.showToast(t.saved);
+            back();
+          },
+          onError: (e) =>
+            s.showToast(e instanceof ApiError && e.status === 409 ? t.phoneEvent : t.saveFailed),
+        },
+      );
+      return;
+    }
     create.mutate(body, {
       onSuccess: () => {
         s.showToast(t.added(startAt.getMonth() + 1, startAt.getDate()));
@@ -99,18 +149,16 @@ export function EventNewPage() {
   return (
     <>
       <Screen
-        header={<AppBar title={t.title} onBack={back} />}
+        header={<AppBar title={editId !== null ? t.editTitle : t.title} onBack={back} />}
         footer={
           <BottomCTA>
-            <Cta
-              disabled={!title.trim() || !valid || !s.calendarLinked || create.isPending}
-              onPress={submit}>
-              {t.submit}
+            <Cta disabled={!title.trim() || !valid || pending} onPress={submit}>
+              {editId !== null ? t.save : t.submit}
             </Cta>
           </BottomCTA>
         }>
         <View className="gap-3">
-          {!s.calendarLinked && <Note>{t.needCalendar}</Note>}
+          {!s.calendarLinked && editId === null && <Note>{t.noCalendar}</Note>}
           <View className="rounded-card bg-card p-5">
             <Field
               label={t.event}

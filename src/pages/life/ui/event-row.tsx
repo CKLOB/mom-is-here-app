@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
@@ -32,6 +33,19 @@ export function useConfirmDeleteEvent() {
     ]);
 }
 
+const editEvent = (e: CalendarEvent) =>
+  router.push({
+    pathname: '/event/new',
+    params: {
+      id: String(e.id),
+      title: e.title,
+      startAt: e.startAt,
+      endAt: e.endAt,
+      allDay: e.allDay ? '1' : '',
+      location: e.location ?? '',
+    },
+  });
+
 export function EventRow({
   e,
   divider,
@@ -44,7 +58,7 @@ export function EventRow({
   const t = useT(messages);
   const start = new Date(e.startAt);
   const end = new Date(e.endAt);
-  const allDay = end > start && midnight(start) && midnight(end);
+  const allDay = !!e.allDay || (end > start && midnight(start) && midnight(end));
   const last = midnight(end) && end > start ? new Date(end.getTime() - 1) : end;
   const day = (d: Date) => t.dayTitle(d.getMonth() + 1, d.getDate());
   const phone = !!e.externalId;
@@ -65,8 +79,23 @@ export function EventRow({
             {t.range(day(start), day(last))}
           </Text>
         )}
+        {!!e.location?.trim() && (
+          <Text variant="sub" tone="text2">
+            {e.location}
+          </Text>
+        )}
         {phone && <Tag>{t.fromPhone}</Tag>}
       </View>
+      {!phone && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.editEventLabel(e.title)}
+          hitSlop={8}
+          onPress={() => editEvent(e)}
+          className="size-8 shrink-0 items-center justify-center rounded-inset active:bg-inset">
+          <Icon name="pencil" size={18} className="text-text-off" />
+        </Pressable>
+      )}
       {onDelete && (
         <Pressable
           accessibilityRole="button"

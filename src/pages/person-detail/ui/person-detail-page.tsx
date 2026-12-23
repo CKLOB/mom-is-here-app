@@ -82,7 +82,7 @@ export function PersonDetailPage() {
             { id: Number(p.id), canShareDaily: next },
             { onError: () => s.showToast(t.changeFailed) },
           );
-          s.showToast(next ? t.shareOn : t.shareOff);
+          s.showToast(next ? t.shareOn(p.name) : t.shareOff(p.name));
         }}
       />
     </View>

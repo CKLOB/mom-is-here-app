@@ -22,7 +22,11 @@ export const messages = defineMessages({
     aiMemory: 'AI가 기억하는 것',
     aiMemorySub: '지난 통화 요약 · 오래 기억하기',
     calendar: '캘린더 연동',
-    calendarOff: '연동을 껐어요. 앱에 넣어둔 일정도 함께 지워졌어요',
+    calendarOff: '연동을 껐어요. 앱에서 직접 넣은 일정은 남아 있어요',
+    calendarOffTitle: '캘린더 연동을 끌까요?',
+    calendarOffBody:
+      '휴대폰에서 가져온 일정은 앱에서 지워져요. 앱에서 직접 넣은 일정은 남아요.\n\n다만 예전에 넣은 일정은 한 번도 고친 적이 없으면 함께 지워져요. 남기고 싶다면 먼저 그 일정을 열어 저장해 주세요.',
+    calendarOffConfirm: '끄기',
     weatherRegion: '날씨 지역',
     settings: '설정',
     settingsSub: '동의 · 권한 · 화면 · 계정',
@@ -39,6 +43,7 @@ export const messages = defineMessages({
     regionWhole: '전체',
     regionEmpty: '찾는 지역이 없어요',
     regionSaved: (r: string) => `${r} 날씨로 바꿨어요`,
+    cancel: '취소',
   },
   en: {
     title: 'My',
@@ -61,7 +66,11 @@ export const messages = defineMessages({
     aiMemory: 'What AI remembers',
     aiMemorySub: 'Past call summaries · Long-term memory',
     calendar: 'Calendar sync',
-    calendarOff: 'Sync is off. Events you added in the app were removed too',
+    calendarOff: 'Sync is off. Events you added in the app are kept',
+    calendarOffTitle: 'Turn off calendar sync?',
+    calendarOffBody:
+      "Events from your phone will be removed from the app. Events you added in the app stay.\n\nHowever, older events you added are removed too if you've never edited them. To keep one, open it and save it first.",
+    calendarOffConfirm: 'Turn off',
     weatherRegion: 'Weather region',
     settings: 'Settings',
     settingsSub: 'Consent · permissions · display · account',
@@ -78,6 +87,7 @@ export const messages = defineMessages({
     regionWhole: 'All',
     regionEmpty: 'No matching region',
     regionSaved: (r: string) => `Now showing weather for ${r}`,
+    cancel: 'Cancel',
   },
   ja: {
     title: 'マイ',
@@ -100,7 +110,11 @@ export const messages = defineMessages({
     aiMemory: 'AIが覚えていること',
     aiMemorySub: '過去の通話の要約・長く覚える',
     calendar: 'カレンダー連携',
-    calendarOff: '連携をオフにしました。アプリに入れた予定も一緒に削除されました',
+    calendarOff: '連携をオフにしました。アプリで直接入れた予定は残っています',
+    calendarOffTitle: 'カレンダー連携をオフにしますか？',
+    calendarOffBody:
+      'スマホから取り込んだ予定はアプリから削除されます。アプリで直接入れた予定は残ります。\n\nただし、以前に入れた予定は一度も編集していないと一緒に削除されます。残したい予定は、先に開いて保存してください。',
+    calendarOffConfirm: 'オフにする',
     weatherRegion: '天気の地域',
     settings: '設定',
     settingsSub: '同意 · 権限 · 画面 · アカウント',
@@ -117,5 +131,6 @@ export const messages = defineMessages({
     regionWhole: '全体',
     regionEmpty: '該当する地域がありません',
     regionSaved: (r: string) => `${r}の天気に変更しました`,
+    cancel: 'キャンセル',
   },
 });

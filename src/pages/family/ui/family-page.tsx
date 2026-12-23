@@ -2,9 +2,10 @@ import { isUsableClone, useClones } from '@/entities/clone';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { useConnections } from '@/entities/connection';
+import { useDeleteQuestion } from '@/entities/parent-question';
 import { useSendWellbeing } from '@/entities/daily-care';
 import { StateGate, useStore, type Question } from '@/entities/demo';
 import { ApiError } from '@/shared/api';
@@ -18,6 +19,8 @@ import {
 import { InviteSheet } from '@/features/invite';
 import {
   PostPhoto,
+  ReportPostButton,
+  ReportPostSheet,
   ago,
   useParents,
   usePeople,
@@ -40,6 +43,7 @@ import {
   Sheet,
   Skeleton,
   Text,
+  TextArea,
   Tile,
   TileGrid,
   TopTabs,
@@ -117,6 +121,7 @@ function Letters() {
   const open = questions.find((q) => q.id === openId) ?? null;
   const [visible, setVisible] = useState(false);
   const { question: target } = useLocalSearchParams<{ question?: string }>();
+  const showGone = useStore((s) => s.showToast);
   // 답장 알림으로 들어오면 그 편지를 연다. 방금 온 답이 '기다리는 중'으로 보이지 않게 먼저 새로 받는다.
   useEffect(() => {
     if (!target) return;
@@ -128,13 +133,15 @@ function Letters() {
         setBox(q.parentAnswer ? 'got' : 'sent');
         setOpenId(target);
         setVisible(true);
+      } else if (data) {
+        showGone(t.questionGone);
       }
       router.setParams({ question: undefined, tab: undefined });
     });
     return () => {
       live = false;
     };
-  }, [target, refetch]);
+  }, [target, refetch, showGone, t]);
   const got = questions.filter((q) => q.status === 'answered');
   const sent = questions.filter((q) => q.status === 'waiting');
   const list = box === 'got' ? got : sent;
@@ -252,6 +259,27 @@ function AnswerSheet({
 }) {
   const t = useT(messages);
   const cur = q;
+  const del = useDeleteQuestion();
+  const showToast = useStore((s) => s.showToast);
+  const confirmDelete = (id: number) =>
+    Alert.alert(t.deleteQuestionTitle, t.deleteQuestionBody, [
+      { text: t.cancel, style: 'cancel' },
+      {
+        text: t.delete,
+        style: 'destructive',
+        onPress: () =>
+          del.mutate(id, {
+            onSuccess: () => {
+              showToast(t.questionDeleted);
+              onClose();
+            },
+            onError: (e) =>
+              showToast(
+                e instanceof ApiError && e.status === 409 ? t.questionAnswered : t.deleteFailed,
+              ),
+          }),
+      },
+    ]);
   return (
     <Sheet visible={visible && !!cur} onClose={onClose}>
       {cur && (
@@ -284,6 +312,16 @@ function AnswerSheet({
                 {t.close}
               </Cta>
             )}
+            {cur.status === 'waiting' && (
+              <Cta
+                tone="danger"
+                icon="trash"
+                className="mt-2"
+                disabled={del.isPending}
+                onPress={() => confirmDelete(Number(cur.id))}>
+                {t.deleteQuestion}
+              </Cta>
+            )}
           </View>
         </>
       )}
@@ -303,6 +341,7 @@ function Feed() {
   const [invite, setInvite] = useState(false);
   const [menu, setMenu] = useState<{ post: SharedPost; key: number } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [reportId, setReportId] = useState<number | null>(null);
   const posts: FeedPost[] = [
     ...(sent.data ?? []).map((p) => ({ ...p, mine: true })),
     ...(received.data ?? []).map((p) => ({ ...p, mine: false })),
@@ -362,6 +401,7 @@ function Feed() {
               <Icon name="moreHorizontal" size={20} className="text-text-off" />
             </Pressable>
           )}
+          {!p.mine && <ReportPostButton onPress={() => setReportId(p.id)} />}
         </View>
         {!!p.caption && <Text className="px-5 pt-3">{p.caption}</Text>}
         <PostPhoto post={p} />
@@ -418,6 +458,7 @@ function Feed() {
       />
       {list}
       <InviteSheet who={invite ? '가족' : null} onClose={() => setInvite(false)} />
+      <ReportPostSheet postId={reportId} onClose={() => setReportId(null)} />
       {menu && (
         <PostMenu
           key={menu.key}
@@ -460,16 +501,48 @@ function PostMenu({
 }) {
   const t = useT(messages);
   const { people } = usePeople();
-  const { remove, setTargets } = useSharedPostActions();
+  const { remove, setTargets, setCaption } = useSharedPostActions();
   const showToast = useStore((s) => s.showToast);
   const connected = people.filter((p) => p.status === 'connected' && p.perms.feed);
-  const [mode, setMode] = useState<'menu' | 'audience' | 'delete'>('menu');
+  const [mode, setMode] = useState<'menu' | 'audience' | 'delete' | 'edit'>('menu');
+  const [caption, setCaptionText] = useState(post.caption);
+  const nextCaption = caption.trim();
   const [to, setTo] = useState(
     connected.filter((p) => post.targetMemberIds.includes(p.memberId)).map((p) => p.memberId),
   );
 
   let body;
-  if (mode === 'delete') {
+  if (mode === 'edit') {
+    body = (
+      <>
+        <Text variant="head">{t.editPost}</Text>
+        <Text variant="sub" tone="text2" className="mt-1">
+          {t.editSub}
+        </Text>
+        <TextArea
+          className="mt-4"
+          value={caption}
+          onChangeText={setCaptionText}
+          maxLength={500}
+          accessibilityLabel={t.editPost}
+          autoFocus
+        />
+        <Cta
+          className="mt-6"
+          disabled={!nextCaption || nextCaption === post.caption.trim()}
+          onPress={() => {
+            setCaption.mutate(
+              { id: post.id, caption: nextCaption },
+              { onError: () => showToast(t.editFailed) },
+            );
+            showToast(t.edited);
+            onClose();
+          }}>
+          {t.save}
+        </Cta>
+      </>
+    );
+  } else if (mode === 'delete') {
     body = (
       <>
         <Text variant="head">{t.deleteTitle}</Text>
@@ -554,6 +627,9 @@ function PostMenu({
           {post.caption}
         </Text>
         <View className="mt-5 gap-2">
+          <Cta tone="fill" icon="pencil" onPress={() => setMode('edit')}>
+            {t.editPost}
+          </Cta>
           <Cta tone="fill" icon="lock" onPress={() => setMode('audience')}>
             {t.changeAudience}
           </Cta>

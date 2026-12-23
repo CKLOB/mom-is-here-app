@@ -10,6 +10,7 @@ export type NotificationSetting = {
   snoozeUntil?: string | null;
   careEnabled?: boolean;
   familyEnabled?: boolean;
+  eventReminderEnabled?: boolean;
 };
 
 /** careEnabled·familyEnabled를 빼면 서버가 지금 값을 그대로 둔다. */
@@ -20,6 +21,7 @@ export type UpdateNotificationBody = {
   quietHoursEnd?: string | null;
   careEnabled?: boolean;
   familyEnabled?: boolean;
+  eventReminderEnabled?: boolean;
 };
 
 export const fetchNotificationSetting = () =>

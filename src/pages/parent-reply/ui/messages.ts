@@ -31,6 +31,7 @@ export const messages = defineMessages({
     talk: '말로 답하기',
     saveFamily: '가족 노하우로도 저장',
     saveFamilySub: '저장하면 엄빠 AI가 이 답을 근거로 써요',
+    deletedWhileWriting: '자녀가 이 질문을 지워서 답장을 보낼 수 없어요',
   },
   en: {
     recStartFailed: "Couldn't start recording",
@@ -61,6 +62,7 @@ export const messages = defineMessages({
     talk: 'Answer by voice',
     saveFamily: 'Also save as family know-how',
     saveFamilySub: 'Mom & Dad AI will use this answer as a source',
+    deletedWhileWriting: "Your child deleted this question, so the reply can't be sent",
   },
   ja: {
     recStartFailed: '録音を開始できませんでした',
@@ -91,5 +93,6 @@ export const messages = defineMessages({
     talk: '声で答える',
     saveFamily: '家族のノウハウにも保存',
     saveFamilySub: '保存するとママパパAIがこの答えを根拠に使います',
+    deletedWhileWriting: '子どもがこの質問を削除したため、返事を送れません',
   },
 });
