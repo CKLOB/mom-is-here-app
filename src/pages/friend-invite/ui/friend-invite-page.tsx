@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { useInviteActions } from '@/entities/connection';
+import { InviteGone, inviteHref, isInviteGone, useInviteActions } from '@/entities/connection';
 import { useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
@@ -34,15 +34,26 @@ export function FriendInvitePage() {
   ];
   const onboarded = useStore((s) => s.onboarded);
   const showToast = useStore((s) => s.showToast);
+  const set = useStore((s) => s.set);
   const { accept, reject } = useInviteActions();
   const [ok, setOk] = useState(false);
-  const [state, setState] = useState<'open' | 'done' | 'declined'>('open');
-  const fail = (e: unknown) => showToast(e instanceof Error ? e.message : t.failed);
+  const [state, setState] = useState<'open' | 'done' | 'declined' | 'gone'>('open');
+  const fail = (e: unknown) =>
+    isInviteGone(e) ? setState('gone') : showToast(e instanceof Error ? e.message : t.failed);
   const decide = (kind: 'done' | 'declined') => {
     if (!code) return kind === 'done' ? showToast(t.previewOnly) : setState(kind);
+    // 수락·거절은 로그인해야 할 수 있다. 링크를 기억해 두고 로그인을 마치면 이 화면으로 돌아온다
+    if (!onboarded) {
+      set({ pendingInvite: inviteHref({ code, type: type === 'sibling' ? 'sibling' : 'friend' }) });
+      showToast(t.loginFirst);
+      return router.replace('/onboarding');
+    }
     const m = kind === 'done' ? accept : reject;
     m.mutate(code, { onSuccess: () => setState(kind), onError: fail });
   };
+  const goHome = () => router.replace(onboarded ? '/' : '/onboarding');
+
+  if (state === 'gone') return <InviteGone onHome={goHome} />;
 
   if (state === 'declined')
     return (
@@ -53,7 +64,7 @@ export function FriendInvitePage() {
             title={t.declinedTitle}
             sub={code ? t.declinedCode : t.declinedDemo(rel)}>
             {code ? (
-              <Cta tone="fill" onPress={() => router.replace(onboarded ? '/' : '/onboarding')}>
+              <Cta tone="fill" onPress={goHome}>
                 {t.goHome}
               </Cta>
             ) : (
@@ -72,7 +83,7 @@ export function FriendInvitePage() {
         contentClassName="pt-14"
         footer={
           <BottomCTA>
-            <Cta onPress={() => router.replace(onboarded ? '/' : '/onboarding')}>{t.startApp}</Cta>
+            <Cta onPress={goHome}>{t.startApp}</Cta>
           </BottomCTA>
         }>
         <StepCard art="heart" title={t.connectedTitle(rel)} sub={t.connectedSub(rel)} />
