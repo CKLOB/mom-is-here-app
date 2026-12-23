@@ -3,10 +3,15 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { useBriefingActions, useTodayBriefing, type BriefingItem } from '@/entities/briefing';
+import {
+  useBriefingActions,
+  useTodayBriefing,
+  useTodaySummary,
+  type BriefingItem,
+} from '@/entities/briefing';
 import { useToday } from '@/entities/calendar';
 import { parentName, useClones } from '@/entities/clone';
-import { BasisTag, useStore, useStyles, type CalEvent } from '@/entities/demo';
+import { BasisTag, useStore, useStyles } from '@/entities/demo';
 import {
   minutesUntilMidnight,
   useNotificationSetting,
@@ -61,6 +66,7 @@ export function Today({ onListLayout, onScrollToList }: Props) {
   const calendar = usePermission('calendar');
   const shopping = useShoppingItems();
   const briefing = useTodayBriefing();
+  const summary = useTodaySummary().data;
   const editingItem = (briefing.data ?? []).find((b) => b.id === editingId);
   const { accept, exclude } = useBriefingActions();
   const snapshot = useToday();
@@ -70,9 +76,9 @@ export function Today({ onListLayout, onScrollToList }: Props) {
   const isDone = (b: BriefingItem) => b.status === 'ACCEPTED';
   const left = list.filter((b) => !isDone(b)).length;
   const failed = () => s.showToast(t.saveFailed);
-  const today: CalEvent[] = (snapshot.data?.events ?? [])
-    .map((e) => ({ id: String(e.id), time: hm(e.startAt), title: e.title, manual: !e.externalId }))
-    .sort((a, b) => a.time.localeCompare(b.time));
+  const today = [...(snapshot.data?.events ?? [])].sort(
+    (a, b) => Date.parse(a.startAt) - Date.parse(b.startAt),
+  );
   const shopLeft = (shopping.data ?? []).filter((i) => !i.checked).length;
   const waitingClone = (useClones().data ?? []).find(
     (c) => c.status === 'INVITED' || c.status === 'CONSENTED' || c.status === 'INTERVIEWING',
@@ -213,43 +219,51 @@ export function Today({ onListLayout, onScrollToList }: Props) {
         </ListCard>
       )}
 
-      <SectionTitle>{t.nagSection}</SectionTitle>
-      <View className="rounded-card bg-card p-5">
-        <View className="flex-row items-center gap-3">
-          <Avatar name={t.momDad} ai size={36} />
-          <View>
-            <Text weight="medium">{t.momDadAi}</Text>
-            <Text variant="meta" tone="text3">
-              {t.aiWritten(styles.find((x) => x.id === s.style)?.name ?? '')}
-            </Text>
-          </View>
-        </View>
-        <View className="mt-4 rounded-inset bg-inset px-4 py-3.5">
-          <Text>
-            {snoozedUntil ? t.snoozedUntil(hm(snoozedUntil.toISOString())) : t.nags[s.style]}
-          </Text>
-        </View>
-        {snoozedUntil ? (
-          <View className="mt-3">
-            <MiniBtn icon="clock" onPress={() => pause(1, t.resumed)}>
-              {t.resume}
-            </MiniBtn>
-          </View>
-        ) : (
-          <View className="mt-3 flex-row gap-2">
-            <View className="flex-1">
-              <MiniBtn icon="clock" onPress={() => pause(60, t.snoozed1h)}>
-                {t.snooze1h}
-              </MiniBtn>
+      {(snoozedUntil || summary?.summary) && (
+        <>
+          <SectionTitle>{t.nagSection}</SectionTitle>
+          <View className="rounded-card bg-card p-5">
+            <View className="flex-row items-center gap-3">
+              <Avatar name={t.momDad} ai size={36} />
+              <View>
+                <Text weight="medium">{t.momDadAi}</Text>
+                {!snoozedUntil && summary?.aiGenerated && (
+                  <Text variant="meta" tone="text3">
+                    {t.aiWritten(styles.find((x) => x.id === s.style)?.name ?? '')}
+                  </Text>
+                )}
+              </View>
             </View>
-            <View className="flex-1">
-              <MiniBtn icon="moon" onPress={() => pause(minutesUntilMidnight(), t.snoozedToday)}>
-                {t.snoozeToday}
-              </MiniBtn>
+            <View className="mt-4 rounded-inset bg-inset px-4 py-3.5">
+              <Text>
+                {snoozedUntil ? t.snoozedUntil(hm(snoozedUntil.toISOString())) : summary?.summary}
+              </Text>
             </View>
+            {snoozedUntil ? (
+              <View className="mt-3">
+                <MiniBtn icon="clock" onPress={() => pause(1, t.resumed)}>
+                  {t.resume}
+                </MiniBtn>
+              </View>
+            ) : (
+              <View className="mt-3 flex-row gap-2">
+                <View className="flex-1">
+                  <MiniBtn icon="clock" onPress={() => pause(60, t.snoozed1h)}>
+                    {t.snooze1h}
+                  </MiniBtn>
+                </View>
+                <View className="flex-1">
+                  <MiniBtn
+                    icon="moon"
+                    onPress={() => pause(minutesUntilMidnight(), t.snoozedToday)}>
+                    {t.snoozeToday}
+                  </MiniBtn>
+                </View>
+              </View>
+            )}
           </View>
-        )}
-      </View>
+        </>
+      )}
 
       <SectionTitle
         action={
@@ -310,7 +324,7 @@ export function Today({ onListLayout, onScrollToList }: Props) {
               key={e.id}
               e={e}
               divider={i > 0}
-              onDelete={e.manual ? () => confirmDelete(e) : undefined}
+              onDelete={e.externalId ? undefined : () => confirmDelete(e)}
             />
           ))}
         </ListCard>

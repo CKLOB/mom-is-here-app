@@ -20,6 +20,7 @@ import {
   type StartAiCallBody,
   type TaskCandidate,
 } from '@/features/ai-call';
+import { checkInCallNative } from '@/shared/lib/check-in-call-native';
 import { tr, useT } from '@/shared/lib/i18n';
 import {
   AppBar,
@@ -82,6 +83,8 @@ export function AiCallPage() {
   const categories = useRoutineCategories();
   const call = useAiCall();
   const showToast = useStore((s) => s.showToast);
+  const voiceOn = useStore((s) => s.consents.voice);
+  const toggleConsent = useStore((s) => s.toggleConsent);
   const params = useLocalSearchParams<{ target?: string; checkInCallId?: string }>();
   const clones = useClones().data;
   const myPersonas = usePersonas().data;
@@ -134,11 +137,17 @@ export function AiCallPage() {
     checkInCallId ? { ...b, checkInCallId } : b;
   const autoStarted = useRef(false);
   useEffect(() => {
-    if (!checkInCallId || autoStarted.current || call.phase !== 'idle') return;
+    if (!voiceOn || !checkInCallId || autoStarted.current || call.phase !== 'idle') return;
     autoStarted.current = true;
     void call.start(withCheckIn(target.body));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [checkInCallId]);
+  }, [checkInCallId, voiceOn]);
+  useEffect(
+    () => () => {
+      if (checkInCallId && !autoStarted.current) checkInCallNative?.endCall(checkInCallId);
+    },
+    [checkInCallId],
+  );
   const label = target.label;
   const chosenPersona = myPersonas?.find((p) => p.id === target.personaId);
   const [ringing, setRinging] = useState(false);
@@ -197,6 +206,19 @@ export function AiCallPage() {
   );
 
   const header = <AppBar title={t.title} onBack={goBack} />;
+
+  if (!voiceOn && call.phase === 'idle')
+    return (
+      <Screen
+        header={header}
+        footer={
+          <BottomCTA>
+            <Cta onPress={() => toggleConsent('voice')}>{t.voiceAgree}</Cta>
+          </BottomCTA>
+        }>
+        <StepCard art="bubble" title={t.voiceOffTitle} sub={t.voiceOffSub} />
+      </Screen>
+    );
 
   if (ringing && call.phase === 'idle')
     return (

@@ -4,6 +4,8 @@ export const messages = defineMessages({
   ko: {
     sources: { direct: '직접 해봄', family: '가족에게 배움', article: '책 · 기사' },
     title: '생활 팁 공유',
+    editTitle: '팁 고치기',
+    resubmit: '다시 요청하기',
     requested: '올렸어요. AI 확인이 끝나면 공개돼요',
     failed: '팁을 보내지 못했어요. 다시 시도해 주세요',
     submit: '공유하기',
@@ -21,6 +23,8 @@ export const messages = defineMessages({
       article: 'Book · article',
     },
     title: 'Share a life tip',
+    editTitle: 'Edit tip',
+    resubmit: 'Resubmit',
     requested: 'Posted. It goes public after AI checks it',
     failed: "Couldn't send the tip. Please try again",
     submit: 'Share',
@@ -34,6 +38,8 @@ export const messages = defineMessages({
   ja: {
     sources: { direct: '自分で試した', family: '家族に教わった', article: '本 · 記事' },
     title: '生活のヒントを共有',
+    editTitle: 'ヒントを直す',
+    resubmit: '再申請する',
     requested: '投稿しました。AIの確認後に公開されます',
     failed: 'ヒントを送れませんでした。もう一度お試しください',
     submit: '共有する',

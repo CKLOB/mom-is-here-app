@@ -87,7 +87,7 @@ export const messages = defineMessages({
     checkIn: 'お母さんの見守りコール',
     on: 'オン',
     offShort: 'オフ',
-    patterns: '推測した生活パターン',
+    patterns: '私の生活周期',
     patternsSub: '洗濯・掃除をどのくらいの頻度でしているか',
     calendar: 'カレンダー連携',
     calendarOff: '連携をオフにしました。アプリに入れた予定も一緒に削除されました',

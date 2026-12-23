@@ -1,10 +1,19 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { BasisTag } from '@/entities/demo';
 import { cycleLabel, useRoutines } from '@/entities/routine';
 import { useT } from '@/shared/lib/i18n';
-import { AppBar, Cta, EmptyState, ErrorState, Illust, Screen, Skeleton, Text } from '@/shared/ui';
+import {
+  AppBar,
+  Cta,
+  EmptyState,
+  ErrorState,
+  Illust,
+  Screen,
+  Skeleton,
+  Tag,
+  Text,
+} from '@/shared/ui';
 
 import { messages } from './messages';
 
@@ -46,15 +55,27 @@ export function PatternsPage() {
         <View className="gap-2.5 pt-3">
           {list.map((r) => (
             <View key={r.id} className="rounded-card bg-card px-5 py-4">
-              <View className="flex-row items-center justify-between">
-                <Text variant="meta" tone="text3">
-                  {r.name}
-                </Text>
-                <BasisTag basis={r.source === 'OBSERVED' ? 'observed' : 'estimated'} />
-              </View>
-              <Text weight="medium" className="mt-1">
-                {cycleLabel(r.cycleDays)}
+              <Text variant="meta" tone="text3">
+                {r.name}
               </Text>
+              <View className="mt-1 flex-row items-center justify-between gap-2">
+                <Text weight="medium" className="flex-1">
+                  {cycleLabel(r.cycleDays, r.weekdays)}
+                </Text>
+                <Tag>{t.setByMe}</Tag>
+              </View>
+              {r.recordedCycleDays ? (
+                <View className="mt-1 flex-row items-center justify-between gap-2">
+                  <Text variant="sub" tone="text2" className="flex-1">
+                    {t.recordedCycle(r.recordedCycleDays)}
+                  </Text>
+                  <Tag tone="line">{t.recorded}</Tag>
+                </View>
+              ) : (
+                <Text variant="sub" tone="text3" className="mt-1">
+                  {t.notEnough}
+                </Text>
+              )}
               <Text variant="sub" tone="text3" className="mt-0.5">
                 {r.lastCompletedAt ? t.lastDone(dayLabel(r.lastCompletedAt, t.date)) : t.neverDone}
               </Text>

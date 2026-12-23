@@ -145,7 +145,7 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
         name: name.trim(),
         relationLabel: relation.trim(),
         traits: traits.trim(),
-        tonePreset: tone === 'none' ? undefined : TONE_OF[tone],
+        tonePreset: tone === 'none' ? null : TONE_OF[tone],
       };
       const existingId = persona?.id ?? createdId;
       const saved =
@@ -153,6 +153,7 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
           ? await update.mutateAsync({ id: existingId, body })
           : await create.mutateAsync(body);
       setCreatedId(saved.id);
+      const toneKept = tone === 'none' && !!saved.tonePreset;
       try {
         if (photo.kind === 'new') await uploadPhoto.mutateAsync({ id: saved.id, file: photo.file });
         if (photo.kind === 'remove' && persona?.hasPhoto) await deletePhoto.mutateAsync(saved.id);
@@ -163,7 +164,7 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
         back();
         return;
       }
-      showToast(editing ? t.saved : t.created(saved.name));
+      showToast(toneKept ? t.toneKept : editing ? t.saved : t.created(saved.name));
       back();
     } catch (e) {
       showToast(saveError(e));

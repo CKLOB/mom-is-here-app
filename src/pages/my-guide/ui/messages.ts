@@ -4,7 +4,8 @@ export const messages = defineMessages({
   ko: {
     title: '맞춤 가이드',
     saveFailed: '저장하지 못했어요. 다시 시도해 주세요',
-    addFailed: (name: string) => `${name}을(를) 담지 못했어요`,
+    addAllFailed: '준비물을 담지 못했어요. 다시 시도해 주세요',
+    addedPartly: (ok: number, failed: number) => `${ok}개를 담았고 ${failed}개는 담지 못했어요`,
     added: (n: number) => `준비물 ${n}개를 장보기에 담았어요`,
     addSupplies: '준비물 담기',
     inTasks: '할 일에 추가됨',
@@ -20,7 +21,7 @@ export const messages = defineMessages({
     sheetSub: (title: string) => `“${title}”을(를) 정해 둔 주기마다 알려드려요.`,
     category: '분야',
     firstCycle: '처음 주기',
-    cycleNote: '주기는 실제로 한 기록을 보고 서버가 조금씩 맞춰 가요.',
+    cycleNote: '주기는 정한 대로 두고, 실제로 한 간격과 차이가 나면 바꿀지 물어볼게요.',
     cancel: '취소',
     addedTask: '할 일에 추가했어요',
     addTaskFailed: '추가하지 못했어요. 다시 시도해 주세요',
@@ -29,7 +30,8 @@ export const messages = defineMessages({
   en: {
     title: 'Custom guide',
     saveFailed: "Couldn't save. Please try again",
-    addFailed: (name: string) => `Couldn't add ${name}`,
+    addAllFailed: "Couldn't add supplies. Please try again",
+    addedPartly: (ok: number, failed: number) => `Added ${ok}, couldn't add ${failed}`,
     added: (n: number) => `Added ${n} ${n === 1 ? 'item' : 'items'} to Shopping`,
     addSupplies: 'Add supplies',
     inTasks: 'Added to tasks',
@@ -45,7 +47,8 @@ export const messages = defineMessages({
     sheetSub: (title: string) => `We'll remind you about “${title}” on the cycle you set.`,
     category: 'Category',
     firstCycle: 'Starting cycle',
-    cycleNote: 'The cycle adjusts little by little based on when you actually do it.',
+    cycleNote:
+      "We keep the cycle you set, and ask before changing it if you're doing it at a different pace.",
     cancel: 'Cancel',
     addedTask: 'Added to tasks',
     addTaskFailed: "Couldn't add. Please try again",
@@ -54,7 +57,9 @@ export const messages = defineMessages({
   ja: {
     title: 'カスタムガイド',
     saveFailed: '保存できませんでした。もう一度お試しください',
-    addFailed: (name: string) => `${name}を追加できませんでした`,
+    addAllFailed: '準備物を追加できませんでした。もう一度お試しください',
+    addedPartly: (ok: number, failed: number) =>
+      `${ok}個を追加し、${failed}個は追加できませんでした`,
     added: (n: number) => `準備物${n}個を買い物に追加しました`,
     addSupplies: '準備物を追加',
     inTasks: 'タスクに追加済み',
@@ -70,7 +75,7 @@ export const messages = defineMessages({
     sheetSub: (title: string) => `「${title}」を決めた周期ごとにお知らせします。`,
     category: '分野',
     firstCycle: '最初の周期',
-    cycleNote: '周期は実際の記録をもとにサーバーが少しずつ調整します。',
+    cycleNote: '周期は決めたとおりにして、実際の間隔と違うときは変えるか聞きますね。',
     cancel: 'キャンセル',
     addedTask: 'タスクに追加しました',
     addTaskFailed: '追加できませんでした。もう一度お試しください',

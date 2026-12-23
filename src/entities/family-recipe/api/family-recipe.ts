@@ -11,6 +11,8 @@ export type FamilyRecipe = {
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   reviewedByMemberId?: number | null;
   createdAt: string;
+  cookMinutes?: number | null;
+  version: number;
 };
 
 export type CreateFamilyRecipeBody = {
@@ -19,6 +21,7 @@ export type CreateFamilyRecipeBody = {
   body: string;
   ingredients: { name: string; quantity?: string }[];
   steps: string[];
+  cookMinutes?: number;
 };
 
 export const fetchFamilyRecipes = () => request<FamilyRecipe[]>('/v1/family-recipes');
@@ -26,8 +29,13 @@ export const fetchFamilyRecipes = () => request<FamilyRecipe[]>('/v1/family-reci
 export const createFamilyRecipe = (body: CreateFamilyRecipeBody) =>
   request<FamilyRecipe>('/v1/family-recipes', { method: 'POST', body });
 
-export const approveFamilyRecipe = (id: number) =>
-  request<FamilyRecipe>(`/v1/family-recipes/${id}/approve`, { method: 'POST' });
+export type ReviewFamilyRecipe = { id: number; version: number };
 
-export const rejectFamilyRecipe = (id: number) =>
-  request<FamilyRecipe>(`/v1/family-recipes/${id}/reject`, { method: 'POST' });
+export const approveFamilyRecipe = ({ id, version }: ReviewFamilyRecipe) =>
+  request<FamilyRecipe>(`/v1/family-recipes/${id}/approve?version=${version}`, { method: 'POST' });
+
+export const rejectFamilyRecipe = ({ id, version }: ReviewFamilyRecipe) =>
+  request<FamilyRecipe>(`/v1/family-recipes/${id}/reject?version=${version}`, { method: 'POST' });
+
+export const deleteFamilyRecipe = (id: number) =>
+  request<void>(`/v1/family-recipes/${id}`, { method: 'DELETE' });

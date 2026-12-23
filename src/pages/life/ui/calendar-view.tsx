@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useMonth, type CalendarDay } from '@/entities/calendar';
-import type { CalEvent } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
 import { ErrorState, Icon, ListCard, MiniBtn, SectionTitle, Skeleton, Text } from '@/shared/ui';
@@ -13,10 +12,7 @@ import { messages } from './messages';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const dateKey = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
-const hm = (iso: string) => {
-  const d = new Date(iso);
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
+const DAY_MS = 86_400_000;
 
 export function CalendarView() {
   const t = useT(messages);
@@ -36,11 +32,17 @@ export function CalendarView() {
 
   const byDate = new Map<string, CalendarDay>((query.data?.days ?? []).map((d) => [d.date, d]));
   const selKey = dateKey(ym.year, ym.month, Math.min(sel, lastDay));
-  const selDay = byDate.get(selKey);
-  const dayEvents: CalEvent[] = (selDay?.events ?? [])
-    .map((e) => ({ id: String(e.id), time: hm(e.startAt), title: e.title, manual: !e.externalId }))
-    .sort((a, b) => a.time.localeCompare(b.time));
-  const dayChores = selDay?.chores ?? [];
+  const events = (query.data?.days ?? []).flatMap((d) => d.events);
+  const eventsOn = (d: number) => {
+    const from = new Date(ym.year, ym.month - 1, d).getTime();
+    return events.filter((e) => {
+      const start = Date.parse(e.startAt);
+      return start < from + DAY_MS && Math.max(Date.parse(e.endAt), start + 1) > from;
+    });
+  };
+  const dayEvents = eventsOn(Math.min(sel, lastDay));
+  const dayChores = byDate.get(selKey)?.chores ?? [];
+  const addEvent = () => router.push({ pathname: '/event/new', params: { date: selKey } });
 
   const move = (delta: number) => {
     const d = new Date(ym.year, ym.month - 1 + delta, 1);
@@ -83,7 +85,7 @@ export function CalendarView() {
             const key = d === null ? '' : dateKey(ym.year, ym.month, d);
             const isSel = d !== null && key === selKey;
             const isToday = key === todayKey;
-            const has = d !== null && byDate.has(key);
+            const has = d !== null && (!!byDate.get(key)?.chores.length || eventsOn(d).length > 0);
             return (
               <View key={d === null ? 'x' + i : d} className="w-[14.2857%] items-center">
                 {d !== null && (
@@ -118,7 +120,7 @@ export function CalendarView() {
           <Pressable
             accessibilityRole="button"
             hitSlop={12}
-            onPress={() => router.push('/event/new')}
+            onPress={addEvent}
             className="flex-row items-center gap-1 active:opacity-60">
             <Icon name="plus" size={14} className="text-text-3" />
             <Text variant="sub" tone="text3">
@@ -140,7 +142,7 @@ export function CalendarView() {
           {query.data?.calendarIntegrated === false ? (
             <MiniBtn onPress={() => router.push('/my')}>{t.calendarConnect}</MiniBtn>
           ) : (
-            <MiniBtn icon="plus" onPress={() => router.push('/event/new')}>
+            <MiniBtn icon="plus" onPress={addEvent}>
               {t.addEvent}
             </MiniBtn>
           )}
@@ -148,7 +150,11 @@ export function CalendarView() {
       ) : (
         <ListCard>
           {dayEvents.map((e) => (
-            <EventRow key={e.id} e={e} onDelete={e.manual ? () => confirmDelete(e) : undefined} />
+            <EventRow
+              key={e.id}
+              e={e}
+              onDelete={e.externalId ? undefined : () => confirmDelete(e)}
+            />
           ))}
           {dayChores.map((c) => (
             <View key={c.routineId} className="flex-row gap-4 px-5 py-4">

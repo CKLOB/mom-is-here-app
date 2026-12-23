@@ -1,14 +1,5 @@
 export type StyleId = 'gentle' | 'careful' | 'cheerful' | 'practical';
 
-export type CalEvent = {
-  id: string;
-  time: string;
-  title: string;
-  place?: string;
-  note?: string;
-  manual?: boolean;
-};
-
 export type Basis = 'observed' | 'estimated';
 
 export type Source = { type: 'common' | 'family' | 'community'; label: string; checked?: string };

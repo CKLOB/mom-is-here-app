@@ -175,15 +175,21 @@ export function ParentHomePage() {
                   right={
                     canReview ? (
                       <View className="flex-row gap-2">
-                        <MiniBtn onPress={() => reject.mutate(r.id, { onError: fail })}>
+                        <MiniBtn
+                          onPress={() =>
+                            reject.mutate({ id: r.id, version: r.version }, { onError: fail })
+                          }>
                           {t.reject}
                         </MiniBtn>
                         <MiniBtn
                           onPress={() =>
-                            approve.mutate(r.id, {
-                              onSuccess: () => showToast(t.approved),
-                              onError: fail,
-                            })
+                            approve.mutate(
+                              { id: r.id, version: r.version },
+                              {
+                                onSuccess: () => showToast(t.approved),
+                                onError: fail,
+                              },
+                            )
                           }>
                           {t.approve}
                         </MiniBtn>

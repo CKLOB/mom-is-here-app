@@ -7,119 +7,227 @@ import { useStore } from '@/entities/demo';
 import {
   CYCLE_DAYS,
   DEFAULT_CYCLE_DAYS,
+  WEEKDAYS,
   cycleLabel,
   dueLabel,
   nextDueAt,
   useRoutineActions,
   useRoutineCategories,
+  useRoutines,
+  weekdayLabel,
+  weekdaysLabel,
+  type Routine,
   type RoutineCategory,
+  type UpdateRoutineBody,
+  type Weekday,
 } from '@/entities/routine';
 import { motion } from '@/shared/config';
 import { useT } from '@/shared/lib/i18n';
-import { AppBar, BottomCTA, Cta, Field, Note, Pill, Screen, Text, Toggle } from '@/shared/ui';
+import {
+  AppBar,
+  BottomCTA,
+  Cta,
+  ErrorState,
+  Field,
+  Note,
+  Pill,
+  Screen,
+  Skeleton,
+  Text,
+  Toggle,
+} from '@/shared/ui';
 
 import { messages } from './messages';
 
 const LAST = ['0', '1', '3', '7', '?'] as const;
+const REPEATS = ['cycle', 'weekdays'] as const;
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 const rise = FadeIn.duration(motion.rise);
 
+const sameDays = (a: readonly Weekday[], b: readonly Weekday[]) =>
+  a.length === b.length && a.every((d) => b.includes(d));
+
 export function RoutineEditPage() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const t = useT(messages);
+  const routines = useRoutines();
+  if (!id) return <RoutineForm />;
+  const routine = routines.data?.find((r) => r.id === Number(id));
+  if (routine) return <RoutineForm routine={routine} />;
+  return (
+    <Screen header={<AppBar title={t.editTitle} onBack={back} />}>
+      {routines.isPending ? (
+        <Skeleton variant="list" />
+      ) : (
+        <ErrorState onRetry={() => routines.refetch()} />
+      )}
+    </Screen>
+  );
+}
+
+function RoutineForm({ routine }: { routine?: Routine }) {
   const params = useLocalSearchParams<{ name?: string; hint?: string; from?: string }>();
   const t = useT(messages);
   const categories = useRoutineCategories();
   const fromChat = params.from === 'chat';
   const showToast = useStore((s) => s.showToast);
-  const { create } = useRoutineActions();
-  const [name, setName] = useState(params.name ?? '');
+  const { create, update } = useRoutineActions();
+  const initialDays = routine?.weekdays ?? [];
+  const [name, setName] = useState(routine?.name ?? params.name ?? '');
   const [area, setArea] = useState<RoutineCategory>('OTHER');
-  const [cycle, setCycle] = useState<number>(DEFAULT_CYCLE_DAYS);
+  const [repeat, setRepeat] = useState<(typeof REPEATS)[number]>(
+    initialDays.length ? 'weekdays' : 'cycle',
+  );
+  const [cycle, setCycle] = useState<number>(routine?.cycleDays ?? DEFAULT_CYCLE_DAYS);
+  const [days, setDays] = useState<Weekday[]>(initialDays);
   const [last, setLast] = useState<string>('0');
-  const [remind, setRemind] = useState(true);
+  const [remind, setRemind] = useState(routine?.notificationEnabled ?? true);
+  const cycles = [...new Set<number>([...CYCLE_DAYS, cycle])].sort((a, b) => a - b);
+  const weekly = repeat === 'weekdays';
+  const toggleDay = (d: Weekday) =>
+    setDays((list) => (list.includes(d) ? list.filter((x) => x !== d) : [...list, d]));
 
-  const save = () => {
+  const createRoutine = () => {
     const n = name.trim();
-    const now = new Date().toISOString();
-    const lastDoneAt =
-      last === '?' ? undefined : new Date(Date.now() - Number(last) * 86_400_000).toISOString();
-    create
-      .mutateAsync({ name: n, category: area, initialCycleDays: cycle, lastDoneAt })
-      .catch(() => showToast(t.createFailed(n)));
-    showToast(t.created(n, dueLabel(nextDueAt(lastDoneAt ?? now, cycle))));
+    if (weekly) {
+      create
+        .mutateAsync({ name: n, category: area, weekdays: days, notificationEnabled: remind })
+        .catch(() => showToast(t.createFailed(n)));
+      showToast(t.createdWeekly(n, weekdaysLabel(days)));
+    } else {
+      const now = new Date().toISOString();
+      const lastDoneAt =
+        last === '?' ? undefined : new Date(Date.now() - Number(last) * 86_400_000).toISOString();
+      create
+        .mutateAsync({
+          name: n,
+          category: area,
+          initialCycleDays: cycle,
+          lastDoneAt,
+          notificationEnabled: remind,
+        })
+        .catch(() => showToast(t.createFailed(n)));
+      showToast(t.created(n, dueLabel(nextDueAt(lastDoneAt ?? now, cycle))));
+    }
     if (fromChat && router.canGoBack()) router.back();
     else router.replace({ pathname: '/', params: { tab: 'routine' } });
   };
 
+  const saveRoutine = (r: Routine) => {
+    const n = name.trim();
+    const body: UpdateRoutineBody = {};
+    if (n !== r.name) body.name = n;
+    if (weekly && !sameDays(days, r.weekdays ?? [])) body.weekdays = days;
+    if (!weekly && (r.weekdays?.length || cycle !== r.cycleDays)) body.cycleDays = cycle;
+    if (remind !== (r.notificationEnabled ?? true)) body.notificationEnabled = remind;
+    if (Object.keys(body).length) {
+      update.mutate({ id: r.id, body }, { onError: () => showToast(t.saveFailed) });
+      showToast(t.saved(n));
+    }
+    back();
+  };
+
+  const busy = routine ? update.isPending : create.isPending;
   return (
-    <>
-      <Screen
-        header={<AppBar title={t.title} onBack={back} />}
-        footer={
-          <BottomCTA>
-            <Cta disabled={!name.trim() || create.isPending} onPress={save}>
-              {t.create}
-            </Cta>
-          </BottomCTA>
-        }>
-        <View className="gap-3">
-          {fromChat && <Note>{params.hint ? t.fromChatHint(params.hint) : t.fromChat}</Note>}
-          <View className="rounded-card bg-card p-5">
-            <Field
-              label={t.nameLabel}
-              value={name}
-              onChangeText={setName}
-              placeholder={t.namePlaceholder}
-            />
-            <Text variant="meta" tone="text3" className="mt-5">
-              {t.category}
-            </Text>
-            <View className="mt-2 flex-row flex-wrap gap-2">
-              {categories.map(([k, l]) => (
-                <Pill key={k} size="md" on={area === k} onPress={() => setArea(k)}>
-                  {l}
+    <Screen
+      header={<AppBar title={routine ? t.editTitle : t.title} onBack={back} />}
+      footer={
+        <BottomCTA>
+          <Cta
+            disabled={!name.trim() || (weekly && !days.length) || busy}
+            onPress={() => (routine ? saveRoutine(routine) : createRoutine())}>
+            {routine ? t.save : t.create}
+          </Cta>
+        </BottomCTA>
+      }>
+      <View className="gap-3">
+        {fromChat && <Note>{params.hint ? t.fromChatHint(params.hint) : t.fromChat}</Note>}
+        <View className="rounded-card bg-card p-5">
+          <Field
+            label={t.nameLabel}
+            value={name}
+            onChangeText={setName}
+            placeholder={t.namePlaceholder}
+          />
+          {!routine && (
+            <>
+              <Text variant="meta" tone="text3" className="mt-5">
+                {t.category}
+              </Text>
+              <View className="mt-2 flex-row flex-wrap gap-2">
+                {categories.map(([k, l]) => (
+                  <Pill key={k} size="md" on={area === k} onPress={() => setArea(k)}>
+                    {l}
+                  </Pill>
+                ))}
+              </View>
+            </>
+          )}
+        </View>
+        <View className="rounded-card bg-card p-5">
+          <Text variant="meta" tone="text3">
+            {t.cycle}
+          </Text>
+          <View className="mt-2 flex-row gap-2">
+            {REPEATS.map((k) => (
+              <Pill key={k} size="md" fill on={repeat === k} onPress={() => setRepeat(k)}>
+                {t.repeat[k]}
+              </Pill>
+            ))}
+          </View>
+          {weekly ? (
+            <View className="mt-3 flex-row gap-1.5">
+              {WEEKDAYS.map((d) => (
+                <Pill key={d} size="md" fill on={days.includes(d)} onPress={() => toggleDay(d)}>
+                  {weekdayLabel(d)}
                 </Pill>
               ))}
             </View>
-          </View>
-          <View className="rounded-card bg-card p-5">
-            <Text variant="meta" tone="text3">
-              {t.cycle}
-            </Text>
-            <View className="mt-2 flex-row flex-wrap gap-2">
-              {CYCLE_DAYS.map((d) => (
+          ) : (
+            <View className="mt-3 flex-row flex-wrap gap-2">
+              {cycles.map((d) => (
                 <Pill key={d} size="md" on={cycle === d} onPress={() => setCycle(d)}>
                   {cycleLabel(d)}
                 </Pill>
               ))}
             </View>
-            <Text variant="meta" tone="text3" className="mt-5">
-              {t.lastDone}
+          )}
+          {weekly && (
+            <Text variant="sub" tone="text3" className="mt-3">
+              {t.weekdaysNote}
             </Text>
-            <View className="mt-2 flex-row flex-wrap gap-2">
-              {LAST.map((k) => (
-                <Pill key={k} size="md" on={last === k} onPress={() => setLast(k)}>
-                  {t.last[k]}
-                </Pill>
-              ))}
-            </View>
-            {last === '?' && (
-              <Animated.View entering={rise}>
-                <Note className="mt-3">{t.unknownNote}</Note>
-              </Animated.View>
-            )}
-          </View>
-          <View className="flex-row items-center gap-3 rounded-card bg-card px-5 py-4">
-            <View className="flex-1">
-              <Text weight="medium">{t.remind}</Text>
-              <Text variant="sub" tone="text2" className="mt-0.5">
-                {t.remindSub}
+          )}
+          {!routine && !weekly && (
+            <>
+              <Text variant="meta" tone="text3" className="mt-5">
+                {t.lastDone}
               </Text>
-            </View>
-            <Toggle label={t.remindLabel} on={remind} onChange={() => setRemind(!remind)} />
-          </View>
+              <View className="mt-2 flex-row flex-wrap gap-2">
+                {LAST.map((k) => (
+                  <Pill key={k} size="md" on={last === k} onPress={() => setLast(k)}>
+                    {t.last[k]}
+                  </Pill>
+                ))}
+              </View>
+              {last === '?' && (
+                <Animated.View entering={rise}>
+                  <Note className="mt-3">{t.unknownNote}</Note>
+                </Animated.View>
+              )}
+            </>
+          )}
         </View>
-      </Screen>
-    </>
+        <View className="flex-row items-center gap-3 rounded-card bg-card px-5 py-4">
+          <View className="flex-1">
+            <Text weight="medium">{t.remind}</Text>
+            <Text variant="sub" tone="text2" className="mt-0.5">
+              {t.remindSub}
+            </Text>
+          </View>
+          <Toggle label={t.remindLabel} on={remind} onChange={() => setRemind(!remind)} />
+        </View>
+      </View>
+    </Screen>
   );
 }

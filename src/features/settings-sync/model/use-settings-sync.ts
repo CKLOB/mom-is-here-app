@@ -17,8 +17,9 @@ import {
   type CheckInSlot,
   type StyleId,
 } from '@/entities/demo';
+import { toMemberLanguage, useMyProfile, useUpdateLanguage } from '@/entities/member';
 import { ApiError } from '@/shared/api';
-import { tr } from '@/shared/lib/i18n';
+import { tr, useLang } from '@/shared/lib/i18n';
 
 import { messages } from './messages';
 
@@ -91,7 +92,23 @@ function useTwoWay<T>(
   }, [server, local]);
 }
 
+/** 앱 언어가 서버 회원 언어와 다르면 보낸다. 설정에서 바꿨을 때와 기기 언어를 따라 바뀌었을 때 모두 해당한다. */
+function useLanguageSync() {
+  const want = toMemberLanguage(useLang());
+  const saved = useMyProfile().data?.language;
+  const put = useUpdateLanguage();
+  const sent = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!saved || saved === want || sent.current === want) return;
+    sent.current = want;
+    // 실패하면 다음에 프로필을 다시 받거나 언어가 바뀔 때 또 보낸다. 화면 밖 동기화라 알리지 않는다.
+    put.mutate(want, { onError: () => (sent.current = undefined) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved, want]);
+}
+
 export function useSettingsSync() {
+  useLanguageSync();
   const set = useStore((s) => s.set);
   const setStyle = useStore((s) => s.setStyle);
   const showToast = useStore((s) => s.showToast);
@@ -131,11 +148,13 @@ export function useSettingsSync() {
       : undefined,
     { enabled: calendarLinked, region },
     (v) => set({ calendarLinked: v.enabled, region: v.region }),
-    (v) =>
+    (v) => {
+      const withdrawn = !!calendar?.enabled && agreed('CALENDAR_INTEGRATION') === false;
       putCalendar.mutate(
-        { enabled: v.enabled, regionCode: v.region },
+        { enabled: v.enabled && !withdrawn, regionCode: v.region },
         { onError: failed('calendar') },
-      ),
+      );
+    },
   );
 
   useTwoWay(
