@@ -8,6 +8,7 @@ import {
   amountLabel,
   useRecommendRecipes,
   useScanFridge,
+  type FridgeScan,
   type RecipeRecommendation,
 } from '@/entities/recipe-recommend';
 import { useOwnedItems, useShoppingActions } from '@/entities/shopping';
@@ -17,6 +18,7 @@ import { useT } from '@/shared/lib/i18n';
 import {
   AppBar,
   BottomCTA,
+  Chips,
   Cta,
   EmptyState,
   Field,
@@ -34,6 +36,9 @@ import {
 import { messages } from './messages';
 
 const MAX_BYTES = 10 * 1024 * 1024;
+
+const TIMES = ['any', '10', '20', '30'] as const;
+type Time = (typeof TIMES)[number];
 
 const norm = (n: string) => n.trim().toLowerCase();
 
@@ -55,6 +60,7 @@ function Result({ r }: { r: RecipeRecommendation }) {
       <View>
         <Text variant="meta" tone={family ? 'accent' : 'text3'}>
           {family ? t.family : t.ai}
+          {r.cookMinutes != null && ` · ${t.aboutMinutes(r.cookMinutes)}`}
         </Text>
         <Text variant="head" className="mt-0.5">
           {r.title}
@@ -126,7 +132,8 @@ export function RecipeRecommendPage() {
   const [input, setInput] = useState('');
   const [picked, setItems] = useState<string[] | null>(null);
   const [cameraOff, setCameraOff] = useState(false);
-  const [found, setFound] = useState<number | null>(null);
+  const [found, setFound] = useState<FridgeScan | null>(null);
+  const [time, setTime] = useState<Time>('any');
   const items =
     picked ??
     merge(
@@ -147,7 +154,7 @@ export function RecipeRecommendPage() {
       {
         onSuccess: (res) => {
           setItems((prev) => merge(prev ?? items, res.ingredients));
-          setFound(res.ingredients.length);
+          setFound(res);
         },
         onError: () => showToast(t.scanFailed),
       },
@@ -172,15 +179,28 @@ export function RecipeRecommendPage() {
       : recommend.isError
         ? t.error
         : null;
+  const unsure = (found?.candidates ?? []).filter((c) => c.uncertain).map((c) => c.name);
+  const scanNote = !found
+    ? null
+    : found.recognitionFailed
+      ? t.unreadable
+      : found.ingredients.length === 0
+        ? t.notFound
+        : [t.found(found.ingredients.length), unsure.length > 0 && t.unsure(unsure.join(', '))]
+            .filter(Boolean)
+            .join(' ');
+  const ask = () =>
+    recommend.mutate({
+      ingredients: items,
+      ...(time !== 'any' && { maxCookMinutes: Number(time) }),
+    });
 
   return (
     <Screen
       header={<AppBar title={t.title} onBack={back} />}
       footer={
         <BottomCTA>
-          <Cta
-            disabled={items.length === 0 || recommend.isPending}
-            onPress={() => recommend.mutate(items)}>
+          <Cta disabled={items.length === 0 || recommend.isPending} onPress={ask}>
             {recommend.isPending ? t.searching : t.recommend}
           </Cta>
         </BottomCTA>
@@ -220,7 +240,7 @@ export function RecipeRecommendPage() {
             </Note>
           )}
         </View>
-        {found !== null && <Note>{found ? t.found(found) : t.notFound}</Note>}
+        {scanNote && <Note>{scanNote}</Note>}
         <View className="flex-row items-end gap-2">
           <View className="flex-1">
             <Field
@@ -256,6 +276,16 @@ export function RecipeRecommendPage() {
             ))}
           </View>
         )}
+        <View className="rounded-card bg-card">
+          <Text weight="medium" className="px-5 pt-4">
+            {t.timeTitle}
+          </Text>
+          <Chips
+            items={TIMES.map((k) => [k, k === 'any' ? t.anyTime : t.within(Number(k))] as const)}
+            value={time}
+            onChange={setTime}
+          />
+        </View>
         {error && <Note>{error}</Note>}
         <ListCard>
           <LinkRow title={t.owned} onPress={() => router.push('/pantry')} />
@@ -269,7 +299,11 @@ export function RecipeRecommendPage() {
       )}
       {recommend.data &&
         (recommend.data.length === 0 ? (
-          <EmptyState art="pot" title={t.emptyTitle} sub={t.emptySub} />
+          <EmptyState
+            art="pot"
+            title={t.emptyTitle}
+            sub={recommend.variables?.maxCookMinutes ? t.emptyTimeSub : t.emptySub}
+          />
         ) : (
           <>
             <SectionTitle>{t.results}</SectionTitle>

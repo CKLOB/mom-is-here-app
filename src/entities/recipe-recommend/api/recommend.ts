@@ -16,13 +16,13 @@ export type RecipeRecommendation = {
   ingredients: RecipeAmount[];
   missingIngredients: RecipeAmount[];
   steps: string[];
+  cookMinutes?: number | null;
 };
 
-export const recommendRecipes = (ingredients: string[]) =>
-  request<RecipeRecommendation[]>('/v1/fridge/recommendations', {
-    method: 'POST',
-    body: { ingredients },
-  });
+export type RecommendBody = { ingredients: string[]; maxCookMinutes?: number };
+
+export const recommendRecipes = (body: RecommendBody) =>
+  request<RecipeRecommendation[]>('/v1/fridge/recommendations', { method: 'POST', body });
 
 const TIGHT_UNIT = /^(?:g|kg|mg|ml|l|cc|%)$/i;
 
@@ -36,6 +36,15 @@ export const amountLabel = (a: RecipeAmount) => {
 
 export type FridgePhoto = { uri: string; name?: string | null; mimeType?: string | null };
 
+export type FridgeCandidate = RecipeAmount & { uncertain?: boolean };
+
+export type FridgeScan = {
+  id: number;
+  ingredients: string[];
+  candidates?: FridgeCandidate[];
+  recognitionFailed?: boolean;
+};
+
 export async function scanFridge(photo: FridgePhoto) {
   const type = photo.mimeType ?? 'image/jpeg';
   const name = photo.name ?? `fridge.${type.split('/')[1] ?? 'jpg'}`;
@@ -45,7 +54,7 @@ export async function scanFridge(photo: FridgePhoto) {
   } else {
     form.append('image', filePart(photo.uri, name, type));
   }
-  return request<{ id: number; ingredients: string[] }>('/v1/fridge/scans', {
+  return request<FridgeScan>('/v1/fridge/scans', {
     method: 'POST',
     body: form,
   });
