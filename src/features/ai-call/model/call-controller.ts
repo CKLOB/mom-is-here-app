@@ -19,6 +19,7 @@ export type CallState = {
   phase: CallPhase;
   liveAt: number | null;
   notice: string;
+  clonedVoice: boolean;
   muted: boolean;
   speaker: boolean;
   summary: string;
@@ -33,6 +34,7 @@ const INITIAL: CallState = {
   phase: 'idle',
   liveAt: null,
   notice: '',
+  clonedVoice: false,
   muted: false,
   speaker: true,
   summary: '',
@@ -146,7 +148,7 @@ export function createAiCall() {
         return;
       }
       callId = res.callId;
-      patch({ notice: res.notice });
+      patch({ notice: res.notice, clonedVoice: res.voiceSource === 'CLONED' });
 
       session = new AiCallSession(res, device, {
         onListening: () => patch({ phase: 'live', liveAt: state.liveAt ?? Date.now() }),
@@ -159,10 +161,13 @@ export function createAiCall() {
             phase: 'summary',
           });
         },
-        onClosed: ({ failure, stats }) => {
+        onClosed: ({ clean, failure, stats }) => {
           void cleanup();
           void finish(res.callId, stats);
-          if (gotSummary) return;
+          if (gotSummary) {
+            if (!clean && state.endedByLimit) patch({ endedByLimit: false });
+            return;
+          }
           if (failure) fail(failure);
           else patch({ phase: 'summary' });
         },
