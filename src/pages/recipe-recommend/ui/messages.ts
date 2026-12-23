@@ -1,4 +1,5 @@
 import { defineMessages } from '@/shared/lib/i18n';
+import { withGa } from '@/shared/lib/josa';
 
 export const messages = defineMessages({
   ko: {
@@ -33,10 +34,17 @@ export const messages = defineMessages({
     openSettings: '설정 열기',
     found: (n: number) =>
       `사진에서 재료 ${n}개를 찾았어요. 틀린 건 눌러서 빼고, 빠진 건 직접 적어 주세요.`,
-    notFound: '사진에서 재료를 찾지 못했어요. 직접 적어 주세요.',
+    notFound: '사진에서 보이는 재료가 없어요. 직접 적어 주세요.',
     scanFailed: '사진을 보내지 못했어요. 다시 시도해 주세요',
     tooBig: '사진이 너무 커요. 10MB 이하로 골라 주세요',
     owned: '집에 있는 재료 관리',
+    timeTitle: '조리 시간',
+    anyTime: '상관없음',
+    within: (n: number) => `${n}분 안에`,
+    aboutMinutes: (n: number) => `약 ${n}분`,
+    emptyTimeSub: '시간을 늘리거나 재료를 더 적어 보면 찾을 수 있어요',
+    unreadable: '사진을 읽지 못했어요. 다른 사진으로 다시 해 보거나 직접 적어 주세요.',
+    unsure: (names: string) => `${withGa(names)} 확실하지 않아요. 맞는지 봐 주세요.`,
   },
   en: {
     family: 'Family recipe',
@@ -70,10 +78,17 @@ export const messages = defineMessages({
     openSettings: 'Open Settings',
     found: (n: number) =>
       `Found ${n} ${n === 1 ? 'ingredient' : 'ingredients'}. Tap wrong ones to remove them and type in anything missing.`,
-    notFound: "Couldn't find ingredients in the photo. Please type them in.",
+    notFound: 'No ingredients are visible in the photo. Please type them in.',
     scanFailed: "Couldn't send the photo. Please try again",
     tooBig: 'The photo is too large. Choose one under 10MB',
     owned: 'Manage what you have at home',
+    timeTitle: 'Cooking time',
+    anyTime: 'Any',
+    within: (n: number) => `Under ${n} min`,
+    aboutMinutes: (n: number) => `About ${n} min`,
+    emptyTimeSub: 'Try allowing more time or adding more ingredients',
+    unreadable: "Couldn't read the photo. Try another photo or type ingredients in.",
+    unsure: (names: string) => `Not sure about ${names}. Please check.`,
   },
   ja: {
     family: '家族のレシピ',
@@ -108,9 +123,16 @@ export const messages = defineMessages({
     openSettings: '設定を開く',
     found: (n: number) =>
       `写真から材料を${n}個見つけました。違うものはタップで外し、足りないものは入力してください。`,
-    notFound: '写真から材料を見つけられませんでした。入力してください。',
+    notFound: '写真に見える材料がありませんでした。入力してください。',
     scanFailed: '写真を送れませんでした。もう一度お試しください',
     tooBig: '写真が大きすぎます。10MB以下を選んでください',
     owned: '家にある材料を管理',
+    timeTitle: '調理時間',
+    anyTime: '指定なし',
+    within: (n: number) => `${n}分以内`,
+    aboutMinutes: (n: number) => `約${n}分`,
+    emptyTimeSub: '時間を延ばすか、材料をもっと入れると見つかるかもしれません',
+    unreadable: '写真を読み取れませんでした。別の写真でもう一度試すか、入力してください。',
+    unsure: (names: string) => `${names}は確かではないので、合っているか確認してください。`,
   },
 });
