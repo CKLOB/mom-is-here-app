@@ -192,9 +192,14 @@ export function useAiCall() {
   const end = useCallback(() => {
     userEnded.current = true;
     patch({ phase: 'ending' });
+    const a = audio.current;
+    audio.current = null;
+    a?.clear();
+    void a?.stop().catch(() => {});
+    endNative();
     session.current?.end();
     summaryTimer.current = setTimeout(() => session.current?.abort(), SUMMARY_WAIT_MS);
-  }, []);
+  }, [endNative]);
 
   const registerTask = useCallback(
     async (index: number, body: CreateRoutineBody) => {
