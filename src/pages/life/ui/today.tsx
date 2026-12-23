@@ -6,7 +6,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useBriefingActions, useTodayBriefing, type BriefingItem } from '@/entities/briefing';
 import { useToday } from '@/entities/calendar';
 import { parentName, useClones } from '@/entities/clone';
-import { BasisTag, useStore, useStyles, type CalEvent } from '@/entities/demo';
+import { BasisTag, useStore, useStyles } from '@/entities/demo';
 import {
   minutesUntilMidnight,
   useNotificationSetting,
@@ -70,9 +70,9 @@ export function Today({ onListLayout, onScrollToList }: Props) {
   const isDone = (b: BriefingItem) => b.status === 'ACCEPTED';
   const left = list.filter((b) => !isDone(b)).length;
   const failed = () => s.showToast(t.saveFailed);
-  const today: CalEvent[] = (snapshot.data?.events ?? [])
-    .map((e) => ({ id: String(e.id), time: hm(e.startAt), title: e.title, manual: !e.externalId }))
-    .sort((a, b) => a.time.localeCompare(b.time));
+  const today = [...(snapshot.data?.events ?? [])].sort(
+    (a, b) => Date.parse(a.startAt) - Date.parse(b.startAt),
+  );
   const shopLeft = (shopping.data ?? []).filter((i) => !i.checked).length;
   const waitingClone = (useClones().data ?? []).find(
     (c) => c.status === 'INVITED' || c.status === 'CONSENTED' || c.status === 'INTERVIEWING',
@@ -310,7 +310,7 @@ export function Today({ onListLayout, onScrollToList }: Props) {
               key={e.id}
               e={e}
               divider={i > 0}
-              onDelete={e.manual ? () => confirmDelete(e) : undefined}
+              onDelete={e.externalId ? undefined : () => confirmDelete(e)}
             />
           ))}
         </ListCard>
