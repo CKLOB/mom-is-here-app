@@ -36,6 +36,7 @@ import {
   Screen,
   SectionTitle,
   Sheet,
+  Skeleton,
   StepCard,
   Text,
 } from '@/shared/ui';
@@ -176,7 +177,7 @@ export function AiCallPage() {
       setElapsed(0);
     };
   }, [live]);
-  const inCall = ringing || call.phase === 'connecting' || live || call.phase === 'ending';
+  const inCall = ringing || call.phase === 'connecting' || live;
   const ringingIdle = ringing && call.phase === 'idle';
   const endCall = call.end;
   useEffect(() => {
@@ -265,6 +266,22 @@ export function AiCallPage() {
           sub={call.error ?? undefined}
           onRetry={call.retryable ? () => call.start(withCheckIn(target.body)) : call.reset}
         />
+      </Screen>
+    );
+
+  if (call.phase === 'ending')
+    return (
+      <Screen
+        header={header}
+        footer={
+          <BottomCTA>
+            <Cta tone="fill" onPress={goBack}>
+              {t.leave}
+            </Cta>
+          </BottomCTA>
+        }>
+        <StepCard art="list" title={t.endedTitle} sub={t.ending} />
+        <Skeleton variant="list" />
       </Screen>
     );
 
@@ -361,13 +378,7 @@ export function AiCallPage() {
     );
 
   const status =
-    call.phase === 'connecting'
-      ? t.connecting
-      : call.phase === 'ending'
-        ? t.ending
-        : call.muted
-          ? t.mutedStatus
-          : t.listening;
+    call.phase === 'connecting' ? t.connecting : call.muted ? t.mutedStatus : t.listening;
 
   return (
     <PhoneBackdrop>
@@ -420,7 +431,6 @@ export function AiCallPage() {
             hangUp
             label={t.endCall}
             tone="decline"
-            disabled={call.phase === 'ending'}
             onPress={live ? call.end : goBack}
           />
         </View>
