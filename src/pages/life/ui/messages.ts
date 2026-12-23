@@ -76,13 +76,6 @@ export const messages = defineMessages({
     deleteRoutineBody:
       '더 이상 차례를 알려주지 않아요. 지금까지의 완료 기록은 생활 주기 계산에 남아요.',
     routineDeleted: '루틴을 지웠어요',
-    nags: {
-      gentle: '분리수거 오늘이야. 저녁 약속 가기 전에 내놓고 가면 마음 편할 거야.',
-      careful:
-        '오늘 할 일 4개 중 2개가 우선이야. 분리수거는 19시 약속 전에, 우산은 현관에 미리 꺼내 두자.',
-      cheerful: '분리수거 봉투가 오늘 외출하고 싶대. 약속 가기 전에 같이 데리고 나가줘!',
-      practical: '오늘 분리수거 배출일. 18시 전 처리.',
-    },
     saveFailed: '저장하지 못했어요. 다시 시도해 주세요',
     cloneNotConsented: (p: string) => `${p}가 아직 동의하지 않았어요`,
     cloneInterviewing: (p: string) => `${p} AI 인터뷰가 진행 중이에요`,
@@ -190,13 +183,6 @@ export const messages = defineMessages({
     deleteRoutineBody:
       "We'll stop reminding you. Your past records stay for guessing your life patterns.",
     routineDeleted: 'Routine deleted',
-    nags: {
-      gentle: "It's recycling day. Take it out before your dinner plans and you'll feel better.",
-      careful:
-        'Two of your four tasks come first today. Recycling before your 7 PM plans, and set the umbrella by the door.',
-      cheerful: 'The recycling bag wants to go out today. Take it with you on your way out!',
-      practical: 'Recycling day. Done by 6 PM.',
-    },
     saveFailed: "Couldn't save. Please try again",
     cloneNotConsented: (p: string) => `${p} hasn't agreed yet`,
     cloneInterviewing: (p: string) => `${p}'s AI interview is in progress`,
@@ -304,13 +290,6 @@ export const messages = defineMessages({
     deleteRoutineTitle: (n: string) => `「${n}」のルーティンを削除しますか？`,
     deleteRoutineBody: 'もうお知らせしません。これまでの完了記録は生活パターンの推測に残ります。',
     routineDeleted: 'ルーティンを削除しました',
-    nags: {
-      gentle: '今日はゴミ出しの日だよ。夜の約束の前に出しておけば安心だね。',
-      careful:
-        '今日のタスク4つのうち2つが優先だよ。ゴミ出しは19時の約束の前に、傘は玄関に出しておこう。',
-      cheerful: 'ゴミ袋が今日おでかけしたいって。約束の前に一緒に連れてってあげて！',
-      practical: '今日ゴミ出し日。18時までに。',
-    },
     saveFailed: '保存できませんでした。もう一度お試しください',
     cloneNotConsented: (p: string) => `${p}がまだ同意していません`,
     cloneInterviewing: (p: string) => `${p}のAIインタビューが進行中です`,

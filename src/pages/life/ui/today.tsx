@@ -3,7 +3,12 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { useBriefingActions, useTodayBriefing, type BriefingItem } from '@/entities/briefing';
+import {
+  useBriefingActions,
+  useTodayBriefing,
+  useTodaySummary,
+  type BriefingItem,
+} from '@/entities/briefing';
 import { useToday } from '@/entities/calendar';
 import { parentName, useClones } from '@/entities/clone';
 import { BasisTag, useStore, useStyles, type CalEvent } from '@/entities/demo';
@@ -61,6 +66,7 @@ export function Today({ onListLayout, onScrollToList }: Props) {
   const calendar = usePermission('calendar');
   const shopping = useShoppingItems();
   const briefing = useTodayBriefing();
+  const summary = useTodaySummary().data;
   const editingItem = (briefing.data ?? []).find((b) => b.id === editingId);
   const { accept, exclude } = useBriefingActions();
   const snapshot = useToday();
@@ -213,43 +219,51 @@ export function Today({ onListLayout, onScrollToList }: Props) {
         </ListCard>
       )}
 
-      <SectionTitle>{t.nagSection}</SectionTitle>
-      <View className="rounded-card bg-card p-5">
-        <View className="flex-row items-center gap-3">
-          <Avatar name={t.momDad} ai size={36} />
-          <View>
-            <Text weight="medium">{t.momDadAi}</Text>
-            <Text variant="meta" tone="text3">
-              {t.aiWritten(styles.find((x) => x.id === s.style)?.name ?? '')}
-            </Text>
-          </View>
-        </View>
-        <View className="mt-4 rounded-inset bg-inset px-4 py-3.5">
-          <Text>
-            {snoozedUntil ? t.snoozedUntil(hm(snoozedUntil.toISOString())) : t.nags[s.style]}
-          </Text>
-        </View>
-        {snoozedUntil ? (
-          <View className="mt-3">
-            <MiniBtn icon="clock" onPress={() => pause(1, t.resumed)}>
-              {t.resume}
-            </MiniBtn>
-          </View>
-        ) : (
-          <View className="mt-3 flex-row gap-2">
-            <View className="flex-1">
-              <MiniBtn icon="clock" onPress={() => pause(60, t.snoozed1h)}>
-                {t.snooze1h}
-              </MiniBtn>
+      {(snoozedUntil || summary?.summary) && (
+        <>
+          <SectionTitle>{t.nagSection}</SectionTitle>
+          <View className="rounded-card bg-card p-5">
+            <View className="flex-row items-center gap-3">
+              <Avatar name={t.momDad} ai size={36} />
+              <View>
+                <Text weight="medium">{t.momDadAi}</Text>
+                {!snoozedUntil && summary?.aiGenerated && (
+                  <Text variant="meta" tone="text3">
+                    {t.aiWritten(styles.find((x) => x.id === s.style)?.name ?? '')}
+                  </Text>
+                )}
+              </View>
             </View>
-            <View className="flex-1">
-              <MiniBtn icon="moon" onPress={() => pause(minutesUntilMidnight(), t.snoozedToday)}>
-                {t.snoozeToday}
-              </MiniBtn>
+            <View className="mt-4 rounded-inset bg-inset px-4 py-3.5">
+              <Text>
+                {snoozedUntil ? t.snoozedUntil(hm(snoozedUntil.toISOString())) : summary?.summary}
+              </Text>
             </View>
+            {snoozedUntil ? (
+              <View className="mt-3">
+                <MiniBtn icon="clock" onPress={() => pause(1, t.resumed)}>
+                  {t.resume}
+                </MiniBtn>
+              </View>
+            ) : (
+              <View className="mt-3 flex-row gap-2">
+                <View className="flex-1">
+                  <MiniBtn icon="clock" onPress={() => pause(60, t.snoozed1h)}>
+                    {t.snooze1h}
+                  </MiniBtn>
+                </View>
+                <View className="flex-1">
+                  <MiniBtn
+                    icon="moon"
+                    onPress={() => pause(minutesUntilMidnight(), t.snoozedToday)}>
+                    {t.snoozeToday}
+                  </MiniBtn>
+                </View>
+              </View>
+            )}
           </View>
-        )}
-      </View>
+        </>
+      )}
 
       <SectionTitle
         action={
