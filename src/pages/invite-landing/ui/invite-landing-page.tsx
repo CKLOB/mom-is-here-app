@@ -28,6 +28,7 @@ export function InviteLandingPage() {
   const t = useT(messages);
   const { who, code } = useLocalSearchParams<{ who: string; code?: string }>();
   const showToast = useStore((s) => s.showToast);
+  const onboarded = useStore((s) => s.onboarded);
   const { accept, reject } = useInviteActions();
   const fail = (e: unknown) => showToast(e instanceof Error ? e.message : t.failed);
   const onAccept = () => {
@@ -52,7 +53,11 @@ export function InviteLandingPage() {
             art="envelope"
             title={t.declinedTitle}
             sub={code ? t.declinedCode : t.declinedDemo}>
-            {!code && (
+            {code ? (
+              <Cta tone="fill" onPress={() => router.replace(onboarded ? '/' : '/onboarding')}>
+                {t.goHome}
+              </Cta>
+            ) : (
               <Cta tone="fill" onPress={() => setDeclined(false)}>
                 {t.lookAgain}
               </Cta>

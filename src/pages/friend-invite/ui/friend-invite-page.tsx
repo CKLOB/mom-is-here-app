@@ -52,7 +52,11 @@ export function FriendInvitePage() {
             art="envelope"
             title={t.declinedTitle}
             sub={code ? t.declinedCode : t.declinedDemo(rel)}>
-            {!code && (
+            {code ? (
+              <Cta tone="fill" onPress={() => router.replace(onboarded ? '/' : '/onboarding')}>
+                {t.goHome}
+              </Cta>
+            ) : (
               <Cta tone="fill" onPress={() => setState('open')}>
                 {t.lookAgain}
               </Cta>
