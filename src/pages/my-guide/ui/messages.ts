@@ -4,7 +4,8 @@ export const messages = defineMessages({
   ko: {
     title: '맞춤 가이드',
     saveFailed: '저장하지 못했어요. 다시 시도해 주세요',
-    addFailed: (name: string) => `${name}을(를) 담지 못했어요`,
+    addAllFailed: '준비물을 담지 못했어요. 다시 시도해 주세요',
+    addedPartly: (ok: number, failed: number) => `${ok}개를 담았고 ${failed}개는 담지 못했어요`,
     added: (n: number) => `준비물 ${n}개를 장보기에 담았어요`,
     addSupplies: '준비물 담기',
     inTasks: '할 일에 추가됨',
@@ -29,7 +30,8 @@ export const messages = defineMessages({
   en: {
     title: 'Custom guide',
     saveFailed: "Couldn't save. Please try again",
-    addFailed: (name: string) => `Couldn't add ${name}`,
+    addAllFailed: "Couldn't add supplies. Please try again",
+    addedPartly: (ok: number, failed: number) => `Added ${ok}, couldn't add ${failed}`,
     added: (n: number) => `Added ${n} ${n === 1 ? 'item' : 'items'} to Shopping`,
     addSupplies: 'Add supplies',
     inTasks: 'Added to tasks',
@@ -54,7 +56,9 @@ export const messages = defineMessages({
   ja: {
     title: 'カスタムガイド',
     saveFailed: '保存できませんでした。もう一度お試しください',
-    addFailed: (name: string) => `${name}を追加できませんでした`,
+    addAllFailed: '準備物を追加できませんでした。もう一度お試しください',
+    addedPartly: (ok: number, failed: number) =>
+      `${ok}個を追加し、${failed}個は追加できませんでした`,
     added: (n: number) => `準備物${n}個を買い物に追加しました`,
     addSupplies: '準備物を追加',
     inTasks: 'タスクに追加済み',
