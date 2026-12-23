@@ -152,7 +152,14 @@ export function ChatMessage({
                 </Text>
               </Pressable>
               <View className="flex-1">
-                <MiniBtn onPress={() => showToast(t.findHospitalToast)}>{t.findHospital}</MiniBtn>
+                <MiniBtn
+                  onPress={() =>
+                    openExternalUrl(
+                      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(t.hospitalQuery)}`,
+                    ).catch(() => showToast(t.mapFailed))
+                  }>
+                  {t.findHospital}
+                </MiniBtn>
               </View>
             </View>
           </View>

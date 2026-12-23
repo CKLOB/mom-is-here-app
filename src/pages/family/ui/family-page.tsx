@@ -1,7 +1,7 @@
 import { useClones } from '@/entities/clone';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { useConnections } from '@/entities/connection';
@@ -14,7 +14,14 @@ import {
   type SharedPost,
 } from '@/entities/shared-post';
 import { InviteSheet } from '@/features/invite';
-import { PostPhoto, ago, usePeople, useReceivedLetters, useSentLetters } from '@/features/family';
+import {
+  PostPhoto,
+  ago,
+  useParents,
+  usePeople,
+  useReceivedLetters,
+  useSentLetters,
+} from '@/features/family';
 import { cn } from '@/shared/lib/cn';
 import { tr, useT } from '@/shared/lib/i18n';
 import {
@@ -59,8 +66,8 @@ type FeedPost = SharedPost & { mine: boolean };
 const TAB_KEYS = ['letters', 'feed'] as const;
 
 export function FamilyPage() {
-  const params = useLocalSearchParams<{ tab?: string }>();
-  const tab = params.tab === 'feed' ? 'feed' : 'letters';
+  const params = useLocalSearchParams<{ tab?: string; question?: string }>();
+  const tab = params.tab === 'feed' && !params.question ? 'feed' : 'letters';
   const qc = useQueryClient();
   const t = useT(messages);
   const tabs = TAB_KEYS.map((k) => [k, t.tabs[k]] as const);
@@ -98,12 +105,34 @@ function Ring() {
 function Letters() {
   const t = useT(messages);
   const { letters: questions, isPending, isError, refetch } = useSentLetters();
-  const clones = useClones().data ?? [];
+  const cloneQuery = useClones();
+  const clones = cloneQuery.data ?? [];
+  const { parents } = useParents();
   const activeN = clones.filter((c) => c.status === 'ACTIVE').length;
   const progressN = clones.filter((c) => c.status !== 'ACTIVE' && c.status !== 'RELEASED').length;
   const [box, setBox] = useState<'got' | 'sent'>('got');
-  const [open, setOpen] = useState<Question | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = questions.find((q) => q.id === openId) ?? null;
   const [visible, setVisible] = useState(false);
+  const { question: target } = useLocalSearchParams<{ question?: string }>();
+  // 답장 알림으로 들어오면 그 편지를 연다. 방금 온 답이 '기다리는 중'으로 보이지 않게 먼저 새로 받는다.
+  useEffect(() => {
+    if (!target) return;
+    let live = true;
+    void refetch().then(({ data }) => {
+      if (!live) return;
+      const q = data?.find((x) => String(x.id) === target);
+      if (q) {
+        setBox(q.parentAnswer ? 'got' : 'sent');
+        setOpenId(target);
+        setVisible(true);
+      }
+      router.setParams({ question: undefined, tab: undefined });
+    });
+    return () => {
+      live = false;
+    };
+  }, [target, refetch]);
   const got = questions.filter((q) => q.status === 'answered');
   const sent = questions.filter((q) => q.status === 'waiting');
   const list = box === 'got' ? got : sent;
@@ -117,6 +146,8 @@ function Letters() {
       c.parentMemberId != null &&
       c.parentMemberId !== c.counterpartMemberId,
   );
+  const askClone =
+    cloneQuery.isSuccess && activeN + progressN === 0 && (parents.length > 0 || !iAmParent);
   const loaded = !isPending && !isError && !receivedLetters.isPending && !receivedLetters.isError;
 
   if (noFamily && loaded && !questions.length && !received.length) return <NoFamily />;
@@ -134,9 +165,13 @@ function Letters() {
         )}
         <Banner
           icon="sparkleFill"
-          title={t.cloneTitle}
+          title={askClone ? t.cloneAsk : t.cloneTitle}
           sub={activeN + progressN === 0 ? t.cloneEmpty : t.cloneStatus(activeN, progressN)}
-          onPress={() => router.push('/family/clone')}
+          onPress={() =>
+            router.push(
+              askClone ? { pathname: '/family/clone', params: { ask: '1' } } : '/family/clone',
+            )
+          }
         />
         <Hero
           date={t.heroDate}
@@ -170,7 +205,7 @@ function Letters() {
               title={`${q.to} · ${q.text}`}
               date={q.status === 'answered' ? (DATE[q.asked] ?? q.asked) : t.waitingReply}
               onPress={() => {
-                setOpen(q);
+                setOpenId(q.id);
                 setVisible(true);
               }}
             />

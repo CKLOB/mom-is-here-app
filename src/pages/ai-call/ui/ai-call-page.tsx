@@ -21,6 +21,7 @@ import {
   type StartAiCallBody,
   type TaskCandidate,
 } from '@/features/ai-call';
+import { checkInCallNative } from '@/shared/lib/check-in-call-native';
 import { tr, useT } from '@/shared/lib/i18n';
 import {
   AppBar,
@@ -85,6 +86,8 @@ export function AiCallPage() {
   const categories = useRoutineCategories();
   const call = useAiCall();
   const showToast = useStore((s) => s.showToast);
+  const voiceOn = useStore((s) => s.consents.voice);
+  const toggleConsent = useStore((s) => s.toggleConsent);
   const params = useLocalSearchParams<{
     target?: string;
     checkInCallId?: string;
@@ -145,17 +148,26 @@ export function AiCallPage() {
   const ringIncoming = !!checkInCallId && params.ring === '1';
   const autoStarted = useRef(false);
   useEffect(() => {
-    if (!checkInCallId || ringIncoming || autoStarted.current || call.phase !== 'idle') return;
+    if (!voiceOn || !checkInCallId || ringIncoming || autoStarted.current || call.phase !== 'idle')
+      return;
     autoStarted.current = true;
     void call.start(withCheckIn(target.body));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [checkInCallId]);
+  }, [checkInCallId, voiceOn]);
+  // 잇지 못한 안부 전화(동의 꺼짐·거절·안 받음)는 화면을 떠날 때 시스템 통화를 끝낸다. 벨을 받아 이은 전화는 answer가 표시한다.
+  useEffect(
+    () => () => {
+      if (checkInCallId && !autoStarted.current) checkInCallNative?.endCall(checkInCallId);
+    },
+    [checkInCallId],
+  );
   const label = (checkInCallId && params.callerName) || target.label;
   const chosenPersona = myPersonas?.find((p) => p.id === target.personaId);
   const [ringing, setRinging] = useState(ringIncoming);
   const answered = useRef(false);
   useEffect(() => {
-    if (!ringing) return;
+    // 음성 동의가 꺼져 있으면 동의 화면을 먼저 보여 준다. 켜면 그때 울린다.
+    if (!ringing || !voiceOn) return;
     answered.current = false;
     Vibration.vibrate(RING_PATTERN, true);
     const ringMs = checkInCallId ? CHECK_IN_RING_MS : RING_MS;
@@ -171,7 +183,7 @@ export function AiCallPage() {
       tone.stop(!answered.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ringing, showToast]);
+  }, [ringing, voiceOn, showToast]);
   const decline = useCallback(() => {
     setRinging(false);
     if (!checkInCallId) return;
@@ -180,6 +192,7 @@ export function AiCallPage() {
   }, [checkInCallId]);
   const answer = () => {
     answered.current = true;
+    autoStarted.current = true;
     setRinging(false);
     void call.start(withCheckIn(target.body));
   };
@@ -217,6 +230,19 @@ export function AiCallPage() {
   );
 
   const header = <AppBar title={t.title} onBack={goBack} />;
+
+  if (!voiceOn && call.phase === 'idle')
+    return (
+      <Screen
+        header={header}
+        footer={
+          <BottomCTA>
+            <Cta onPress={() => toggleConsent('voice')}>{t.voiceAgree}</Cta>
+          </BottomCTA>
+        }>
+        <StepCard art="bubble" title={t.voiceOffTitle} sub={t.voiceOffSub} />
+      </Screen>
+    );
 
   if (ringing && call.phase === 'idle')
     return (

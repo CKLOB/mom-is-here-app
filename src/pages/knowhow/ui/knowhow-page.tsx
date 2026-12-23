@@ -18,6 +18,7 @@ import {
   useTipSave,
 } from '@/entities/tip';
 import { useFamilyRecipeList, useTipFeed } from '@/features/knowledge';
+import { ApiError } from '@/shared/api';
 import { cn } from '@/shared/lib/cn';
 import { dateLabel } from '@/shared/lib/date-label';
 import { useT } from '@/shared/lib/i18n';
@@ -25,14 +26,17 @@ import { useTheme } from '@/shared/lib/theme';
 import {
   Banner,
   Chips,
+  Cta,
   ErrorState,
   Icon,
   Illust,
   ListCard,
   MiniBtn,
+  Pill,
   Row,
   Screen,
   SectionTitle,
+  Sheet,
   Skeleton,
   Text,
   Tile,
@@ -52,6 +56,16 @@ const CAT_ART: Record<KnowledgeCategory, IllustName> = {
 };
 const CAT_KEYS = ['all', 'COOKING', 'LAUNDRY', 'CLEANING', 'HOUSING', 'GROCERY'] as const;
 const TAB_KEYS = ['guide', 'recipe', 'tips'] as const;
+const REPORT_REASONS = {
+  ad: '광고 · 홍보',
+  wrong: '틀리거나 위험한 방법',
+  abuse: '욕설 · 불쾌한 내용',
+  personal: '개인정보 노출',
+  other: '기타',
+} as const;
+type ReportReason = keyof typeof REPORT_REASONS;
+const REPORT_KEYS = Object.keys(REPORT_REASONS) as ReportReason[];
+const isConflict = (e: Error) => e instanceof ApiError && e.status === 409;
 type Tab = (typeof TAB_KEYS)[number];
 
 function MyGuideRow({ id }: { id: number }) {
@@ -110,8 +124,11 @@ export function KnowhowPage() {
   const report = useReportTip();
   const familyRecipes = familyList.recipes;
   const pendingRecipes = familyList.pending;
+  const rejectedRecipes = familyList.rejected;
   const myId = useMyProfile().data?.id;
-  const { approve, reject } = useFamilyRecipeActions();
+  const { approve, reject, remove: removeRecipe } = useFamilyRecipeActions();
+  const [reportId, setReportId] = useState<number | null>(null);
+  const [reportReason, setReportReason] = useState<ReportReason | null>(null);
   const myTipsQuery = useMyTips();
   const deleteTip = useDeleteTip();
   const myTips = (myTipsQuery.data ?? []).map(toMyTipView);
@@ -139,6 +156,36 @@ export function KnowhowPage() {
       },
     ]);
   };
+  const openReport = (id: number) => {
+    setReportReason(null);
+    setReportId(id);
+  };
+  const submitReport = () => {
+    if (reportId === null || !reportReason) return;
+    report.mutate(
+      { id: reportId, reason: REPORT_REASONS[reportReason] },
+      {
+        onSuccess: () => {
+          setReportId(null);
+          showToast(m.reported);
+        },
+        onError: (e) => {
+          if (isConflict(e)) setReportId(null);
+          showToast(isConflict(e) ? m.alreadyReported : m.reportFailed);
+        },
+      },
+    );
+  };
+  const reviewFail = (e: Error) => showToast(isConflict(e) ? m.recipeChanged : m.actionFailed);
+  const confirmRecipeDelete = (id: number) =>
+    Alert.alert(m.recipeDeleteTitle, undefined, [
+      { text: m.cancel, style: 'cancel' },
+      {
+        text: m.delete,
+        style: 'destructive',
+        onPress: () => removeRecipe.mutate(id, { onError: () => showToast(m.deleteFailed) }),
+      },
+    ]);
   const confirmDelete = (id: number) =>
     Alert.alert(m.deleteTitle, m.deleteBody, [
       { text: m.cancel, style: 'cancel' },
@@ -263,13 +310,13 @@ export function KnowhowPage() {
             />
           </View>
         )}
-        {tab === 'recipe' && pendingRecipes.length > 0 && (
+        {tab === 'recipe' && pendingRecipes.length + rejectedRecipes.length > 0 && (
           <View className="mb-3">
             <SectionTitle>{m.pendingTitle}</SectionTitle>
             <ListCard>
               {pendingRecipes.map((r, i) => {
                 const mine = r.authorMemberId === myId;
-                const fail = () => showToast(m.actionFailed);
+                const target = { id: r.id, version: r.version };
                 return (
                   <Row
                     key={r.id}
@@ -283,14 +330,14 @@ export function KnowhowPage() {
                         </Text>
                       ) : (
                         <View className="flex-row gap-2">
-                          <MiniBtn onPress={() => reject.mutate(r.id, { onError: fail })}>
+                          <MiniBtn onPress={() => reject.mutate(target, { onError: reviewFail })}>
                             {m.reject}
                           </MiniBtn>
                           <MiniBtn
                             onPress={() =>
-                              approve.mutate(r.id, {
+                              approve.mutate(target, {
                                 onSuccess: () => showToast(m.approved),
-                                onError: fail,
+                                onError: reviewFail,
                               })
                             }>
                             {m.approve}
@@ -301,11 +348,24 @@ export function KnowhowPage() {
                   />
                 );
               })}
+              {rejectedRecipes.map((r, i) => (
+                <Row
+                  key={r.id}
+                  divider={pendingRecipes.length + i > 0}
+                  title={r.title}
+                  sub={m.rejectedMine}
+                  right={<MiniBtn onPress={() => confirmRecipeDelete(r.id)}>{m.delete}</MiniBtn>}
+                />
+              ))}
             </ListCard>
           </View>
         )}
         {tab === 'recipe' &&
-          (rl.length === 0 ? (
+          (familyList.isPending ? (
+            <Skeleton variant="tiles" />
+          ) : familyList.isError ? (
+            <ErrorState onRetry={() => familyList.refetch()} />
+          ) : rl.length === 0 ? (
             <Empty />
           ) : (
             <TileGrid>
@@ -333,6 +393,10 @@ export function KnowhowPage() {
               sub={m.tipShareSub}
               onPress={() => router.push('/knowhow/write')}
             />
+            {tcat === 'mine' && myTipsQuery.isPending && <Skeleton variant="list" />}
+            {tcat === 'mine' && myTipsQuery.isError && (
+              <ErrorState onRetry={() => myTipsQuery.refetch()} />
+            )}
             {tcat === 'mine' &&
               ml.map((t) => (
                 <View key={t.id} className="rounded-card bg-card px-5 pb-4 pt-5">
@@ -405,7 +469,14 @@ export function KnowhowPage() {
                         {t.reason}
                       </Text>
                       <View className="mt-2.5 flex-row gap-2">
-                        <MiniBtn icon="pencil" onPress={() => router.push('/knowhow/write')}>
+                        <MiniBtn
+                          icon="pencil"
+                          onPress={() =>
+                            router.push({
+                              pathname: '/knowhow/write',
+                              params: { id: String(t.id) },
+                            })
+                          }>
                           {m.resubmit}
                         </MiniBtn>
                         <MiniBtn onPress={() => confirmDelete(t.id)}>{m.delete}</MiniBtn>
@@ -414,8 +485,11 @@ export function KnowhowPage() {
                   )}
                 </View>
               ))}
-            {tcat === 'mine' && ml.length === 0 && <EmptyNote>{m.noMine}</EmptyNote>}
+            {tcat === 'mine' && myTipsQuery.isSuccess && ml.length === 0 && (
+              <EmptyNote>{m.noMine}</EmptyNote>
+            )}
             {tcat !== 'mine' && feed.isPending && <Skeleton variant="list" />}
+            {tcat !== 'mine' && feed.isError && <ErrorState onRetry={() => feed.refetch()} />}
             {tcat !== 'mine' &&
               tl.map((t) => (
                 <View key={t.id} className="rounded-card bg-card px-5 pb-3 pt-5">
@@ -474,43 +548,62 @@ export function KnowhowPage() {
                         {t.saves > 0 ? t.saves.toLocaleString() : t.saved ? m.saved : m.save}
                       </Text>
                     </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() =>
-                        report.mutate(
-                          { id: Number(t.id), reason: '부적절한 내용' },
-                          {
-                            onSuccess: () => showToast(m.reported),
-                            onError: () => showToast(m.reportFailed),
-                          },
-                        )
-                      }
-                      className="ml-auto h-9 flex-row items-center gap-1 px-2 active:opacity-70">
-                      <Icon name="flag" size={14} className="text-text-off" />
-                      <Text variant="sub" tone="textOff">
-                        {m.report}
-                      </Text>
-                    </Pressable>
                     {feed.raw.find((x) => String(x.id) === t.id)?.memberId !== myId && (
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={() => confirmBlock(t.id)}
-                        className="h-9 flex-row items-center gap-1 px-2 active:opacity-70">
-                        <Icon name="close" size={14} className="text-text-off" />
-                        <Text variant="sub" tone="textOff">
-                          {m.block}
-                        </Text>
-                      </Pressable>
+                      <>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => openReport(Number(t.id))}
+                          className="ml-auto h-9 flex-row items-center gap-1 px-2 active:opacity-70">
+                          <Icon name="flag" size={14} className="text-text-off" />
+                          <Text variant="sub" tone="textOff">
+                            {m.report}
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => confirmBlock(t.id)}
+                          className="h-9 flex-row items-center gap-1 px-2 active:opacity-70">
+                          <Icon name="close" size={14} className="text-text-off" />
+                          <Text variant="sub" tone="textOff">
+                            {m.block}
+                          </Text>
+                        </Pressable>
+                      </>
                     )}
                   </View>
                 </View>
               ))}
-            {tcat !== 'mine' && !feed.isPending && tl.length === 0 && (
+            {tcat !== 'mine' && !feed.isPending && !feed.isError && tl.length === 0 && (
               <EmptyNote>{tcat === 'saved' ? m.noSaved : m.noTips}</EmptyNote>
             )}
           </View>
         )}
       </StateGate>
+      <Sheet visible={reportId !== null} onClose={() => !report.isPending && setReportId(null)}>
+        <Text variant="head">{m.reportTitle}</Text>
+        <Text variant="sub" tone="text2" className="mt-1.5">
+          {m.reportBody}
+        </Text>
+        <View className="mt-4 flex-row flex-wrap gap-2">
+          {REPORT_KEYS.map((k) => (
+            <Pill key={k} size="md" on={reportReason === k} onPress={() => setReportReason(k)}>
+              {m.reportReasons[k]}
+            </Pill>
+          ))}
+        </View>
+        <View className="mt-6 flex-row gap-2">
+          <View className="flex-1">
+            <Cta tone="fill" onPress={() => setReportId(null)}>
+              {m.cancel}
+            </Cta>
+          </View>
+          <View className="flex-1">
+            <Cta tone="danger" disabled={!reportReason || report.isPending} onPress={submitReport}>
+              {m.report}
+            </Cta>
+          </View>
+        </View>
+      </Sheet>
     </Screen>
   );
 }
