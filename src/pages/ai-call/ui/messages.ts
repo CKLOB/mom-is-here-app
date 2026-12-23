@@ -13,7 +13,9 @@ export const messages = defineMessages({
     title: 'AI 엄빠 통화',
     callTo: (n: string) => `${n}에게 전화하기`,
     introTitle: 'AI 엄빠와 통화해요',
-    introSub: '물어보고 싶은 걸 말로 편하게 이야기해요. 통화는 녹음하지 않아요.',
+    introSub: '물어보고 싶은 걸 말로 편하게 이야기해요.',
+    memoNote:
+      '통화 음성과 전체 대화는 저장하지 않아요. 통화 요약과 정한 일만 90일 동안 보관하고 다음 대화에 써요.',
     aiNote: 'AI가 말하는 통화예요. 실제 부모님이 아니고, 건강·안전 판단은 대신해 주지 않아요.',
     leave: '나가기',
     failedTitle: '통화를 이어가지 못했어요',
@@ -58,7 +60,9 @@ export const messages = defineMessages({
     title: 'Mom & Dad AI call',
     callTo: (n: string) => `Call ${n}`,
     introTitle: 'Call Mom & Dad AI',
-    introSub: "Just talk about whatever you want to ask. Calls aren't recorded.",
+    introSub: 'Just talk about whatever you want to ask.',
+    memoNote:
+      "We don't save call audio or the full conversation. We keep only a summary and what you decided for 90 days, to use in later chats.",
     aiNote:
       "This call is with an AI, not your real parents. It can't make health or safety decisions for you.",
     leave: 'Leave',
@@ -104,7 +108,9 @@ export const messages = defineMessages({
     title: 'ママパパAI通話',
     callTo: (n: string) => `${n}に電話する`,
     introTitle: 'ママパパAIと通話しよう',
-    introSub: '聞きたいことを気軽に話してください。通話は録音しません。',
+    introSub: '聞きたいことを気軽に話してください。',
+    memoNote:
+      '通話の音声と会話の全文は保存しません。要約と決めたことだけを90日間保管し、次の会話に使います。',
     aiNote: 'AIが話す通話です。実際の親ではなく、健康・安全の判断は代わりにできません。',
     leave: '退出',
     failedTitle: '通話を続けられませんでした',
