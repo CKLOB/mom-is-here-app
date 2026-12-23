@@ -7,7 +7,7 @@ export const messages = defineMessages({
     loginFailed: '로그인하지 못했어요. 다시 시도해 주세요',
     headline: '혼자 살아도,\n다 혼자 할 필요는 없어',
     intro: [
-      ['오늘 할 일을 먼저 알려줘요', '일정 · 날씨 · 집안일 기록을 보고'],
+      ['오늘 일정을 먼저 알려줘요', '일정 · 날씨 · 집안일 기록을 보고'],
       ['모르는 건 바로 물어봐요', '요리 · 세탁 · 청소 생활 질문'],
       ['가족 노하우는 원할 때만', '부모 등록 없이도 모든 기능을 써요'],
     ],
@@ -15,7 +15,7 @@ export const messages = defineMessages({
       ['어떻게 불러드릴까요?', '가족에게 보이는 이름이에요. 날씨를 볼 지역도 골라 주세요'],
       ['어떤 도움이 필요해요?', '고른 것부터 먼저 챙길게요'],
       ['어떤 말투가 편해요?', '비난하거나 창피 주는 말은 쓰지 않아요'],
-      ['생활 루틴을 알려줘요', '대충 맞아도 괜찮아요. 기록 보면서 맞춰갈게요'],
+      ['생활 반복 일정을 알려줘요', '대충 맞아도 괜찮아요. 기록 보면서 맞춰갈게요'],
       ['가까운 사람을 초대할까요?', '선택이에요. 안 해도 모든 기능을 써요'],
     ],
     areas: {
@@ -44,7 +44,7 @@ export const messages = defineMessages({
     trash: '분리수거 배출 요일',
     laundryRoutine: '빨래',
     trashRoutine: '분리수거',
-    routinesFailed: '고른 루틴을 모두 만들지 못했어요. 생활 탭에서 추가해 주세요',
+    routinesFailed: '고른 반복 일정을 모두 만들지 못했어요. 생활 탭에서 추가해 주세요',
     inviteLabel: (w: string) => `${w} 초대`,
     invite: '초대',
   },
@@ -54,7 +54,7 @@ export const messages = defineMessages({
     loginFailed: "Couldn't log in. Please try again",
     headline: "You live alone,\nbut you don't have to do it all alone",
     intro: [
-      ["Know today's tasks first", 'Based on your schedule, weather and chores'],
+      ["Know today's schedule first", 'Based on your schedule, weather and chores'],
       ['Ask anything right away', 'Cooking, laundry, cleaning and more'],
       ['Family know-how, only if you want', 'Every feature works without adding a parent'],
     ],
@@ -62,7 +62,7 @@ export const messages = defineMessages({
       ['What should we call you?', 'Your family will see this name. Pick a region for weather too'],
       ['What do you need help with?', "We'll start with what you pick"],
       ['Which tone feels right?', 'We never blame or shame you'],
-      ['Tell us your routine', "A rough guess is fine. We'll adjust as we go"],
+      ['Tell us what you repeat', "A rough guess is fine. We'll adjust as we go"],
       ['Invite someone close?', "It's optional. Every feature works without it"],
     ],
     areas: {
@@ -91,7 +91,7 @@ export const messages = defineMessages({
     trash: 'Recycling days',
     laundryRoutine: 'Laundry',
     trashRoutine: 'Recycling',
-    routinesFailed: "Couldn't create all your routines. Add them in the Life tab",
+    routinesFailed: "Couldn't create all your repeating events. Add them in the Life tab",
     inviteLabel: (w: string) => `Invite ${w}`,
     invite: 'Invite',
   },
@@ -101,7 +101,7 @@ export const messages = defineMessages({
     loginFailed: 'ログインできませんでした。もう一度お試しください',
     headline: '一人暮らしでも、\n全部一人でやらなくていい',
     intro: [
-      ['今日のタスクを先にお知らせ', '予定・天気・家事の記録をもとに'],
+      ['今日の予定を先にお知らせ', '予定・天気・家事の記録をもとに'],
       ['わからないことはすぐ質問', '料理・洗濯・掃除など暮らしの疑問'],
       ['家族のノウハウは必要なときだけ', '親を登録しなくても全機能を使えます'],
     ],
@@ -109,7 +109,10 @@ export const messages = defineMessages({
       ['何とお呼びしましょうか？', '家族に表示される名前です。天気を見る地域も選んでください'],
       ['どんな手助けが必要ですか？', '選んだものから先にお手伝いします'],
       ['どんな話し方がいいですか？', '責めたり恥ずかしい思いをさせる言葉は使いません'],
-      ['生活ルーティンを教えてください', 'だいたいで大丈夫です。記録を見ながら合わせていきます'],
+      [
+        '生活繰り返しの予定を教えてください',
+        'だいたいで大丈夫です。記録を見ながら合わせていきます',
+      ],
       ['身近な人を招待しますか？', '任意です。しなくても全機能を使えます'],
     ],
     areas: {
@@ -138,7 +141,7 @@ export const messages = defineMessages({
     trash: '資源ごみの日',
     laundryRoutine: '洗濯',
     trashRoutine: '分別ゴミ',
-    routinesFailed: '選んだルーティンをすべて作れませんでした。生活タブで追加してください',
+    routinesFailed: '選んだ繰り返しの予定をすべて作れませんでした。生活タブで追加してください',
     inviteLabel: (w: string) => `${w}を招待`,
     invite: '招待',
   },

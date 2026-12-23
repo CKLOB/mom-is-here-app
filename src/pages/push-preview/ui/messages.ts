@@ -18,10 +18,10 @@ export const messages = defineMessages({
     intensity: '잔소리 강도',
     nagSection: '잔소리',
     nagNote: (limit: number) =>
-      `매시 정각에 할 때가 지난 루틴을 살펴보고 알려줘요. 같은 루틴은 하루 한 번, 하루 최대 ${limit}회까지만 보내요.`,
+      `매시 정각에 할 때가 지난 반복 일정을 살펴보고 알려줘요. 같은 반복 일정은 하루 한 번, 하루 최대 ${limit}회까지만 보내요.`,
     quiet: (from: string, to: string) => `조용한 시간 ${from}~${to}`,
     quietNote:
-      '이 시간에는 잔소리를 보내지 않아요. 그때까지 루틴이 남아 있으면 조용한 시간이 끝난 뒤에 보내요.',
+      '이 시간에는 잔소리를 보내지 않아요. 그때까지 반복 일정이 남아 있으면 조용한 시간이 끝난 뒤에 보내요.',
     familySection: '가족',
     parentAnswered: '부모님이 질문에 답했어요.',
     childAsked: '자녀가 생활 질문을 보냈어요. 답변을 남겨 주세요.',
@@ -47,10 +47,10 @@ export const messages = defineMessages({
     intensity: 'Nudge strength',
     nagSection: 'Nudges',
     nagNote: (limit: number) =>
-      `Every hour on the hour, we check for overdue routines. Each routine is sent once a day, up to ${limit} a day.`,
+      `Every hour on the hour, we check for overdue repeating events. Each repeating event is sent once a day, up to ${limit} a day.`,
     quiet: (from: string, to: string) => `Quiet hours ${from}–${to}`,
     quietNote:
-      "No nudges during this time. If a routine is still undone, we'll send it after quiet hours end.",
+      "No nudges during this time. If a repeating event is still undone, we'll send it after quiet hours end.",
     familySection: 'Family',
     parentAnswered: 'Your parent answered your question.',
     childAsked: 'Your child sent a question. Please leave an answer.',
@@ -76,10 +76,10 @@ export const messages = defineMessages({
     intensity: 'リマインドの強さ',
     nagSection: 'リマインド',
     nagNote: (limit: number) =>
-      `毎時ちょうどに、期限を過ぎたルーティンを確認してお知らせします。同じルーティンは1日1回、1日最大${limit}回まで送ります。`,
+      `毎時ちょうどに、期限を過ぎた繰り返しの予定を確認してお知らせします。同じ繰り返しの予定は1日1回、1日最大${limit}回まで送ります。`,
     quiet: (from: string, to: string) => `おやすみ時間 ${from}〜${to}`,
     quietNote:
-      'この時間はリマインドを送りません。ルーティンが残っていれば、おやすみ時間が終わってから送ります。',
+      'この時間はリマインドを送りません。繰り返しの予定が残っていれば、おやすみ時間が終わってから送ります。',
     familySection: '家族',
     parentAnswered: '親が質問に答えました。',
     childAsked: '子どもが生活の質問を送りました。回答を残してください。',
