@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
+import { useConnections } from '@/entities/connection';
 import { StateGate, useStore, type Question } from '@/entities/demo';
 import { MainHeader } from '@/features/main-header';
 import {
@@ -103,15 +104,21 @@ function Letters() {
   const list = box === 'got' ? got : sent;
   const received = useReceivedLetters().letters;
   const toReply = received.filter((q) => q.status === 'waiting').length;
+  const iAmParent = (useConnections().data ?? []).some(
+    (c) =>
+      c.relationType === 'PARENT' &&
+      c.parentMemberId != null &&
+      c.parentMemberId !== c.counterpartMemberId,
+  );
 
   return (
     <View>
       <View className="gap-3 pt-4">
-        {received.length > 0 && (
+        {(received.length > 0 || iAmParent) && (
           <Banner
             icon="bubbleFill"
-            title={toReply ? t.toReply(toReply) : t.received}
-            sub={toReply ? t.toReplySub : t.receivedSub}
+            title={toReply ? t.toReply(toReply) : t.parentHome}
+            sub={toReply ? t.toReplySub : t.parentHomeSub}
             onPress={() => router.push('/parent')}
           />
         )}

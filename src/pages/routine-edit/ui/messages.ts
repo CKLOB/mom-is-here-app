@@ -16,7 +16,7 @@ export const messages = defineMessages({
     cycle: '얼마나 자주?',
     lastDone: '마지막으로 한 날',
     unknownNote:
-      '괜찮아요. 일단 짐작으로 잡아두고 ‘추정’으로 표시할게요. 한 번 완료하면 기록으로 바뀌어요.',
+      '괜찮아요. 일단 대략 잡아두고 ‘추정’으로 표시할게요. 한 번 완료하면 기록으로 바뀌어요.',
     remind: '차례가 되면 알려주기',
     remindSub: '잔소리 · 알림 설정의 강도와 조용한 시간을 따라요',
     remindLabel: '차례 알림',

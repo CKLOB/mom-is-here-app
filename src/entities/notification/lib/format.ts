@@ -32,6 +32,8 @@ export function resolveDeepLink(
 ): string {
   if (!link) return '/';
   if (link === '/routines') return '/?tab=routine';
+  if (link === '/family') return '/family';
+  if (link === '/knowhow/mine') return '/knowhow?tab=tips&mine=1';
   if (link.startsWith('/family/questions/')) {
     const id = link.slice('/family/questions/'.length);
     return receivedQuestionIds.has(id) ? `/parent/reply/${id}` : '/family';

@@ -9,6 +9,7 @@ export const messages = defineMessages({
     declinedDemo:
       "자녀에게는 '아직 수락하지 않음'으로만 보여요. 링크는 7일 동안 다시 열 수 있어요.",
     lookAgain: '다시 볼게요',
+    goHome: '홈으로 가기',
     perks: {
       send: ['질문에 답장하기', '자녀가 보낸 생활 질문에 글이나 말로 답해요'],
       image: ['소식 보기', (name: string) => `자녀가 ${name}에게 공유한 글만 보여요`],
@@ -42,6 +43,7 @@ export const messages = defineMessages({
     declinedCode: 'To connect again, ask the person who invited you for a new link.',
     declinedDemo: 'Your child only sees "not accepted yet." You can reopen the link for 7 days.',
     lookAgain: 'Look again',
+    goHome: 'Go to home',
     perks: {
       send: ['Reply to questions', 'Answer life questions from your child in writing or by voice'],
       image: ['See updates', (name: string) => `Only posts your child shared with ${name}`],
@@ -77,6 +79,7 @@ export const messages = defineMessages({
     declinedDemo:
       '子どもには「まだ承認していない」とだけ表示されます。リンクは7日間もう一度開けます。',
     lookAgain: 'もう一度見る',
+    goHome: 'ホームへ',
     perks: {
       send: ['質問に返事する', '子どもからの生活の質問に、文字や声で答えます'],
       image: ['近況を見る', (name: string) => `子どもが${name}に共有した投稿だけ見えます`],

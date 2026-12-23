@@ -322,15 +322,15 @@ export function Today({ onListLayout, onScrollToList }: Props) {
           art={<Illust name="basket" size={84} />}
           label={t.shopping}
           title={t.shopLeft(shopLeft)}
-          date={t.shopSample}
+          date={t.shopOpen}
           onPress={() => router.push('/shopping')}
         />
         <Tile
           art={<Illust name="letter" size={84} />}
-          label="From."
-          title={t.letterSample}
-          date="2026.12.02"
-          onPress={() => router.push('/family')}
+          label="To."
+          title={t.askTile}
+          date={t.askTileSub}
+          onPress={() => router.push('/family/ask')}
         />
       </TileGrid>
       <Sheet visible={!!editing} onClose={() => setEditing(null)}>

@@ -4,10 +4,10 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 export const messages = defineMessages({
   ko: {
-    title: '짐작한 생활 패턴',
-    heading: '완료 기록으로\n생활 패턴을 짐작했어요',
-    body: '기기 없이 동작해서 세탁물 양이나 재고는 볼 수 없어요. ‘관측’은 내가 완료한 기록으로 계산한 주기이고, ‘짐작’은 아직 기록이 부족해 처음 정한 주기예요.',
-    emptyTitle: '아직 짐작할 기록이 없어요',
+    title: '내 생활 주기',
+    heading: '완료한 기록으로\n생활 주기를 계산했어요',
+    body: '‘기록’은 내가 완료한 날로 계산한 주기예요. ‘추정’은 아직 기록이 적어 처음 정해 둔 주기라, 맞는지 확인해 주세요.',
+    emptyTitle: '아직 계산할 기록이 없어요',
     emptySub: '루틴을 만들고 할 때마다 완료하면 주기를 계산해요',
     newRoutine: '루틴 만들기',
     date: (mo: number, d: number) => `${mo}월 ${d}일`,

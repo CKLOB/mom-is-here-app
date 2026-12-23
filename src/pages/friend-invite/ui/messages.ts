@@ -13,6 +13,7 @@ export const messages = defineMessages({
     declinedDemo: (rel: string) =>
       `${rel}에게는 '아직 수락하지 않음'으로만 보여요. 링크는 7일 동안 다시 열 수 있어요.`,
     lookAgain: '다시 볼게요',
+    goHome: '홈으로 가기',
     startApp: '나도 엄마왔다 시작하기',
     demoBack: '데모: 원래 화면으로',
     connectedTitle: (rel: string) => `${rel}와 연결됐어요`,
@@ -44,6 +45,7 @@ export const messages = defineMessages({
     declinedDemo: (rel: string) =>
       `Only "not accepted yet" is shown to ${rel}. You can reopen the link for 7 days.`,
     lookAgain: 'Look again',
+    goHome: 'Go to home',
     startApp: 'Start using Mom Is Here',
     demoBack: 'Demo: back to my screen',
     connectedTitle: (rel: string) => `Connected with ${rel}`,
@@ -76,6 +78,7 @@ export const messages = defineMessages({
     declinedDemo: (rel: string) =>
       `${rel}には「まだ承認していない」とだけ表示されます。リンクは7日間もう一度開けます。`,
     lookAgain: 'もう一度見る',
+    goHome: 'ホームへ',
     startApp: '「ママが来た」をはじめる',
     demoBack: 'デモ：元の画面へ',
     connectedTitle: (rel: string) => `${rel}とつながりました`,
