@@ -32,6 +32,7 @@ import {
 } from '@/shared/ui';
 
 import { CalendarView } from './calendar-view';
+import { CycleSuggestionCard } from './cycle-suggestion-card';
 import { useLast } from './event-row';
 import { messages } from './messages';
 
@@ -67,20 +68,12 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
       },
     );
   const list = routines.data ?? [];
-  const guessed = list.filter((c) => c.source === 'ESTIMATED').length;
   const actShown = useLast(act);
   return (
     <>
       {view === 'chores' ? (
         <View>
-          {guessed > 0 && (
-            <Banner
-              icon="sparkleFill"
-              title={t.guessedTitle(guessed)}
-              sub={t.guessedSub}
-              onPress={() => router.push('/my/patterns')}
-            />
-          )}
+          <CycleSuggestionCard routines={list} />
           <View className="mt-3">
             {routines.isPending ? (
               <Skeleton variant="list" />
@@ -144,6 +137,12 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
               title={t.addRoutine}
               sub={t.addRoutineSub}
               onPress={() => router.push('/routine/new')}
+            />
+            <Banner
+              icon="sparkleFill"
+              title={t.patternsBanner}
+              sub={t.patternsBannerSub}
+              onPress={() => router.push('/my/patterns')}
             />
             <Banner
               icon="pouch"
