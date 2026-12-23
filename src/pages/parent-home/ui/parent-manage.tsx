@@ -2,12 +2,12 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Alert, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
-import { useReleaseClone } from '@/entities/clone';
+import { useReleaseClone, useSetCloneEnabled } from '@/entities/clone';
 import { useConnectionActions } from '@/entities/connection';
 import { useStore } from '@/entities/demo';
 import { useDeleteVoice, useMyVoice } from '@/entities/voice-clone';
 import { usePeople } from '@/features/family';
-import { useParentClone } from '@/features/parent-clone';
+import { useMyActiveClones, useParentClone } from '@/features/parent-clone';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
 import { Cta, Icon, ListCard, SectionTitle, Sheet, Text, Toggle } from '@/shared/ui';
@@ -50,6 +50,16 @@ export function ParentManage({ me }: { me: string }) {
   const hasVoice = !!voice?.registered;
   const { clone } = useParentClone();
   const release = useReleaseClone();
+  const activeClones = useMyActiveClones();
+  const setEnabled = useSetCloneEnabled();
+  const toggleAi = (id: number, on: boolean) =>
+    setEnabled.mutate(
+      { id, enabled: on },
+      {
+        onSuccess: () => showToast(on ? t.aiOnDone : t.aiOffDone),
+        onError: () => showToast(t.aiToggleFailed),
+      },
+    );
   const stopAi = () =>
     Alert.alert(t.stopAiTitle, t.stopAiBody, [
       { text: t.cancel, style: 'cancel' },
@@ -69,6 +79,7 @@ export function ParentManage({ me }: { me: string }) {
   const [picked, setPicked] = useState<string | null>(null);
   const { people, isPending, isError } = usePeople();
   const children = people.filter((p) => p.role === 'CHILD');
+  const childName = (memberId: number) => children.find((p) => p.memberId === memberId)?.name;
   const target = children.length === 1 ? children[0] : children.find((p) => p.id === picked);
   const { remove } = useConnectionActions();
   const openLeave = () => {
@@ -114,6 +125,31 @@ export function ParentManage({ me }: { me: string }) {
           </View>
           <Icon name="chevronRight" size={20} className="text-text-off" />
         </Pressable>
+        {activeClones.map((c) => {
+          const on = c.enabled !== false;
+          const who = activeClones.length > 1 ? childName(c.childMemberId) : undefined;
+          return (
+            // ds-ok: 리스트 행 구분선
+            <View key={c.id} className="border-t border-divider px-5 py-4">
+              <View className="flex-row items-center gap-3">
+                <View className="flex-1">
+                  <Text weight="medium">{who ? t.useAiFor(who) : t.useAi}</Text>
+                  <Text variant="sub" tone="text3">
+                    {on ? t.useAiOn : t.useAiOff}
+                  </Text>
+                </View>
+                <Toggle
+                  label={t.useAi}
+                  on={on}
+                  onChange={() => !setEnabled.isPending && toggleAi(c.id, !on)}
+                />
+              </View>
+              <Text variant="sub" tone="text3" className="mt-2">
+                {t.useAiNote}
+              </Text>
+            </View>
+          );
+        })}
         {clone && clone.status !== 'RELEASED' && (
           <Pressable
             accessibilityRole="button"

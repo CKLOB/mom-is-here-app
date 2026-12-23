@@ -11,7 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSpeak, useTranscribe } from '@/entities/ai-voice';
-import { parentName, useClones } from '@/entities/clone';
+import { isUsableClone, parentName, useClones } from '@/entities/clone';
 import {
   resolvePartner,
   useAiChat,
@@ -75,7 +75,7 @@ export function ParentsPage() {
   const setMicPerm = (v: 'denied') => useStore.getState().setPerm('mic', v);
   const setFeedback = useStore((s) => s.setFeedback);
   const clones = useClones();
-  const activeClone = clones.data?.find((c) => c.status === 'ACTIVE');
+  const activeClone = clones.data?.find(isUsableClone);
 
   const [history, setHistory] = useState(false);
   const [report, setReport] = useState<string | null>(null);

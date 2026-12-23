@@ -1,4 +1,4 @@
-import { useClones } from '@/entities/clone';
+import { isUsableClone, useClones } from '@/entities/clone';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -298,7 +298,7 @@ function Feed() {
   const { people } = usePeople();
   const noFamily = useNoFamily();
   const activeClones = new Set(
-    (useClones().data ?? []).filter((c) => c.status === 'ACTIVE').map((c) => c.parentMemberId),
+    (useClones().data ?? []).filter(isUsableClone).map((c) => c.parentMemberId),
   );
   const [invite, setInvite] = useState(false);
   const [menu, setMenu] = useState<{ post: SharedPost; key: number } | null>(null);
