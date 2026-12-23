@@ -37,5 +37,6 @@ public class CheckInCallSubscriber: ExpoAppDelegateSubscriber, PKPushRegistryDel
       checkInCallId: data["type"] as? String == "CHECK_IN_CALL" ? id : nil,
       callerName: name,
       completion: completion)
+    ReactHostStarter.startIfNeeded()
   }
 }
