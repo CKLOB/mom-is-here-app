@@ -9,7 +9,7 @@ import {
   useTodaySummary,
   type BriefingItem,
 } from '@/entities/briefing';
-import { useToday } from '@/entities/calendar';
+import { useToday, weatherKind, type WeatherKind } from '@/entities/calendar';
 import { parentName, useClones } from '@/entities/clone';
 import { BasisTag, useStore, useStyles, type CalEvent } from '@/entities/demo';
 import {
@@ -41,10 +41,19 @@ import {
   Text,
   Tile,
   TileGrid,
+  type IllustName,
 } from '@/shared/ui';
 
 import { EventRow, useConfirmDeleteEvent, useLast } from './event-row';
 import { messages } from './messages';
+
+const WEATHER_ILLUST: Record<WeatherKind | 'none', IllustName> = {
+  rain: 'umbrella',
+  snow: 'snow',
+  clear: 'sun',
+  cloudy: 'cloud',
+  none: 'calendar',
+};
 
 const hm = (iso: string) => {
   const d = new Date(iso);
@@ -125,9 +134,17 @@ export function Today({ onListLayout, onScrollToList }: Props) {
           title={
             weather
               ? t.heroWeather(weather.summary, Math.round(weather.temperatureCelsius))
-              : t.heroDefault
+              : snapshot.isPending
+                ? t.heroDefault
+                : t.heroNoWeather
           }
-          art={<Illust name={weather ? 'umbrella' : 'calendar'} size={112} glow />}
+          art={
+            <Illust
+              name={WEATHER_ILLUST[(weather && weatherKind(weather.summary)) || 'none']}
+              size={112}
+              glow
+            />
+          }
           cta={left || list.length === 0 ? t.heroCta(left) : t.heroAllDone}
           onCta={onScrollToList}
         />
