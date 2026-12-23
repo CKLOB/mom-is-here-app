@@ -1,5 +1,6 @@
 import type {
   AskParentSuggestion,
+  ChatAction,
   ChatMessage,
   ChatSource,
   FamilySource,
@@ -24,6 +25,7 @@ export type ChatView =
       sources: SourceView[];
       tasks: SuggestedTask[];
       askParent?: AskParentSuggestion | null;
+      actions: ChatAction[];
       safety: boolean;
     }
   | { kind: 'failed'; key: string; pendingKey: string; reason: string };
@@ -70,6 +72,7 @@ export function toChatViews(messages: ChatMessage[], pending: PendingQuestion[])
       sources: [...m.sources.map(fromSource), ...fromFamily(m.familySources)],
       tasks: m.suggestedTasks,
       askParent: m.askParent,
+      actions: m.actions ?? [],
       safety: HEALTH.test(lastQuestion),
     });
   }
