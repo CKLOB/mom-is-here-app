@@ -2,7 +2,8 @@
   "ios": {
     "CFBundleDisplayName": "ママが来た",
     "NSMicrophoneUsageDescription": "音声での質問、ママパパAIとの通話、親の声の登録にマイクを使います。",
-    "NSPhotoLibraryUsageDescription": "共有する写真を選ぶために写真ライブラリへのアクセスが必要です。"
+    "NSCameraUsageDescription": "冷蔵庫の写真を撮って家にある材料を探すためにカメラを使います。",
+    "NSPhotoLibraryUsageDescription": "共有する写真や冷蔵庫の写真を選ぶために写真ライブラリへのアクセスが必要です。"
   },
   "android": {
     "app_name": "ママが来た"
