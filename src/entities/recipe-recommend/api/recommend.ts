@@ -9,6 +9,8 @@ export type RecipeAmount = {
   unit?: string | null;
 };
 
+export type UnusedIngredient = { name: string; reason: 'NOT_USED' | 'NOT_FOOD' };
+
 export type RecipeRecommendation = {
   source: 'FAMILY' | 'COMMON';
   familyRecipeId?: number | null;
@@ -17,6 +19,8 @@ export type RecipeRecommendation = {
   missingIngredients: RecipeAmount[];
   steps: string[];
   cookMinutes?: number | null;
+  usedIngredients?: string[] | null;
+  unusedIngredients?: UnusedIngredient[] | null;
 };
 
 export type RecommendBody = { ingredients: string[]; maxCookMinutes?: number };

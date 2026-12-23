@@ -50,6 +50,25 @@ const merge = (list: string[], more: string[]) =>
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/knowhow?tab=recipe'));
 
+function UsedLine({ used, unused }: { used: string[]; unused: string[] }) {
+  const t = useT(messages);
+  if (used.length === 0 && unused.length === 0) return null;
+  return (
+    <View className="gap-0.5 rounded-inset bg-inset px-3 py-2.5">
+      {used.length > 0 && (
+        <Text variant="sub" tone="text2">
+          {t.usedIt(used.join(', '))}
+        </Text>
+      )}
+      {unused.length > 0 && (
+        <Text variant="sub" tone="text3">
+          {t.notUsed(unused.join(', '))}
+        </Text>
+      )}
+    </View>
+  );
+}
+
 function Result({ r }: { r: RecipeRecommendation }) {
   const t = useT(messages);
   const showToast = useStore((s) => s.showToast);
@@ -74,6 +93,14 @@ function Result({ r }: { r: RecipeRecommendation }) {
           {r.ingredients.map(amountLabel).join(', ')}
         </Text>
       </View>
+      {(!!r.usedIngredients || !!r.unusedIngredients) && (
+        <UsedLine
+          used={r.usedIngredients ?? []}
+          unused={(r.unusedIngredients ?? [])
+            .filter((u) => u.reason === 'NOT_USED')
+            .map((u) => u.name)}
+        />
+      )}
       {r.missingIngredients.length > 0 && (
         <View>
           <Text variant="meta" tone="accent">
@@ -176,9 +203,18 @@ export function RecipeRecommendPage() {
   const error =
     recommend.error instanceof ApiError && recommend.error.status === 503
       ? t.unavailable
-      : recommend.isError
-        ? t.error
-        : null;
+      : recommend.error instanceof ApiError && recommend.error.status === 422
+        ? recommend.error.message || t.notFoodAll
+        : recommend.isError
+          ? t.error
+          : null;
+  const notFood = [
+    ...new Set(
+      (recommend.data ?? []).flatMap((r) =>
+        (r.unusedIngredients ?? []).filter((u) => u.reason === 'NOT_FOOD').map((u) => u.name),
+      ),
+    ),
+  ];
   const unsure = (found?.candidates ?? []).filter((c) => c.uncertain).map((c) => c.name);
   const scanNote = !found
     ? null
@@ -307,6 +343,7 @@ export function RecipeRecommendPage() {
         ) : (
           <>
             <SectionTitle>{t.results}</SectionTitle>
+            {notFood.length > 0 && <Note className="mb-3">{t.notFood(notFood.join(', '))}</Note>}
             <View className={cn('gap-3')}>
               {recommend.data.map((r, i) => (
                 <Result key={`${r.source}-${r.title}-${i}`} r={r} />
