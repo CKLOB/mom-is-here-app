@@ -10,6 +10,7 @@ import { useMyParentName } from '@/features/parent-clone';
 import { useFamilyRecipeList } from '@/features/knowledge';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
+import { useMyMemberId } from '@/shared/lib/member-id';
 import {
   Avatar,
   Banner,
@@ -59,6 +60,7 @@ function ParentTop({ me }: { me: string }) {
 export function ParentHomePage() {
   const t = useT(messages).home;
   const me = useMyParentName();
+  const myId = useMyMemberId();
   const { letters: questions } = useReceivedLetters();
   const received = useReceivedPosts();
   const { people } = usePeople();
@@ -162,30 +164,39 @@ export function ParentHomePage() {
         <>
           <SectionTitle>{t.pendingRecipes}</SectionTitle>
           <ListCard>
-            {pending.map((r, i) => (
-              <Row
-                key={r.id}
-                divider={i > 0}
-                title={r.title}
-                sub={t.pendingSub}
-                right={
-                  <View className="flex-row gap-2">
-                    <MiniBtn onPress={() => reject.mutate(r.id, { onError: fail })}>
-                      {t.reject}
-                    </MiniBtn>
-                    <MiniBtn
-                      onPress={() =>
-                        approve.mutate(r.id, {
-                          onSuccess: () => showToast(t.approved),
-                          onError: fail,
-                        })
-                      }>
-                      {t.approve}
-                    </MiniBtn>
-                  </View>
-                }
-              />
-            ))}
+            {pending.map((r, i) => {
+              const canReview = myId !== null && r.authorMemberId !== myId;
+              return (
+                <Row
+                  key={r.id}
+                  divider={i > 0}
+                  title={r.title}
+                  sub={canReview ? t.pendingSub : t.pendingMine}
+                  right={
+                    canReview ? (
+                      <View className="flex-row gap-2">
+                        <MiniBtn onPress={() => reject.mutate(r.id, { onError: fail })}>
+                          {t.reject}
+                        </MiniBtn>
+                        <MiniBtn
+                          onPress={() =>
+                            approve.mutate(r.id, {
+                              onSuccess: () => showToast(t.approved),
+                              onError: fail,
+                            })
+                          }>
+                          {t.approve}
+                        </MiniBtn>
+                      </View>
+                    ) : (
+                      <Text variant="sub" weight="medium" tone="text3">
+                        {t.waiting}
+                      </Text>
+                    )
+                  }
+                />
+              );
+            })}
           </ListCard>
         </>
       )}
@@ -203,7 +214,7 @@ export function ParentHomePage() {
                 label={t.toLabel}
                 title={q.text}
                 date={q.answer ? t.replied : undefined}
-                onPress={() => showToast(q.answer ?? '')}
+                onPress={() => router.push(`/parent/reply/${q.id}`)}
               />
             ))}
           </TileGrid>
