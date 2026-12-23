@@ -53,6 +53,11 @@ export function useSharedPostActions() {
       },
       onSettled: refresh,
     }),
+    attachImage: useMutation({
+      mutationFn: ({ id, image }: { id: number; image: PostImageFile }) =>
+        attachPostImage(id, image),
+      onSettled: refresh,
+    }),
     remove: useMutation({
       mutationFn: deletePost,
       onMutate: (id: number) => optimistic((list) => list.filter((p) => p.id !== id)),
