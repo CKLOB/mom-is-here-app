@@ -8,6 +8,7 @@ export type StartAiCallBody = {
   voiceOwnerId?: number;
   personaId?: number;
   checkInCallId?: number;
+  deviceCapabilities?: string[];
 };
 
 export type StartAiCallResponse = {
