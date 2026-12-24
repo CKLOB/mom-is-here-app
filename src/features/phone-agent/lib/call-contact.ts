@@ -3,29 +3,46 @@ import { Linking } from 'react-native';
 
 export type ContactMatch = { name: string; number: string };
 
-const EMERGENCY =
-  /^(112|119|110|113|117|118|122|125|127|1301|1330|1366|1388|1393|1577-0199|109|129|182)$/;
+export type ContactSearch = { matches: ContactMatch[]; blocked: boolean };
+
+const MIN_DIGITS = 8;
+const PAID = /^060/;
 
 const clean = (n: string) => n.replace(/[^0-9+]/g, '');
 
+const local = (n: string) => clean(n).replace(/^(\+|00)82/, '0');
+
 export const isBlockedNumber = (n: string) => {
-  const c = clean(n);
-  return c.length < 8 || EMERGENCY.test(c);
+  const c = local(n);
+  return c.length < MIN_DIGITS || PAID.test(c);
 };
 
-export async function findContacts(name: string): Promise<ContactMatch[]> {
+const plain = (s: string) => s.replace(/\s+/g, '').toLowerCase();
+
+export async function findContacts(name: string): Promise<ContactSearch> {
   const list = await Contact.getAllDetails([ContactField.FULL_NAME, ContactField.PHONES], {
     name,
     limit: 20,
   });
-  const out: ContactMatch[] = [];
-  for (const c of list) {
+  const exact = list.filter((c) => plain(c.fullName ?? '') === plain(name));
+  const seen = new Set<string>();
+  const matches: ContactMatch[] = [];
+  let blocked = false;
+  for (const c of exact.length ? exact : list) {
     for (const p of c.phones ?? []) {
-      if (!p.number || isBlockedNumber(p.number)) continue;
-      out.push({ name: c.fullName ?? name, number: p.number });
+      if (!p.number) continue;
+      if (isBlockedNumber(p.number)) {
+        blocked = true;
+        continue;
+      }
+      const match = { name: c.fullName ?? name, number: p.number };
+      const key = `${match.name}${local(p.number)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      matches.push(match);
     }
   }
-  return out;
+  return { matches, blocked };
 }
 
 export const lastDigits = (n: string) => clean(n).slice(-4);
