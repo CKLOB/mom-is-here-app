@@ -9,6 +9,8 @@ if (!KAKAO_NATIVE_APP_KEY || !GOOGLE_IOS_URL_SCHEME) {
   );
 }
 
+const DEMO_BUILD = process.env.EXPO_PUBLIC_DEMO_BUILD === '1';
+
 const GOOGLE_SERVICES_FILE = process.env.GOOGLE_SERVICES_JSON ?? './google-services.json';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
@@ -46,5 +48,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       '@react-native-google-signin/google-signin',
       { iosUrlScheme: GOOGLE_IOS_URL_SCHEME ?? 'com.googleusercontent.apps.missing' },
     ],
+    ...(DEMO_BUILD ? ['./plugins/with-delivery-cart-demo'] : []),
   ],
 });

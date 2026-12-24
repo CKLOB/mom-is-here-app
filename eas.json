@@ -13,6 +13,15 @@
         "buildType": "apk"
       }
     },
+    "demo": {
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_DEMO_BUILD": "1"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
     "production": {
       "autoIncrement": true
     }
