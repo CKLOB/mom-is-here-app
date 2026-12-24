@@ -133,7 +133,7 @@ export function ChatMessage({
             </View>
           )}
         </View>
-        {m.actions.length > 0 && <ChatActions actions={m.actions} createdAt={m.createdAt} />}
+        {m.actions.length > 0 && <ChatActions actions={m.actions} />}
         {m.safety && (
           <View className="mt-2 rounded-card bg-card px-4 pb-4 pt-3.5">
             <View className="flex-row items-center gap-1.5">

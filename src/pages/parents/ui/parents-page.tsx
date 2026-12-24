@@ -1,5 +1,5 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -19,6 +19,8 @@ import {
   useConversationPartner,
   useConversations,
   useDeleteConversation,
+  useRefreshWakeUp,
+  useWakeUpProposal,
   type ChatMessage as AiMessage,
   type ConversationSummary,
 } from '@/entities/ai-chat';
@@ -33,7 +35,7 @@ import {
   VOICE_TYPE,
   VoiceMicDenied,
 } from '@/features/voice-chat';
-import { useDeviceCapabilities } from '@/features/phone-agent';
+import { deviceCapabilities, runDeviceActions } from '@/features/phone-agent';
 import { ApiError } from '@/shared/api';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
@@ -60,6 +62,7 @@ import { toChatViews } from '../model/chat-view';
 import { ChatMessage, Rise } from './chat-message';
 import { messages } from './messages';
 import { ReportSheet } from './report-sheet';
+import { WakeUpCard } from './wake-up-card';
 import { WaveBar } from './wave-bar';
 
 const PERSONAS = ['basic', 'mom', 'custom'] as const;
@@ -111,7 +114,6 @@ export function ParentsPage() {
       ? (myPersonas?.find((p) => p.id === personaId) ?? myPersonas?.[0])
       : undefined;
   const aiAvatar = mine ? <PersonaAvatar persona={mine} size={32} /> : undefined;
-  const deviceCapabilities = useDeviceCapabilities();
   const ai = useAiChat({
     cloneId: persona === 'mom' ? activeClone?.id : undefined,
     personaId: mine?.id,
@@ -119,6 +121,19 @@ export function ParentsPage() {
   });
   const chat = toChatViews(ai.messages, ai.pending);
   const typing = ai.sending;
+  const params = useLocalSearchParams<{ proposal?: string }>();
+  const proposalId = Number(params.proposal) || null;
+  const proposal = useWakeUpProposal(proposalId).data;
+  const refreshProposal = useRefreshWakeUp();
+  const [cardAt, setCardAt] = useState<{ id: number; index: number } | null>(null);
+  const cardIndex = cardAt && cardAt.id === proposalId ? cardAt.index : null;
+  const answering =
+    proposalId != null && cardIndex == null && proposal?.status === 'OPEN' ? proposalId : undefined;
+  const card = proposalId != null && (
+    <Rise>
+      <WakeUpCard key={proposalId} id={proposalId} />
+    </Rise>
+  );
   const [text, setText] = useState('');
   const [voice, setVoice] = useState(false);
   const [listening, setListening] = useState(false);
@@ -159,7 +174,7 @@ export function ParentsPage() {
   const typingFocus = useRef(false);
   useEffect(() => {
     stick.current = true;
-  }, [chat.length, typing]);
+  }, [chat.length, typing, proposalId, proposal?.status]);
 
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => {
@@ -230,12 +245,19 @@ export function ParentsPage() {
     cancelVoice();
     setVoice(false);
   };
+  const answered = (a: AiMessage | undefined, read = false) => {
+    speak(a, read);
+    runDeviceActions(a?.actions);
+    if (proposalId != null) void refreshProposal();
+  };
   const send = (q: string) => {
     if (!q.trim() || typing) return;
     const read = voiceAsk.current;
     voiceAsk.current = false;
     setText('');
-    ai.ask(q).then((a) => speak(a, read));
+    if (proposalId != null && cardIndex == null)
+      setCardAt({ id: proposalId, index: ai.messages.length });
+    ai.ask(q, answering).then((a) => answered(a, read));
   };
   const canSend = !!text.trim() && !typing && (persona !== 'custom' || !!mine);
 
@@ -370,7 +392,7 @@ export function ParentsPage() {
               </Text>
             </Note>
           )}
-          {chat.length === 0 && !ai.isLoading && !ai.loadError && (
+          {chat.length === 0 && !card && !ai.isLoading && !ai.loadError && (
             <Rise className="items-center rounded-card bg-card p-6">
               <Illust name="bubble" size={96} glow />
               <Text variant="head" className="mt-3 text-center">
@@ -381,23 +403,26 @@ export function ParentsPage() {
               </Text>
             </Rise>
           )}
-          {chat.map((m) => (
-            <ChatMessage
-              key={m.key}
-              m={m}
-              speaking={speaking === m.key}
-              speakingLabel={speakingLabel}
-              onStopSpeaking={stopSpeaking}
-              aiAvatar={aiAvatar}
-              onReport={() => setReport(m.key)}
-              onRetry={() => {
-                if (m.kind === 'failed') ai.retry(m.pendingKey)?.then(speak);
-              }}
-              onDiscard={() => {
-                if (m.kind === 'failed') ai.discard(m.pendingKey);
-              }}
-            />
+          {chat.map((m, i) => (
+            <Fragment key={m.key}>
+              {i === cardIndex && card}
+              <ChatMessage
+                m={m}
+                speaking={speaking === m.key}
+                speakingLabel={speakingLabel}
+                onStopSpeaking={stopSpeaking}
+                aiAvatar={aiAvatar}
+                onReport={() => setReport(m.key)}
+                onRetry={() => {
+                  if (m.kind === 'failed') ai.retry(m.pendingKey)?.then((a) => answered(a));
+                }}
+                onDiscard={() => {
+                  if (m.kind === 'failed') ai.discard(m.pendingKey);
+                }}
+              />
+            </Fragment>
           ))}
+          {(cardIndex == null || cardIndex >= chat.length) && card}
           {typing && (
             <View className="flex-row items-center gap-2.5">
               {aiAvatar ?? <Avatar name={t.momDad} ai size={32} />}
@@ -565,6 +590,7 @@ export function ParentsPage() {
               setPersona(persona);
               if (mine) useStore.getState().set({ personaId: mine.id });
               ai.reset();
+              setCardAt(null);
               stopSpeaking();
               setHistory(false);
               showToast(t.newChatStarted);
@@ -590,6 +616,7 @@ export function ParentsPage() {
               setPersona(clone && activeClone ? 'mom' : 'basic');
             }
             ai.open(c.conversationId);
+            setCardAt(null);
             stopSpeaking();
             setHistory(false);
           }}

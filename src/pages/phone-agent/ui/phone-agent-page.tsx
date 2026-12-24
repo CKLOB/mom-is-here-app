@@ -10,6 +10,7 @@ import {
   hasContactsPermission,
   needsContacts,
   requestContactsPermission,
+  requestDirectSms,
 } from '@/features/phone-agent';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
@@ -64,6 +65,7 @@ export function PhoneAgentPage() {
             ]);
             return;
           }
+          if (k === 'sms') await requestDirectSms();
           change(k, true);
           showToast(t.turnedOn(title));
           if (k === 'deliveryCart') checkCart();

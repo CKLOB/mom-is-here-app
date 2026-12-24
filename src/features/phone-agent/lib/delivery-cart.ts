@@ -1,15 +1,17 @@
 import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
 
+import type { CartItem } from '../model/commands';
+
 export type CartStatus = 'ADDED' | 'STOPPED' | 'FAILED';
+
+export type CartLine = { menu: string; quantity: number; price: string };
 
 export type CartResult = {
   status: CartStatus;
   reason?: string;
   step?: string;
-  menu?: string;
-  quantity?: number;
-  price?: string;
+  lines?: CartLine[];
 };
 
 export type CartReadiness = 'READY' | 'UNSUPPORTED' | 'NOT_INSTALLED' | 'SERVICE_OFF';
@@ -20,15 +22,13 @@ type Native = {
   isRunning(): boolean;
   openServiceSettings(): void;
   stop(): void;
-  start(store: string, menu: string, quantity: number): Promise<CartResult>;
+  start(store: string, items: { menu: string; quantity: number }[]): Promise<CartResult>;
 };
 
 const native: Native | null =
   Platform.OS === 'android' && process.env.EXPO_PUBLIC_DEMO_BUILD === '1'
     ? requireOptionalNativeModule<Native>('DeliveryCart')
     : null;
-
-export const deliveryCartLinked = native !== null;
 
 export function deliveryCartReady(): CartReadiness {
   if (!native) return 'UNSUPPORTED';
@@ -47,20 +47,13 @@ export function openDeliveryCartSettings() {
   } catch {}
 }
 
-export function stopDeliveryCart() {
-  try {
-    native?.stop();
-  } catch {}
-}
-
-export async function startDeliveryCart(
-  store: string,
-  menu: string,
-  quantity: number,
-): Promise<CartResult> {
+export async function startDeliveryCart(store: string, items: CartItem[]): Promise<CartResult> {
   if (!native) return { status: 'FAILED', reason: 'UNSUPPORTED' };
   try {
-    return await native.start(store, menu, quantity);
+    return await native.start(
+      store,
+      items.map((i) => ({ menu: i.name, quantity: i.quantity })),
+    );
   } catch {
     return { status: 'FAILED', reason: 'NATIVE_ERROR' };
   }

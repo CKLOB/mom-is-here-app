@@ -11,6 +11,7 @@ export type NotificationSetting = {
   careEnabled?: boolean;
   familyEnabled?: boolean;
   eventReminderEnabled?: boolean;
+  wakeUpProposalEnabled?: boolean;
 };
 
 /** careEnabled·familyEnabled를 빼면 서버가 지금 값을 그대로 둔다. */
@@ -22,6 +23,7 @@ export type UpdateNotificationBody = {
   careEnabled?: boolean;
   familyEnabled?: boolean;
   eventReminderEnabled?: boolean;
+  wakeUpProposalEnabled?: boolean;
 };
 
 export const fetchNotificationSetting = () =>

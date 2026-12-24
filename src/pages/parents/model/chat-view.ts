@@ -26,7 +26,6 @@ export type ChatView =
       tasks: SuggestedTask[];
       askParent?: AskParentSuggestion | null;
       actions: ChatAction[];
-      createdAt: string;
       safety: boolean;
     }
   | { kind: 'failed'; key: string; pendingKey: string; reason: string };
@@ -74,7 +73,6 @@ export function toChatViews(messages: ChatMessage[], pending: PendingQuestion[])
       tasks: m.suggestedTasks,
       askParent: m.askParent,
       actions: m.actions ?? [],
-      createdAt: m.createdAt,
       safety: HEALTH.test(lastQuestion),
     });
   }

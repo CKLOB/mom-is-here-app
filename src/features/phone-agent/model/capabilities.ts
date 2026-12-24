@@ -2,8 +2,8 @@ import * as Contacts from 'expo-contacts';
 
 import { useStore, type PhoneAgentKey } from '@/entities/demo';
 
-import { deliveryCartLinked } from '../lib/delivery-cart';
-import { useAlarmReady, useAlarmReadyWatcher } from './alarm';
+import { deliveryCartReady } from '../lib/delivery-cart';
+import { alarmGranted } from './alarm';
 
 export type DeviceCapability = 'ALARM' | 'SMS' | 'CALL' | 'OPEN_APP' | 'DELIVERY_CART';
 
@@ -41,22 +41,16 @@ export const requestContactsPermission = async () => {
 export const isPhoneAgentOn = (k: PhoneAgentKey) =>
   PHONE_AGENT_KEYS.includes(k) && useStore.getState().phoneAgent[k];
 
-const capabilitiesOf = (
-  on: Record<PhoneAgentKey, boolean>,
-  alarmReady: boolean,
-): DeviceCapability[] => [
-  ...(alarmReady ? (['ALARM'] as const) : []),
-  ...PHONE_AGENT_KEYS.filter((k) => on[k] && (k !== 'deliveryCart' || deliveryCartLinked)).map(
-    (k) => CAPABILITY[k],
-  ),
-];
-
-export const deviceCapabilities = () =>
-  capabilitiesOf(useStore.getState().phoneAgent, useAlarmReady.getState().ready);
-
-export function useDeviceCapabilities(): DeviceCapability[] {
-  const on = useStore((s) => s.phoneAgent);
-  const alarmReady = useAlarmReady((s) => s.ready);
-  useAlarmReadyWatcher();
-  return capabilitiesOf(on, alarmReady);
+export async function deviceCapabilities(): Promise<DeviceCapability[]> {
+  const usesContacts = isPhoneAgentOn('sms') || isPhoneAgentOn('call');
+  const [alarm, contacts] = await Promise.all([
+    alarmGranted(),
+    usesContacts ? hasContactsPermission() : false,
+  ]);
+  const allowed = (k: PhoneAgentKey) =>
+    needsContacts(k) ? contacts : k !== 'deliveryCart' || deliveryCartReady() === 'READY';
+  return [
+    ...(alarm ? (['ALARM'] as const) : []),
+    ...PHONE_AGENT_KEYS.filter((k) => isPhoneAgentOn(k) && allowed(k)).map((k) => CAPABILITY[k]),
+  ];
 }

@@ -21,7 +21,7 @@ import {
   type StartAiCallBody,
   type TaskCandidate,
 } from '@/features/ai-call';
-import { useDeviceCapabilities } from '@/features/phone-agent';
+import { deviceCapabilities, runDeviceAction } from '@/features/phone-agent';
 import { checkInCallNative } from '@/shared/lib/check-in-call-native';
 import { tr, useT } from '@/shared/lib/i18n';
 import {
@@ -147,11 +147,13 @@ export function AiCallPage() {
       setSaving(false);
     }
   };
-  const deviceCapabilities = useDeviceCapabilities();
+  const { devices, deviceDone } = call;
+  useEffect(() => {
+    devices.forEach((d) => void runDeviceAction(d, deviceDone));
+  }, [devices, deviceDone]);
   const withCheckIn = (b: StartAiCallBody): StartAiCallBody => ({
     ...b,
     ...(checkInCallId && { checkInCallId }),
-    ...(deviceCapabilities.length > 0 && { deviceCapabilities }),
   });
   const ringIncoming = !!checkInCallId && params.ring === '1';
   const autoStarted = useRef(false);
@@ -159,7 +161,7 @@ export function AiCallPage() {
     if (!voiceOn || !checkInCallId || ringIncoming || autoStarted.current || call.phase !== 'idle')
       return;
     autoStarted.current = true;
-    void call.start(withCheckIn(target.body));
+    void call.start(withCheckIn(target.body), deviceCapabilities());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [checkInCallId, voiceOn]);
   // 잇지 못한 안부 전화(동의 꺼짐·거절·안 받음)는 화면을 떠날 때 시스템 통화를 끝낸다. 벨을 받아 이은 전화는 answer가 표시한다.
@@ -202,7 +204,7 @@ export function AiCallPage() {
     answered.current = true;
     autoStarted.current = true;
     setRinging(false);
-    void call.start(withCheckIn(target.body));
+    void call.start(withCheckIn(target.body), deviceCapabilities());
   };
   const [elapsed, setElapsed] = useState(0);
   const live = call.phase === 'live';
@@ -310,7 +312,11 @@ export function AiCallPage() {
         <ErrorState
           title={t.failedTitle}
           sub={call.error ?? undefined}
-          onRetry={call.retryable ? () => call.start(withCheckIn(target.body)) : call.reset}
+          onRetry={
+            call.retryable
+              ? () => call.start(withCheckIn(target.body), deviceCapabilities())
+              : call.reset
+          }
         />
       </Screen>
     );

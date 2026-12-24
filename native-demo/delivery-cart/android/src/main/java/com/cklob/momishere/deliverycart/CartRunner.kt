@@ -10,6 +10,7 @@ internal object CartRunner {
   private const val TICK_MS = 700L
   private const val STEP_TIMEOUT_MS = 12_000L
   private const val TOTAL_TIMEOUT_MS = 90_000L
+  private const val EXTRA_ITEM_MS = 40_000L
   private const val MAX_SCROLLS = 10
 
   private val AD_TEXTS = listOf("오늘 하루 보지 않기", "다시 보지 않기", "하루 동안 보지 않기")
@@ -30,28 +31,30 @@ internal object CartRunner {
 
   enum class Step { LAUNCH, SEARCH_OPEN, SEARCH_INPUT, RESULTS, STORE, MENU, CART }
 
-  data class Job(val store: String, val menu: String, val quantity: Int)
+  data class Item(val menu: String, val quantity: Int)
+
+  data class Job(val store: String, val items: List<Item>)
+
+  data class Line(val menu: String, val quantity: Int, val price: String)
 
   data class Result(
     val status: String,
     val reason: String? = null,
     val step: String? = null,
-    val menu: String? = null,
-    val quantity: Int? = null,
-    val price: String? = null,
+    val lines: List<Line> = emptyList(),
   ) {
     fun toMap(): Map<String, Any> = buildMap {
       put("status", status)
       reason?.let { put("reason", it) }
       step?.let { put("step", it) }
-      menu?.let { put("menu", it) }
-      quantity?.let { put("quantity", it) }
-      price?.let { put("price", it) }
+      put("lines", lines.map { mapOf("menu" to it.menu, "quantity" to it.quantity, "price" to it.price) })
     }
   }
 
   private val handler = Handler(Looper.getMainLooper())
   private var job: Job? = null
+  private var index = 0
+  private var rewound = true
   private var step = Step.LAUNCH
   private var startedAt = 0L
   private var stepStartedAt = 0L
@@ -71,6 +74,8 @@ internal object CartRunner {
         return@post
       }
       job = next
+      index = 0
+      rewound = true
       onStep = stepListener
       onDone = doneListener
       startedAt = SystemClock.uptimeMillis()
@@ -120,7 +125,7 @@ internal object CartRunner {
     val j = job ?: return
     val service = DeliveryCartService.instance ?: return fail("SERVICE_OFF")
     val now = SystemClock.uptimeMillis()
-    if (now - startedAt > TOTAL_TIMEOUT_MS) return fail("TIMEOUT")
+    if (now - startedAt > TOTAL_TIMEOUT_MS + j.items.lastIndex * EXTRA_ITEM_MS) return fail("TIMEOUT")
     val root = service.targetRoot()
     if (root != null) {
       val screen = CartScreen(root)
@@ -134,7 +139,7 @@ internal object CartRunner {
         Step.SEARCH_OPEN -> openSearch(screen)
         Step.SEARCH_INPUT -> typeStore(screen, j)
         Step.RESULTS -> pickStore(screen, j)
-        Step.STORE -> pickMenu(screen, j)
+        Step.STORE -> pickMenu(screen, j.items[index])
         Step.MENU -> addMenu(screen, j)
         Step.CART -> checkCart(screen, j)
       }
@@ -187,9 +192,10 @@ internal object CartRunner {
     }
   }
 
-  private fun pickMenu(screen: CartScreen, j: Job) {
+  private fun pickMenu(screen: CartScreen, item: Item) {
     if (screen.hasAny(CLOSED_TEXTS)) return fail("STORE_CLOSED")
-    when (val m = screen.matchName(j.menu)) {
+    if (!rewound) return rewind(screen)
+    when (val m = screen.matchName(item.menu)) {
       is CartScreen.Match.Found -> {
         val row = clickableOf(m.node) ?: return
         if (subtreeLabels(row).any { it.contains(SOLD_OUT) }) return fail("SOLD_OUT")
@@ -198,6 +204,18 @@ internal object CartRunner {
       CartScreen.Match.Ambiguous -> fail("MENU_AMBIGUOUS")
       CartScreen.Match.None -> scrollOr(screen, "MENU_NOT_FOUND")
     }
+  }
+
+  private fun rewind(screen: CartScreen) {
+    if (screen.byLabel(ADD).isNotEmpty() && screen.byLabel(PLUS).isNotEmpty()) return
+    val list = screen.biggestScrollable() ?: return
+    if (scrolls < MAX_SCROLLS && Guard.scrollBack(list)) {
+      scrolls++
+      stepStartedAt = SystemClock.uptimeMillis()
+      return
+    }
+    scrolls = 0
+    rewound = true
   }
 
   private fun scrollOr(screen: CartScreen, reason: String) {
@@ -217,18 +235,23 @@ internal object CartRunner {
   }
 
   private fun addMenu(screen: CartScreen, j: Job) {
+    val item = j.items[index]
     val add = screen.byLabel(ADD).lastOrNull() ?: return
     if (screen.hasAny(listOf(SOLD_OUT))) return fail("SOLD_OUT")
     if (screen.hasAny(listOf(REQUIRED))) return fail("OPTIONS_REQUIRED")
     val plus = screen.byLabel(PLUS).firstOrNull()
     val count = plus?.let { readQuantity(it) } ?: 1
-    if (plus == null && j.quantity > 1) return fail("QUANTITY")
-    if (count > j.quantity) return fail("QUANTITY")
-    if (count < j.quantity) {
+    if (plus == null && item.quantity > 1) return fail("QUANTITY")
+    if (count > item.quantity) return fail("QUANTITY")
+    if (count < item.quantity) {
       plus?.let { press(Guard.click(it, PLUS)) }
       return
     }
-    if (press(Guard.click(add, ADD))) go(Step.CART)
+    if (!press(Guard.click(add, ADD))) return
+    if (index == j.items.lastIndex) return go(Step.CART)
+    index++
+    rewound = false
+    go(Step.STORE)
   }
 
   private fun checkCart(screen: CartScreen, j: Job) {
@@ -238,12 +261,17 @@ internal object CartRunner {
       return
     }
     if (!screen.hasAny(listOf("장바구니"))) return
-    val m = screen.matchName(j.menu) as? CartScreen.Match.Found ?: return
+    val lines = j.items.map { readLine(screen, it) ?: return }
+    if (lines.zip(j.items).any { (line, item) -> line.quantity != item.quantity }) return fail("CART_MISMATCH")
+    finish(Result("ADDED", step = step.name, lines = lines))
+  }
+
+  private fun readLine(screen: CartScreen, item: Item): Line? {
+    val m = screen.matchName(item.menu) as? CartScreen.Match.Found ?: return null
     val labels = subtreeLabels(ancestor(m.node, 3), 80)
     val qty = labels.firstNotNullOfOrNull { DIGITS.find(it)?.groupValues?.get(1)?.toIntOrNull() }
     val price = labels.firstNotNullOfOrNull { PRICE.find(it)?.value?.replace(Regex("\\s+"), "") }
-    if (qty == null || price == null) return
-    if (qty != j.quantity) return fail("CART_MISMATCH")
-    finish(Result("ADDED", step = step.name, menu = labelOf(m.node), quantity = qty, price = price))
+    if (qty == null || price == null) return null
+    return Line(labelOf(m.node), qty, price)
   }
 }

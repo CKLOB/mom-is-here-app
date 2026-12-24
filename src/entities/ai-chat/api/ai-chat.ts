@@ -19,7 +19,14 @@ export type SuggestedTask = { title: string; dueHint?: string | null };
 export type AskParentSuggestion = { question: string; reason: string };
 
 export type ChatActionStatus =
-  'DONE' | 'NEEDS_CONFIRM' | 'AMBIGUOUS' | 'NOT_FOUND' | 'INVALID' | 'NOT_ALLOWED' | 'FAILED';
+  | 'DONE'
+  | 'NEEDS_CONFIRM'
+  | 'WAITING_DEVICE'
+  | 'AMBIGUOUS'
+  | 'NOT_FOUND'
+  | 'INVALID'
+  | 'NOT_ALLOWED'
+  | 'FAILED';
 
 export type ChatAction = {
   kind: string;
@@ -29,7 +36,26 @@ export type ChatAction = {
   undoable?: boolean;
   candidates?: string[];
   device?: unknown;
+  deepLink?: string | null;
 };
+
+export type DeviceFailReason =
+  | 'CONTACT_NOT_FOUND'
+  | 'NUMBER_BLOCKED'
+  | 'NO_SIM'
+  | 'APP_NOT_INSTALLED'
+  | 'ALARM_NOT_FOUND'
+  | 'MANY_ALARMS'
+  | 'STORE_NOT_FOUND'
+  | 'MENU_NOT_FOUND'
+  | 'SOLD_OUT'
+  | 'OPTION_REQUIRED'
+  | 'OTHER_STORE_IN_CART'
+  | 'STOPPED';
+
+export type DeviceReport =
+  | { result: 'SUCCESS' | 'REJECTED' | 'NO_PERMISSION' | 'UNKNOWN' }
+  | { result: 'FAILED'; reason?: DeviceFailReason };
 
 export type ChatActionCommand = 'undo' | 'confirm' | 'cancel';
 
@@ -53,6 +79,7 @@ export type SendChatBody = {
   personaId?: number;
   requestId?: string;
   deviceCapabilities?: string[];
+  wakeUpProposalId?: number;
 };
 
 export const AI_TIMEOUT_MS = 60_000;
@@ -83,6 +110,9 @@ export const sendMessage = (conversationId: number, body: SendChatBody) =>
 
 export const runChatAction = (actionId: number, command: ChatActionCommand) =>
   request<ChatAction>(`/v1/ai-actions/${actionId}/${command}`, { method: 'POST' });
+
+export const reportDeviceResult = (actionId: number, body: DeviceReport) =>
+  request<ChatAction>(`/v1/ai-actions/${actionId}/device-result`, { method: 'POST', body });
 
 export const fetchMessages = (conversationId: number) =>
   request<ChatMessage[]>(`/v1/ai-conversations/${conversationId}/messages`);
