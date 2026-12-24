@@ -7,6 +7,16 @@ import android.provider.Settings
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.records.Field
+import expo.modules.kotlin.records.Record
+
+class CartItemRecord : Record {
+  @Field
+  var menu: String = ""
+
+  @Field
+  var quantity: Int = 1
+}
 
 class DeliveryCartModule : Module() {
   private val context: Context
@@ -45,7 +55,7 @@ class DeliveryCartModule : Module() {
 
     Function("stop") { CartRunner.stop("STOPPED_BY_APP") }
 
-    AsyncFunction("start") { store: String, menu: String, quantity: Int, promise: Promise ->
+    AsyncFunction("start") { store: String, items: List<CartItemRecord>, promise: Promise ->
       if (!serviceEnabled() || DeliveryCartService.instance == null) {
         promise.resolve(CartRunner.Result("FAILED", "SERVICE_OFF").toMap())
         return@AsyncFunction
@@ -59,12 +69,12 @@ class DeliveryCartModule : Module() {
         promise.resolve(CartRunner.Result("FAILED", "BUSY").toMap())
         return@AsyncFunction
       }
-      if (store.isBlank() || menu.isBlank()) {
+      if (store.isBlank() || items.isEmpty() || items.any { it.menu.isBlank() || it.quantity !in 1..10 }) {
         promise.resolve(CartRunner.Result("FAILED", "BAD_COMMAND").toMap())
         return@AsyncFunction
       }
       CartRunner.begin(
-        CartRunner.Job(store.trim(), menu.trim(), quantity.coerceIn(1, 9)),
+        CartRunner.Job(store.trim(), items.map { CartRunner.Item(it.menu.trim(), it.quantity) }),
         { step -> sendEvent("onStep", mapOf("step" to step)) },
         { result -> promise.resolve(result.toMap()) },
       )

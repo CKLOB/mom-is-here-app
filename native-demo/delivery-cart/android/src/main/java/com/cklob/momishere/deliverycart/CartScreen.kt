@@ -129,6 +129,9 @@ internal object Guard {
     return node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
   }
 
+  fun scrollBack(node: AccessibilityNodeInfo): Boolean =
+    node.isScrollable && node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+
   fun scroll(node: AccessibilityNodeInfo): Boolean =
     node.isScrollable && node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
 }
