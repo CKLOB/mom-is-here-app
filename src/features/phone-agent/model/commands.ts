@@ -18,7 +18,9 @@ export type OpenAppCommand = {
 
 export type CallContactCommand = { kind: 'CALL_CONTACT'; name: string };
 
-export type DeviceCommand = OpenAppCommand | CallContactCommand;
+export type SendSmsCommand = { kind: 'SEND_SMS'; name: string; body: string };
+
+export type DeviceCommand = OpenAppCommand | CallContactCommand | SendSmsCommand;
 
 const APPS: readonly OpenAppKind[] = [
   'MAP_ROUTE',
@@ -33,6 +35,11 @@ export function parseDeviceCommand(raw: unknown): DeviceCommand | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const d = raw as Record<string, unknown>;
   const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  if (d.kind === 'SEND_SMS') {
+    const name = text(d.name);
+    const body = text(d.body) ?? text(d.message);
+    return name && body ? { kind: 'SEND_SMS', name, body } : null;
+  }
   if (d.kind === 'CALL_CONTACT') {
     const name = text(d.name);
     return name ? { kind: 'CALL_CONTACT', name } : null;

@@ -52,7 +52,7 @@ export function ChatActions({ actions }: { actions: ChatAction[] }) {
                 {a.candidates.join(' · ')}
               </Text>
             )}
-            {device && <DeviceAction command={device} />}
+            {device && <DeviceAction command={device} actionId={id} />}
             {(confirm || undo) && (
               <View className="mt-2.5 flex-row gap-2 pl-[22px]">
                 {confirm && (

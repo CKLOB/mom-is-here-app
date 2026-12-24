@@ -5,6 +5,9 @@ import { Alert, Pressable, View } from 'react-native';
 import { useStore, type MapAppId } from '@/entities/demo';
 import {
   MAP_APPS,
+  alreadyRan,
+  composeSms,
+  markRan,
   dial,
   findContacts,
   hasContactsPermission,
@@ -15,13 +18,22 @@ import {
   type DeviceCommand,
   type OpenAppCommand,
   type OpenResult,
+  type SmsResult,
 } from '@/features/phone-agent';
 import { useT } from '@/shared/lib/i18n';
-import { Icon, MiniBtn, Sheet, Text } from '@/shared/ui';
+import { Cta, Field, Icon, MiniBtn, Sheet, Text } from '@/shared/ui';
 
 import { deviceMessages } from './messages';
 
-export function DeviceAction({ command }: { command: DeviceCommand }) {
+const SMS_MAX = 1000;
+
+export function DeviceAction({
+  command,
+  actionId,
+}: {
+  command: DeviceCommand;
+  actionId?: number | null;
+}) {
   const t = useT(deviceMessages);
   const showToast = useStore((s) => s.showToast);
   const mapApp = useStore((s) => s.mapApp);
@@ -29,6 +41,12 @@ export function DeviceAction({ command }: { command: DeviceCommand }) {
   const [busy, setBusy] = useState(false);
   const [pickMap, setPickMap] = useState<OpenAppCommand | null>(null);
   const [people, setPeople] = useState<ContactMatch[]>([]);
+  const [draft, setDraft] = useState<{ to: ContactMatch; body: string } | null>(null);
+  const [ran, setRan] = useState(() => alreadyRan(actionId));
+  const finish = () => {
+    markRan(actionId);
+    setRan(true);
+  };
 
   const needSetting = (label: string) =>
     Alert.alert(t.offTitle(label), t.offBody, [
@@ -56,8 +74,39 @@ export function DeviceAction({ command }: { command: DeviceCommand }) {
   const confirmCall = (p: ContactMatch) =>
     Alert.alert(t.callTitle(p.name), t.callBody(lastDigits(p.number)), [
       { text: t.cancel, style: 'cancel' },
-      { text: t.callNow, onPress: () => void dial(p.number).catch(() => showToast(t.failed)) },
+      {
+        text: t.callNow,
+        onPress: () =>
+          void dial(p.number)
+            .then(finish)
+            .catch(() => showToast(t.failed)),
+      },
     ]);
+
+  const pickPerson = (p: ContactMatch) =>
+    command.kind === 'SEND_SMS' ? setDraft({ to: p, body: command.body }) : confirmCall(p);
+
+  const smsToast: Record<SmsResult, string> = {
+    SENT: t.smsSent,
+    CANCELLED: t.smsCancelled,
+    OPENED: t.smsOpened,
+    NO_SMS: t.smsUnavailable,
+    FAILED: t.failed,
+  };
+
+  const sendSms = async () => {
+    if (!draft || busy || ran) return;
+    if (!isPhoneAgentOn('sms')) {
+      setDraft(null);
+      return needSetting(t.smsLabel);
+    }
+    setBusy(true);
+    const result = await composeSms(draft.to.number, draft.body.trim());
+    setBusy(false);
+    setDraft(null);
+    if (result === 'SENT' || result === 'OPENED') finish();
+    showToast(smsToast[result]);
+  };
 
   const start = async () => {
     if (command.kind === 'OPEN_APP') {
@@ -66,13 +115,15 @@ export function DeviceAction({ command }: { command: DeviceCommand }) {
       if (isMap && !mapApp) return setPickMap(command);
       return runOpen(command, mapApp ?? 'google');
     }
-    if (!isPhoneAgentOn('call')) return needSetting(t.callLabel);
-    if (!(await hasContactsPermission())) return needSetting(t.callLabel);
+    const key = command.kind === 'SEND_SMS' ? 'sms' : 'call';
+    const keyLabel = command.kind === 'SEND_SMS' ? t.smsLabel : t.callLabel;
+    if (!isPhoneAgentOn(key)) return needSetting(keyLabel);
+    if (!(await hasContactsPermission())) return needSetting(keyLabel);
     setBusy(true);
     try {
       const found = await findContacts(command.name);
       if (found.length === 0) return showToast(t.noContact(command.name));
-      if (found.length === 1) return confirmCall(found[0]);
+      if (found.length === 1) return pickPerson(found[0]);
       setPeople(found);
     } catch {
       showToast(t.failed);
@@ -82,13 +133,30 @@ export function DeviceAction({ command }: { command: DeviceCommand }) {
   };
 
   const label =
-    command.kind === 'CALL_CONTACT' ? t.callButton(command.name) : t.openButton[command.app];
+    command.kind === 'CALL_CONTACT'
+      ? t.callButton(command.name)
+      : command.kind === 'SEND_SMS'
+        ? t.smsButton(command.name)
+        : t.openButton[command.app];
+
+  if (ran && command.kind === 'SEND_SMS')
+    return (
+      <Text variant="meta" tone="text3" className="mt-2 pl-[22px]">
+        {t.smsDone}
+      </Text>
+    );
 
   return (
     <>
       <View className="mt-2.5 flex-row gap-2 pl-[22px]">
         <MiniBtn
-          icon={command.kind === 'CALL_CONTACT' ? 'phoneFill' : 'externalLink'}
+          icon={
+            command.kind === 'CALL_CONTACT'
+              ? 'phoneFill'
+              : command.kind === 'SEND_SMS'
+                ? 'send'
+                : 'externalLink'
+          }
           active
           onPress={() => !busy && void start()}>
           {label}
@@ -126,7 +194,7 @@ export function DeviceAction({ command }: { command: DeviceCommand }) {
               accessibilityRole="button"
               onPress={() => {
                 setPeople([]);
-                confirmCall(p);
+                pickPerson(p);
               }}
               className="flex-row items-center justify-between rounded-inset bg-inset px-4 py-3.5 active:opacity-70">
               <Text weight="medium">{p.name}</Text>
@@ -136,6 +204,38 @@ export function DeviceAction({ command }: { command: DeviceCommand }) {
             </Pressable>
           ))}
         </View>
+      </Sheet>
+      <Sheet visible={!!draft} onClose={() => setDraft(null)}>
+        {draft && (
+          <>
+            <Text variant="head">{t.smsTitle(draft.to.name)}</Text>
+            <Text variant="sub" tone="text3" className="mt-1">
+              {t.endsWith(lastDigits(draft.to.number))}
+            </Text>
+            <View className="mt-4">
+              <Field
+                label={t.smsBody}
+                value={draft.body}
+                onChangeText={(body) => setDraft({ ...draft, body: body.slice(0, SMS_MAX) })}
+                multiline
+              />
+            </View>
+            <Text variant="meta" tone="text3" className="mt-2">
+              {t.smsNote}
+            </Text>
+            <View className="mt-5 flex-row gap-2">
+              <Cta tone="fill" className="flex-1" onPress={() => setDraft(null)}>
+                {t.cancel}
+              </Cta>
+              <Cta
+                className="flex-1"
+                disabled={!draft.body.trim() || busy}
+                onPress={() => void sendSms()}>
+                {t.smsSend}
+              </Cta>
+            </View>
+          </>
+        )}
       </Sheet>
     </>
   );

@@ -1,9 +1,12 @@
 export { dial, findContacts, lastDigits, type ContactMatch } from './lib/call-contact';
 export { MAP_APPS, openApp, type OpenResult } from './lib/open-app';
+export { composeSms, type SmsResult } from './lib/send-sms';
+export { alreadyRan, markRan } from './model/once';
 export {
   parseDeviceCommand,
   type DeviceCommand,
   type OpenAppCommand,
+  type SendSmsCommand,
   type TrainQuery,
 } from './model/commands';
 export {
