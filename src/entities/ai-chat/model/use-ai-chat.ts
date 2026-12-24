@@ -22,6 +22,7 @@ export type PendingQuestion = {
   key: string;
   question: string;
   requestId: string;
+  wakeUpProposalId?: number;
   error?: string;
 };
 
@@ -46,7 +47,7 @@ export function useAiChat({
   cloneId,
   personaId,
   deviceCapabilities,
-}: { cloneId?: number; personaId?: number; deviceCapabilities?: string[] } = {}) {
+}: { cloneId?: number; personaId?: number; deviceCapabilities?: () => Promise<string[]> } = {}) {
   const qc = useQueryClient();
   const conversationId = useConversation((s) => s.conversationId);
   const setConversationId = useConversation((s) => s.setConversationId);
@@ -68,9 +69,9 @@ export function useAiChat({
   }, [gone, setConversationId]);
 
   const send = useMutation({
-    mutationFn: ({ question, cloneId, personaId, requestId, deviceCapabilities }: SendChatBody) => {
+    mutationFn: async (sent: SendChatBody) => {
       const id = useConversation.getState().conversationId;
-      const body = { question, cloneId, personaId, requestId, deviceCapabilities };
+      const body = { ...sent, deviceCapabilities: await deviceCapabilities?.() };
       return id == null ? startConversation(body) : sendMessage(id, body);
     },
     onSuccess: (answer, { question, cloneId, personaId }) => {
@@ -102,18 +103,22 @@ export function useAiChat({
 
   const sending = pending.some((p) => !p.error);
 
-  const submit = async (question: string, requestId: string): Promise<ChatMessage | undefined> => {
+  const submit = async (
+    question: string,
+    requestId: string,
+    wakeUpProposalId?: number,
+  ): Promise<ChatMessage | undefined> => {
     const q = question.trim();
     if (!q || sending) return;
     const key = `q${Date.now()}`;
-    setPending((list) => [...list, { key, question: q, requestId }]);
+    setPending((list) => [...list, { key, question: q, requestId, wakeUpProposalId }]);
     try {
       const answer = await send.mutateAsync({
         question: q,
         cloneId,
         personaId,
         requestId,
-        deviceCapabilities,
+        wakeUpProposalId,
       });
       setPending((list) => list.filter((p) => p.key !== key));
       return answer;
@@ -123,7 +128,8 @@ export function useAiChat({
     }
   };
 
-  const ask = (question: string) => submit(question, newRequestId());
+  const ask = (question: string, wakeUpProposalId?: number) =>
+    submit(question, newRequestId(), wakeUpProposalId);
 
   const discard = (key: string) => setPending((list) => list.filter((p) => p.key !== key));
 
@@ -131,7 +137,7 @@ export function useAiChat({
     const failed = pending.find((p) => p.key === key);
     if (!failed || sending) return;
     discard(key);
-    return submit(failed.question, failed.requestId);
+    return submit(failed.question, failed.requestId, failed.wakeUpProposalId);
   };
 
   const open = (id: number) => {
