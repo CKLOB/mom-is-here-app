@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="alarm_channel_name">알람</string>
+  <string name="alarm_channel_description">말로 맞춘 알람이 울려요</string>
+  <string name="alarm_default_title">일어날 시간이에요</string>
+  <string name="alarm_dismiss">끄기</string>
+  <string name="alarm_snooze">%1$d분 뒤 다시</string>
+</resources>
