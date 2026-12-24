@@ -2,6 +2,11 @@
 
 App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상태 표기: ✅ 끝남 · ⬜ 해야 함 · ❓ 확인 필요. 콘솔에 붙여 넣을 값은 [console-input.md](console-input.md)에 화면 순서대로 있다.
 
+**출시 상태 (2026-12-24)**
+
+- ✅ **App Store**: 1.0.0 출시. https://apps.apple.com/kr/app/id6850436886 (판매자 광주소프트웨어마이스터고등학교). 한국 스토어에서만 조회를 확인했다. 미국·일본은 아직 조회되지 않아 App Store Connect의 "사용 가능 여부"를 확인한다
+- ⬜ **Google Play**: 아직 출시 전
+
 ## 1. 식별자·계정
 
 | 항목                         | 값                                                   |
@@ -33,7 +38,7 @@ App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상
 ## 3. 스토어 등록 정보 초안 (한국어)
 
 - **이름**: 엄마왔다
-- **부제(iOS 30자)**: 혼자 사는 청년을 위한 AI 생활 도우미 (영어: AI life helper for solo living)
+- **부제(iOS 30자)**: 혼자 사는 일상을 챙겨 주는 AI (영어: AI life helper for solo living)
 - **짧은 설명(Android 80자)**: 집안일·장보기·요리까지, 혼자 사는 일상을 챙겨 주는 AI 생활 도우미
 - **카테고리**: 라이프스타일
 - **키워드(iOS 100자)**: 자취,1인가구,집안일,장보기,레시피,생활팁,AI,가족,루틴,독립
@@ -48,7 +53,7 @@ App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상
   > · 부모님 목소리(선택): 부모님이 직접 동의하고 등록한 목소리로만 답변을 들려줘요
   >
   > 엄빠 AI는 AI예요. 실제 부모님을 대신하지 않고 틀릴 수 있어요. 건강·응급 상황은 119나 전문 기관에 먼저 연락해 주세요.
-- **연령 등급**: App Store 설문 결과 16+. 만 14세 이상 가입. 설문에서 사용자 생성 콘텐츠(가족 공유 글, 노하우)와 AI 생성 콘텐츠를 "있음"으로 답한다. 폭력·성적·도박 콘텐츠는 없음
+- **연령 등급**: App Store 설문 결과 16+ (한국 스토어 표시는 15+). 만 14세 이상 가입. 설문에서 사용자 생성 콘텐츠(가족 공유 글, 노하우)와 AI 생성 콘텐츠를 "있음"으로 답한다. 폭력·성적·도박 콘텐츠는 없음
 
 ## 4. 개인정보 신고 답변 (Apple 개인정보 라벨 / Google 데이터 보안)
 
@@ -152,7 +157,9 @@ Play Console 앱 액세스에도 같은 데모 계정과 "로그인 → 약관 �
 - ⬜ APNs: 개발 서버는 VoIP 발송기 초기화를 확인했다(`production=false`). TestFlight·App Store 빌드와 EAS `preview`(ad hoc) 빌드는 운영 APNs로 서명되므로 그 빌드를 받는 서버는 `APNS_PRODUCTION=true`여야 한다
 - ⬜ Google OAuth 동의 화면 "테스트" → 게시 (개인정보처리방침 URL 필요)
 - ⬜ 로컬 `.jks` 삭제, 프로필별 키스토어 지문 확인
-- ⬜ 서버 `APP_LINK_*_STORE_URL`: 스토어 등록 후 URL 입력, 웹 홈의 "출시 준비 중" 버튼 교체
+- ⬜ 서버 `APP_LINK_IOS_STORE_URL`: `https://apps.apple.com/kr/app/id6850436886` 입력 (서버 이슈 #294). `APP_LINK_ANDROID_STORE_URL`은 Play 출시 후 입력
+- ✅ 웹 홈의 App Store 버튼을 스토어 링크로 교체했다 (2026-12-24, 웹 PR #24)
+- ⬜ 웹 홈의 Google Play "출시 준비 중"은 Play 출시 후 교체
 
 - ✅ iOS 운영 배포 인증서 재사용·App Store 프로비저닝 프로필 생성 (2026-12-22, 팀 `UB2797YAAH`)
 - ✅ 주석 제거 때 잘린 `CheckInCall.podspec`의 homepage를 복구했다(PR #96). iOS 운영 빌드 첫 시도가 pod install에서 실패한 원인이었다
