@@ -5,12 +5,19 @@ import { useStore } from '@/entities/demo';
 import { useT } from '@/shared/lib/i18n';
 import { Icon, MiniBtn, Text } from '@/shared/ui';
 
-import { parseDeviceCommand } from '@/features/phone-agent';
+import { parseAlarmCommand, parseDeviceCommand } from '@/features/phone-agent';
 
+import { AlarmAction } from './alarm-action';
 import { DeviceAction } from './device-action';
 import { messages } from './messages';
 
-export function ChatActions({ actions }: { actions: ChatAction[] }) {
+export function ChatActions({
+  actions,
+  createdAt,
+}: {
+  actions: ChatAction[];
+  createdAt?: string | null;
+}) {
   const t = useT(messages);
   const showToast = useStore((s) => s.showToast);
   const run = useChatAction();
@@ -34,7 +41,9 @@ export function ChatActions({ actions }: { actions: ChatAction[] }) {
         const confirm = a.status === 'NEEDS_CONFIRM' && id != null;
         const undo = a.undoable === true && id != null;
         const remove = a.kind.startsWith('DELETE');
-        const device = a.status === 'WAITING_DEVICE' ? parseDeviceCommand(a.device) : null;
+        const waiting = a.status === 'WAITING_DEVICE';
+        const alarm = waiting ? parseAlarmCommand(a.device) : null;
+        const device = waiting && !alarm ? parseDeviceCommand(a.device) : null;
         return (
           <View key={`${a.kind}${i}`} className="rounded-card bg-card px-4 py-3">
             <View className="flex-row items-start gap-1.5">
@@ -52,6 +61,7 @@ export function ChatActions({ actions }: { actions: ChatAction[] }) {
                 {a.candidates.join(' · ')}
               </Text>
             )}
+            {alarm && <AlarmAction command={alarm} actionId={id} createdAt={createdAt} />}
             {device && <DeviceAction command={device} actionId={id} />}
             {(confirm || undo) && (
               <View className="mt-2.5 flex-row gap-2 pl-[22px]">
