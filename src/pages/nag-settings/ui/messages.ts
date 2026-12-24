@@ -2,6 +2,9 @@ import { defineMessages } from '@/shared/lib/i18n';
 
 export const messages = defineMessages({
   ko: {
+    wakeUp: '내일 일정에 맞춰 깨워줄지 묻기',
+    wakeUpOn: '전날 저녁에 묻고, 승인할 때만 알람을 맞춰요',
+    wakeUpOff: '먼저 묻지 않아요',
     levels: [
       ['살살', '분리수거 오늘이야. 시간 날 때 해줘.'],
       ['적당히', '분리수거 오늘이야. 약속 가기 전에 내놓고 가자.'],
@@ -47,6 +50,9 @@ export const messages = defineMessages({
     eventReminderOff: '일정 전에 따로 알리지 않아요',
   },
   en: {
+    wakeUp: "Offer a wake-up for tomorrow's event",
+    wakeUpOn: 'We ask the evening before and set an alarm only if you say yes',
+    wakeUpOff: "We won't ask first",
     levels: [
       ['Gentle', "Recycling day today. Do it when you've got a sec."],
       ['Steady', "Recycling day today. Let's put it out before you head out."],
@@ -92,6 +98,9 @@ export const messages = defineMessages({
     eventReminderOff: "We won't remind you before events",
   },
   ja: {
+    wakeUp: '明日の予定に合わせて起こすか聞く',
+    wakeUpOn: '前日の夜に聞き、承認したときだけアラームを設定します',
+    wakeUpOff: 'こちらからは聞きません',
     levels: [
       ['ゆるめ', '今日は資源ごみの日だよ。時間があるときにやってね。'],
       ['ほどほど', '今日は資源ごみの日だよ。出かける前に出していこう。'],

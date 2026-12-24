@@ -13,6 +13,7 @@ import {
   useUpdateNotificationSetting,
 } from '@/entities/notification';
 import { usePermission } from '@/features/permission';
+import { alarmSupported, askAlarmPermission } from '@/features/phone-agent';
 import { requestPushPermission } from '@/features/push-token';
 import { tr, useT } from '@/shared/lib/i18n';
 import {
@@ -58,6 +59,8 @@ export function NagSettingsPage() {
   const careOn = server?.careEnabled ?? true;
   const familyOn = server?.familyEnabled ?? true;
   const eventOn = server?.eventReminderEnabled ?? true;
+  const wakeUpOn = server?.wakeUpProposalEnabled ?? false;
+  const showWakeUp = server?.wakeUpProposalEnabled !== undefined && alarmSupported();
   const snoozed = snoozedUntil(server);
   const save = (patch: {
     enabled?: boolean;
@@ -67,6 +70,7 @@ export function NagSettingsPage() {
     care?: boolean;
     family?: boolean;
     event?: boolean;
+    wakeUp?: boolean;
   }) => {
     const next = {
       enabled: patch.enabled ?? enabled,
@@ -76,8 +80,13 @@ export function NagSettingsPage() {
       ...(patch.care !== undefined && { careEnabled: patch.care }),
       ...(patch.family !== undefined && { familyEnabled: patch.family }),
       ...(patch.event !== undefined && { eventReminderEnabled: patch.event }),
+      ...(patch.wakeUp !== undefined && { wakeUpProposalEnabled: patch.wakeUp }),
     };
     update.mutate(next, { onError: () => s.showToast(t.saveFailed) });
+  };
+  const toggleWakeUp = async () => {
+    if (!wakeUpOn) await askAlarmPermission();
+    save({ wakeUp: !wakeUpOn });
   };
   const [quiet, setQuiet] = useState<QuietKey | null>(null);
   const [quietLast, setQuietLast] = useState<QuietKey>('quietFrom');
@@ -168,6 +177,18 @@ export function NagSettingsPage() {
                 on={eventOn}
                 onChange={() => save({ event: !eventOn })}
               />
+            </View>
+          )}
+          {showWakeUp && (
+            // ds-ok: 리스트 행 구분선
+            <View className="flex-row items-center gap-3 border-t border-divider px-5 py-4">
+              <View className="min-w-0 flex-1">
+                <Text weight="medium">{t.wakeUp}</Text>
+                <Text variant="sub" tone="text2">
+                  {wakeUpOn ? t.wakeUpOn : t.wakeUpOff}
+                </Text>
+              </View>
+              <Toggle label={t.wakeUp} on={wakeUpOn} onChange={() => void toggleWakeUp()} />
             </View>
           )}
           {/* ds-ok: 리스트 행 구분선 */}
