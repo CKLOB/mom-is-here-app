@@ -2,6 +2,8 @@ import * as Contacts from 'expo-contacts';
 
 import { useStore, type PhoneAgentKey } from '@/entities/demo';
 
+import { deliveryCartLinked } from '../lib/delivery-cart';
+
 export type DeviceCapability = 'SMS' | 'CALL' | 'OPEN_APP' | 'DELIVERY_CART';
 
 export const DEMO_BUILD = process.env.EXPO_PUBLIC_DEMO_BUILD === '1';
@@ -39,7 +41,9 @@ export const isPhoneAgentOn = (k: PhoneAgentKey) =>
   PHONE_AGENT_KEYS.includes(k) && useStore.getState().phoneAgent[k];
 
 const capabilitiesOf = (on: Record<PhoneAgentKey, boolean>) =>
-  PHONE_AGENT_KEYS.filter((k) => on[k]).map((k) => CAPABILITY[k]);
+  PHONE_AGENT_KEYS.filter((k) => on[k] && (k !== 'deliveryCart' || deliveryCartLinked)).map(
+    (k) => CAPABILITY[k],
+  );
 
 export const deviceCapabilities = () => capabilitiesOf(useStore.getState().phoneAgent);
 
