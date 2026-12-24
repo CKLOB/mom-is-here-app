@@ -1,3 +1,4 @@
+export { alarmTimeLabel } from './lib/alarm-label';
 export { dial, findContacts, lastDigits, type ContactMatch } from './lib/call-contact';
 export { MAP_APPS, openApp, type OpenResult } from './lib/open-app';
 export { composeSms, type SmsResult } from './lib/send-sms';
@@ -10,6 +11,20 @@ export {
   type CartResult,
 } from './lib/delivery-cart';
 export { alreadyRan, markRan } from './model/once';
+export {
+  alarmSupported,
+  askAlarmPermission,
+  cancelAlarm,
+  isAlarmExpired,
+  listAlarms,
+  parseAlarmCommand,
+  refreshAlarmReady,
+  runAlarmCommand,
+  useAlarmReady,
+  useAlarmReadyWatcher,
+  type AlarmCommand,
+  type AlarmRunResult,
+} from './model/alarm';
 export {
   parseDeviceCommand,
   type DeliveryCartCommand,
