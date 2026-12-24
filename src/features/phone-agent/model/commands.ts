@@ -20,7 +20,17 @@ export type CallContactCommand = { kind: 'CALL_CONTACT'; name: string };
 
 export type SendSmsCommand = { kind: 'SEND_SMS'; name: string; body: string };
 
-export type DeviceCommand = OpenAppCommand | CallContactCommand | SendSmsCommand;
+export type DeliveryCartCommand = {
+  kind: 'FILL_DELIVERY_CART';
+  store: string;
+  menu: string;
+  quantity: number;
+};
+
+export type DeviceCommand =
+  OpenAppCommand | CallContactCommand | SendSmsCommand | DeliveryCartCommand;
+
+const MAX_QUANTITY = 9;
 
 const APPS: readonly OpenAppKind[] = [
   'MAP_ROUTE',
@@ -39,6 +49,13 @@ export function parseDeviceCommand(raw: unknown): DeviceCommand | null {
     const name = text(d.name);
     const body = text(d.body) ?? text(d.message);
     return name && body ? { kind: 'SEND_SMS', name, body } : null;
+  }
+  if (d.kind === 'FILL_DELIVERY_CART') {
+    const store = text(d.store);
+    const menu = text(d.menu);
+    const q = typeof d.quantity === 'number' ? Math.round(d.quantity) : 1;
+    if (!store || !menu || q < 1 || q > MAX_QUANTITY) return null;
+    return { kind: 'FILL_DELIVERY_CART', store, menu, quantity: q };
   }
   if (d.kind === 'CALL_CONTACT') {
     const name = text(d.name);

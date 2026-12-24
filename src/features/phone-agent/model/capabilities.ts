@@ -2,6 +2,7 @@ import * as Contacts from 'expo-contacts';
 
 import { useStore, type PhoneAgentKey } from '@/entities/demo';
 
+import { deliveryCartLinked } from '../lib/delivery-cart';
 import { useAlarmReady, useAlarmReadyWatcher } from './alarm';
 
 export type DeviceCapability = 'ALARM' | 'SMS' | 'CALL' | 'OPEN_APP' | 'DELIVERY_CART';
@@ -45,7 +46,9 @@ const capabilitiesOf = (
   alarmReady: boolean,
 ): DeviceCapability[] => [
   ...(alarmReady ? (['ALARM'] as const) : []),
-  ...PHONE_AGENT_KEYS.filter((k) => on[k]).map((k) => CAPABILITY[k]),
+  ...PHONE_AGENT_KEYS.filter((k) => on[k] && (k !== 'deliveryCart' || deliveryCartLinked)).map(
+    (k) => CAPABILITY[k],
+  ),
 ];
 
 export const deviceCapabilities = () =>
