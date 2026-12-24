@@ -28,6 +28,7 @@ export type ChatAction = {
   actionId?: number | null;
   undoable?: boolean;
   candidates?: string[];
+  device?: unknown;
 };
 
 export type ChatActionCommand = 'undo' | 'confirm' | 'cancel';

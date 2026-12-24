@@ -296,3 +296,129 @@ export const messages = defineMessages({
     riskyNote: '危険な回答はすぐに確認し、必要なら似た回答をブロックします。',
   },
 });
+
+type Train = {
+  from?: string | null;
+  to?: string | null;
+  date?: string | null;
+  time?: string | null;
+  people?: number | null;
+};
+
+const trainLine = (t: Train, people: (n: number) => string) =>
+  [
+    t.from && t.to ? `${t.from} → ${t.to}` : (t.from ?? t.to),
+    t.date,
+    t.time,
+    t.people ? people(t.people) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+export const deviceMessages = defineMessages({
+  ko: {
+    openButton: {
+      MAP_ROUTE: '길찾기 열기',
+      MAP_SEARCH: '지도에서 찾기',
+      TAXI: '택시 앱 열기',
+      TRAIN: '조건 복사하고 코레일 열기',
+      VIDEO: '영상 찾기',
+      SHOPPING: '쇼핑에서 찾기',
+    },
+    callButton: (name: string) => `${name}에게 전화`,
+    openAppLabel: '다른 앱 열기',
+    callLabel: '전화 걸기',
+    offTitle: (label: string) => `'${label}'가 꺼져 있어요`,
+    offBody: '마이 > 설정 > 폰에서 대신 해주기에서 켜면 할 수 있어요. 말로는 켤 수 없어요.',
+    goSettings: '설정으로 가기',
+    cancel: '취소',
+    openedRoute: '길찾기를 열었어요. 출발은 그 앱에서 눌러 주세요',
+    openedSearch: '검색까지 열었어요. 나머지는 그 앱에서 골라 주세요',
+    openedApp: '앱을 열었어요. 목적지는 그 앱에서 직접 넣어 주세요',
+    copied: '조건을 복사했어요. 예매는 그 화면에서 직접 해 주세요',
+    notInstalled: '그 앱을 열 수 없어요. 앱이 깔려 있는지 확인해 주세요',
+    failed: '하지 못했어요. 다시 시도해 주세요',
+    pickMap: '어떤 지도 앱을 쓸까요?',
+    pickMapSub: '고른 앱은 기억해 두고 다음에도 써요.',
+    maps: { naver: '네이버 지도', kakao: '카카오맵', google: '구글 지도', apple: 'Apple 지도' },
+    noContact: (name: string) => `연락처에서 '${name}' 이름을 찾지 못했어요`,
+    pickPerson: '누구에게 걸까요?',
+    endsWith: (d: string) => `끝자리 ${d}`,
+    callTitle: (name: string) => `${name}에게 전화할까요?`,
+    callBody: (d: string) => `번호 끝자리 ${d}. 누르면 전화 화면이 열려요.`,
+    callNow: '전화 걸기',
+    train: (t: Train) => trainLine(t, (n) => `${n}명`),
+  },
+  en: {
+    openButton: {
+      MAP_ROUTE: 'Open directions',
+      MAP_SEARCH: 'Find on map',
+      TAXI: 'Open taxi app',
+      TRAIN: 'Copy details and open Korail',
+      VIDEO: 'Find videos',
+      SHOPPING: 'Search shopping',
+    },
+    callButton: (name: string) => `Call ${name}`,
+    openAppLabel: 'Open other apps',
+    callLabel: 'Make calls',
+    offTitle: (label: string) => `'${label}' is off`,
+    offBody:
+      "Turn it on in Me > Settings > Let AI do it on my phone. It can't be turned on by voice.",
+    goSettings: 'Go to Settings',
+    cancel: 'Cancel',
+    openedRoute: 'Directions are open. Start them in that app',
+    openedSearch: 'Search is open. Pick the rest in that app',
+    openedApp: 'The app is open. Enter the destination there',
+    copied: 'Details copied. Book on that screen yourself',
+    notInstalled: "Couldn't open that app. Check that it's installed",
+    failed: "Couldn't do it. Please try again",
+    pickMap: 'Which map app should I use?',
+    pickMapSub: "I'll remember your choice for next time.",
+    maps: { naver: 'Naver Map', kakao: 'KakaoMap', google: 'Google Maps', apple: 'Apple Maps' },
+    noContact: (name: string) => `Couldn't find '${name}' in your contacts`,
+    pickPerson: 'Who should I call?',
+    endsWith: (d: string) => `Ends in ${d}`,
+    callTitle: (name: string) => `Call ${name}?`,
+    callBody: (d: string) => `Number ending in ${d}. Tap to open the call screen.`,
+    callNow: 'Call',
+    train: (t: Train) => trainLine(t, (n) => (n === 1 ? '1 person' : `${n} people`)),
+  },
+  ja: {
+    openButton: {
+      MAP_ROUTE: '経路を開く',
+      MAP_SEARCH: '地図で探す',
+      TAXI: 'タクシーアプリを開く',
+      TRAIN: '条件をコピーしてKORAILを開く',
+      VIDEO: '動画を探す',
+      SHOPPING: 'ショッピングで探す',
+    },
+    callButton: (name: string) => `${name}に電話`,
+    openAppLabel: 'ほかのアプリを開く',
+    callLabel: '電話をかける',
+    offTitle: (label: string) => `「${label}」がオフです`,
+    offBody: 'マイ > 設定 > スマホで代わりにやる でオンにするとできます。声ではオンにできません。',
+    goSettings: '設定へ',
+    cancel: 'キャンセル',
+    openedRoute: '経路を開きました。出発はそのアプリで押してください',
+    openedSearch: '検索まで開きました。残りはそのアプリで選んでください',
+    openedApp: 'アプリを開きました。目的地はそのアプリで入力してください',
+    copied: '条件をコピーしました。予約はその画面でご自身で行ってください',
+    notInstalled: 'そのアプリを開けません。インストールされているか確認してください',
+    failed: 'できませんでした。もう一度お試しください',
+    pickMap: 'どの地図アプリを使いますか？',
+    pickMapSub: '選んだアプリは覚えておき、次回も使います。',
+    maps: {
+      naver: 'NAVER地図',
+      kakao: 'カカオマップ',
+      google: 'Googleマップ',
+      apple: 'Appleマップ',
+    },
+    noContact: (name: string) => `連絡先に「${name}」が見つかりませんでした`,
+    pickPerson: '誰にかけますか？',
+    endsWith: (d: string) => `末尾 ${d}`,
+    callTitle: (name: string) => `${name}に電話しますか？`,
+    callBody: (d: string) => `番号の末尾 ${d}。押すと電話画面が開きます。`,
+    callNow: '電話する',
+    train: (t: Train) => trainLine(t, (n) => `${n}人`),
+  },
+});
