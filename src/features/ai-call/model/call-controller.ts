@@ -7,7 +7,7 @@ import { endAiCall, registerAiCallTask, startAiCall, type StartAiCallBody } from
 import { createDeviceAudio, MicPermissionError, type DeviceAudio } from '../lib/device-audio';
 import { AiCallSession, type AudioPort, type CallStats } from './call-session';
 import { messages } from './messages';
-import { SAMPLE_RATE, type CallFailure, type TaskCandidate } from './protocol';
+import { SAMPLE_RATE, type CallFailure, type DeviceMessage, type TaskCandidate } from './protocol';
 
 export type CallPhase = 'idle' | 'connecting' | 'live' | 'ending' | 'summary' | 'failed';
 
@@ -35,6 +35,7 @@ export type CallState = {
   error: string | null;
   retryable: boolean;
   registered: number[];
+  devices: DeviceMessage[];
 };
 
 const INITIAL: CallState = {
@@ -54,6 +55,7 @@ const INITIAL: CallState = {
   error: null,
   retryable: false,
   registered: [],
+  devices: [],
 };
 
 export type AiCallController = ReturnType<typeof createAiCall>;
@@ -169,7 +171,7 @@ export function createAiCall() {
     summaryTimer = setTimeout(() => session?.abort(), SUMMARY_WAIT_MS);
   };
 
-  const start = async (body: StartAiCallBody) => {
+  const start = async (body: StartAiCallBody, capabilities?: Promise<string[]>) => {
     setState({
       ...INITIAL,
       phase: 'connecting',
@@ -209,7 +211,8 @@ export function createAiCall() {
         return;
       }
 
-      const res = await startAiCall(request, body);
+      const deviceCapabilities = await capabilities?.catch(() => []);
+      const res = await startAiCall(request, { ...body, deviceCapabilities });
       if (cancelled()) {
         void endAiCall(request, res.callId, { latenciesMs: [], bargeInCount: 0 }).catch(() => {});
         await cleanup();
@@ -233,6 +236,7 @@ export function createAiCall() {
             phase: 'summary',
           });
         },
+        onDevice: (m) => patch({ devices: [...state.devices, m] }),
         onClosed: ({ clean, failure, stats }) => {
           void cleanup();
           void finish(res.callId, stats);
@@ -306,6 +310,7 @@ export function createAiCall() {
         if (state.speaker === next) patch({ speaker: !next });
       });
     },
+    deviceDone: (actionId: number) => session?.deviceResult(actionId),
     interrupt: () => session?.control('interrupt'),
     registerTask: async (index: number, body: CreateRoutineBody): Promise<Routine> => {
       if (callId === null) throw new Error('통화 ID가 없어 작업을 등록할 수 없어요');
