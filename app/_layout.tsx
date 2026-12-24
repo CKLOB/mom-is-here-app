@@ -9,10 +9,11 @@ import {
   router,
   Stack,
   ThemeProvider as NavThemeProvider,
+  usePathname,
 } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -24,6 +25,8 @@ import { defineMessages, tr, useLangStore } from '@/shared/lib/i18n';
 import { useForcedLightStatusBar } from '@/shared/lib/status-bar';
 import { ThemeProvider, useTheme } from '@/shared/lib/theme';
 import { Toast } from '@/shared/ui';
+
+const MIN_SPLASH_MS = 1500;
 
 SplashScreen.preventAutoHideAsync();
 
@@ -125,9 +128,17 @@ export default function RootLayout() {
   const fontScale = useStore((s) => s.fontScale);
   const ready = (loaded || !!error) && hydrated;
 
+  const inCall = usePathname() === '/ai-call';
+  const [minElapsed, setMinElapsed] = useState(false);
+
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync();
-  }, [ready]);
+    const id = setTimeout(() => setMinElapsed(true), MIN_SPLASH_MS);
+    return () => clearTimeout(id);
+  }, []);
+
+  useEffect(() => {
+    if (ready && (minElapsed || inCall)) SplashScreen.hideAsync();
+  }, [ready, minElapsed, inCall]);
 
   if (!ready) return null;
 
