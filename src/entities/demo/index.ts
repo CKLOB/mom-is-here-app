@@ -16,6 +16,7 @@ export {
   type CheckInSlot,
   type DemoState,
   type FontScale,
+  type PhoneAgentKey,
   type Store,
   type Theme as ThemeSetting,
 } from './model/store';
