@@ -26,7 +26,7 @@ App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상
 - ✅ **로그인 버튼 로고**: `src/shared/ui/icon/brand-mark.tsx`. Google은 공식 4색 G, 카카오는 말풍선 심볼, Apple은 사과 로고로 각 브랜드 가이드 모양과 같다 (2026-12-22 대조)
 - ✅ 계정 삭제: 앱 마이 페이지 "회원 탈퇴" + 웹 안내 페이지
 - ✅ Sign in with Apple 지원 (소셜 로그인을 제공하므로 Apple 요구사항 충족)
-- ✅ 권한 문구: 마이크, 카메라·사진 보관함(`app.json`, 냉장고 사진으로 재료 찾기), 캘린더 읽기(`app.config.ts`의 `expo-calendar` 플러그인). iOS `NSCalendarsUsageDescription`과 Android `READ_CALENDAR`만 쓰고, 쓰기 권한(`WRITE_CALENDAR`)은 막아 두었다. 위치·연락처는 쓰지 않는다
+- ✅ 권한 문구: 마이크, 카메라·사진 보관함(`app.json`, 냉장고 사진으로 재료 찾기), 캘린더 읽기(`app.config.ts`의 `expo-calendar` 플러그인). iOS `NSCalendarsUsageDescription`과 Android `READ_CALENDAR`만 쓰고, 쓰기 권한(`WRITE_CALENDAR`)은 막아 두었다. 연락처 읽기(`expo-contacts`)는 마이 > 설정 > 폰에서 대신 해주기에서 문자·전화를 켤 때만 묻고, 번호와 연락처 목록은 폰 밖으로 보내지 않는다. 그래서 개인정보 신고의 "연락처"는 수집하지 않음 그대로다. `WRITE_CONTACTS`는 막아 두었다. 위치는 쓰지 않는다
 - ⚠️ 백그라운드 모드 `voip`·`audio`·`remote-notification`(`app.json`): `voip`는 안부 전화 수신(PushKit VoIP + CallKit), `audio`는 통화 중 화면이 꺼져도 대화가 이어지게 할 때 쓴다. iOS 1.0은 안부 전화를 빼고 냈고(2026-12-22 결정), 그다음 버전부터 다시 넣는다. Apple은 VoIP 푸시를 받으면 반드시 CallKit 수신 화면을 띄우게 하고, 통화 기능이 없는 앱의 `voip` 모드를 반려할 수 있다. 앱을 완전히 끄고 잠근 실기기에서 받기 → 대화가 되는지 확인한 뒤에만 제출하고, 5-2의 데모 영상을 심사 메모에 붙인다
 - ✅ 수출 규정: `ITSAppUsesNonExemptEncryption: false`
 

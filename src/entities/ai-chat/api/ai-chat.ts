@@ -51,6 +51,7 @@ export type SendChatBody = {
   cloneId?: number;
   personaId?: number;
   requestId?: string;
+  deviceCapabilities?: string[];
 };
 
 export const AI_TIMEOUT_MS = 60_000;

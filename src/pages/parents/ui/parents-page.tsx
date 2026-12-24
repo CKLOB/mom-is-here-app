@@ -33,6 +33,7 @@ import {
   VOICE_TYPE,
   VoiceMicDenied,
 } from '@/features/voice-chat';
+import { useDeviceCapabilities } from '@/features/phone-agent';
 import { ApiError } from '@/shared/api';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
@@ -110,9 +111,11 @@ export function ParentsPage() {
       ? (myPersonas?.find((p) => p.id === personaId) ?? myPersonas?.[0])
       : undefined;
   const aiAvatar = mine ? <PersonaAvatar persona={mine} size={32} /> : undefined;
+  const deviceCapabilities = useDeviceCapabilities();
   const ai = useAiChat({
     cloneId: persona === 'mom' ? activeClone?.id : undefined,
     personaId: mine?.id,
+    deviceCapabilities,
   });
   const chat = toChatViews(ai.messages, ai.pending);
   const typing = ai.sending;

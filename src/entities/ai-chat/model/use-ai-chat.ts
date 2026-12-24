@@ -42,7 +42,11 @@ export function useConversationPartner(): ChatPartner | undefined {
   return resolvePartner(first, local);
 }
 
-export function useAiChat({ cloneId, personaId }: { cloneId?: number; personaId?: number } = {}) {
+export function useAiChat({
+  cloneId,
+  personaId,
+  deviceCapabilities,
+}: { cloneId?: number; personaId?: number; deviceCapabilities?: string[] } = {}) {
   const qc = useQueryClient();
   const conversationId = useConversation((s) => s.conversationId);
   const setConversationId = useConversation((s) => s.setConversationId);
@@ -64,9 +68,9 @@ export function useAiChat({ cloneId, personaId }: { cloneId?: number; personaId?
   }, [gone, setConversationId]);
 
   const send = useMutation({
-    mutationFn: ({ question, cloneId, personaId, requestId }: SendChatBody) => {
+    mutationFn: ({ question, cloneId, personaId, requestId, deviceCapabilities }: SendChatBody) => {
       const id = useConversation.getState().conversationId;
-      const body = { question, cloneId, personaId, requestId };
+      const body = { question, cloneId, personaId, requestId, deviceCapabilities };
       return id == null ? startConversation(body) : sendMessage(id, body);
     },
     onSuccess: (answer, { question, cloneId, personaId }) => {
@@ -104,7 +108,13 @@ export function useAiChat({ cloneId, personaId }: { cloneId?: number; personaId?
     const key = `q${Date.now()}`;
     setPending((list) => [...list, { key, question: q, requestId }]);
     try {
-      const answer = await send.mutateAsync({ question: q, cloneId, personaId, requestId });
+      const answer = await send.mutateAsync({
+        question: q,
+        cloneId,
+        personaId,
+        requestId,
+        deviceCapabilities,
+      });
       setPending((list) => list.filter((p) => p.key !== key));
       return answer;
     } catch (e) {

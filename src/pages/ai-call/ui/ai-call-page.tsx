@@ -21,6 +21,7 @@ import {
   type StartAiCallBody,
   type TaskCandidate,
 } from '@/features/ai-call';
+import { useDeviceCapabilities } from '@/features/phone-agent';
 import { checkInCallNative } from '@/shared/lib/check-in-call-native';
 import { tr, useT } from '@/shared/lib/i18n';
 import {
@@ -146,8 +147,12 @@ export function AiCallPage() {
       setSaving(false);
     }
   };
-  const withCheckIn = (b: StartAiCallBody): StartAiCallBody =>
-    checkInCallId ? { ...b, checkInCallId } : b;
+  const deviceCapabilities = useDeviceCapabilities();
+  const withCheckIn = (b: StartAiCallBody): StartAiCallBody => ({
+    ...b,
+    ...(checkInCallId && { checkInCallId }),
+    ...(deviceCapabilities.length > 0 && { deviceCapabilities }),
+  });
   const ringIncoming = !!checkInCallId && params.ring === '1';
   const autoStarted = useRef(false);
   useEffect(() => {

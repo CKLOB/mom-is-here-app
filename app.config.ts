@@ -16,7 +16,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     ...config.android,
     googleServicesFile: GOOGLE_SERVICES_FILE,
-    blockedPermissions: ['android.permission.WRITE_CALENDAR'],
+    blockedPermissions: ['android.permission.WRITE_CALENDAR', 'android.permission.WRITE_CONTACTS'],
   },
   plugins: [
     './plugins/with-keep-record-audio',
@@ -27,6 +27,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         remindersPermission: false,
         calendarPermission:
           '오늘 일정과 준비물을 챙겨 드리려고 캘린더의 일정 제목과 시간을 읽어요.',
+      },
+    ],
+    [
+      'expo-contacts',
+      {
+        contactsPermission:
+          '문자나 전화를 부탁하면 받는 사람을 이 폰의 연락처에서 찾아요. 번호와 연락처는 밖으로 보내지 않아요.',
       },
     ],
     [

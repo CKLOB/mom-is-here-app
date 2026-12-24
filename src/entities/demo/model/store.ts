@@ -10,6 +10,8 @@ export type DemoState = 'normal' | 'empty' | 'loading' | 'error';
 export type Theme = 'system' | 'light' | 'dark';
 export type FontScale = 'md' | 'lg' | 'xl';
 
+export type PhoneAgentKey = 'sms' | 'call' | 'openApp' | 'deliveryCart';
+
 export type Store = {
   onboarded: boolean;
   style: StyleId;
@@ -40,6 +42,7 @@ export type Store = {
   perms: Record<PermKey, Perm>;
   pushAsked: boolean;
   pushToTalk: boolean;
+  phoneAgent: Record<PhoneAgentKey, boolean>;
   /** 로그인 전에 연 초대 링크의 앱 경로. 로그인을 마치면 이 화면으로 돌아간다 */
   pendingInvite: string | null;
 
@@ -91,6 +94,10 @@ const seed = () => ({
   perms: { mic: 'ask', calendar: 'granted', push: 'ask' } as Record<PermKey, Perm>,
   pushAsked: false,
   pushToTalk: false,
+  phoneAgent: { sms: false, call: false, openApp: false, deliveryCart: false } as Record<
+    PhoneAgentKey,
+    boolean
+  >,
   pendingInvite: null as string | null,
 });
 
