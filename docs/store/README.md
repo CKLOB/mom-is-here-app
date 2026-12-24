@@ -166,7 +166,7 @@ Play Console 앱 액세스에도 같은 데모 계정과 "로그인 → 약관 �
 
 ## 7. 제출 순서
 
-1. 내부 배포 빌드로 실기기 검증 (`eas build --profile preview`)
+1. 내부 배포 빌드로 실기기 검증 (`eas build --profile preview`). Android preview APK는 `arm64-v8a`만 담아서 32비트 폰과 x86 에뮬레이터에는 설치되지 않는다. 운영 빌드는 `armeabi-v7a`와 `arm64-v8a`를 담는다 (`app.config.ts`의 `ANDROID_ARCHS_BY_PROFILE`)
 2. 위 ⬜ 항목 정리, 지원 이메일·법무 검토 반영
 3. 운영 빌드: `eas build --platform all --profile production` (버전 번호는 EAS가 자동 증가)
 4. 업로드: `eas submit --platform ios` / `--platform android` (Android 첫 제출은 Play Console에서 앱을 먼저 만들고 내부 테스트 트랙에 수동 업로드가 필요할 수 있다)

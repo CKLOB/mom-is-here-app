@@ -11,6 +11,13 @@ if (!KAKAO_NATIVE_APP_KEY || !GOOGLE_IOS_URL_SCHEME) {
 
 const GOOGLE_SERVICES_FILE = process.env.GOOGLE_SERVICES_JSON ?? './google-services.json';
 
+const ANDROID_ARCHS_BY_PROFILE: Record<string, string[]> = {
+  development: ['arm64-v8a', 'x86_64'],
+  preview: ['arm64-v8a'],
+  production: ['armeabi-v7a', 'arm64-v8a'],
+};
+const ANDROID_ARCHS = ANDROID_ARCHS_BY_PROFILE[process.env.EAS_BUILD_PROFILE ?? ''];
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...(config as ExpoConfig),
   android: {
@@ -38,7 +45,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     [
       'expo-build-properties',
-      { android: { extraMavenRepos: ['https://devrepo.kakao.com/nexus/content/groups/public/'] } },
+      {
+        android: {
+          extraMavenRepos: ['https://devrepo.kakao.com/nexus/content/groups/public/'],
+          ...(ANDROID_ARCHS && { buildArchs: ANDROID_ARCHS }),
+        },
+      },
     ],
     ['@react-native-seoul/kakao-login', { kakaoAppKey: KAKAO_NATIVE_APP_KEY ?? 'missing' }],
     './plugins/with-kakao-open-url',
