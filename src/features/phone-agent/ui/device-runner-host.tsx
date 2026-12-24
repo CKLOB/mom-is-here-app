@@ -17,7 +17,7 @@ import type { DeliveryCartCommand } from '../model/commands';
 import { flushReports } from '../model/report';
 import { setPrompter, type Prompter } from '../model/runner';
 
-const SMS_MAX = 1000;
+const SMS_MAX = 2000;
 const SHEET_GONE_MS = motion.fall + 200;
 
 type Ask<K extends string, D, R> = { kind: K; answer: (r: R | null) => void } & D;
