@@ -13,7 +13,8 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UIBackgroundModes": ["voip", "audio", "remote-notification"],
-        "CFBundleAllowMixedLocalizations": true
+        "CFBundleAllowMixedLocalizations": true,
+        "NSAlarmKitUsageDescription": "말로 맞춘 알람이 앱이 꺼져 있어도 제시간에 울리게 하려고 알람을 맞춰요."
       },
       "associatedDomains": ["applinks:mom-is-here-web.vercel.app"]
     },
