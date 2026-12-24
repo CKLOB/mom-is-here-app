@@ -7,6 +7,7 @@ import { useRegionLabel, useStore, useStyles } from '@/entities/demo';
 import { useMyProfile } from '@/entities/member';
 import { dailyLimit, useNotificationSetting } from '@/entities/notification';
 import { usePermission } from '@/features/permission';
+import { alarmSupported } from '@/features/phone-agent';
 import { checkInCallSupported } from '@/shared/lib/check-in-call-native';
 import { useT } from '@/shared/lib/i18n';
 import {
@@ -115,6 +116,9 @@ export function MyPage() {
             onPress={() => go('/my/check-in')}
             divider
           />
+        )}
+        {alarmSupported() && (
+          <LinkRow title={t.alarms} sub={t.alarmsSub} onPress={() => go('/my/alarms')} divider />
         )}
         <LinkRow
           title={t.patterns}
