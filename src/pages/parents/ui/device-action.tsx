@@ -7,6 +7,9 @@ import {
   MAP_APPS,
   alreadyRan,
   composeSms,
+  deliveryCartReady,
+  openDeliveryCartSettings,
+  startDeliveryCart,
   markRan,
   dial,
   findContacts,
@@ -14,7 +17,9 @@ import {
   isPhoneAgentOn,
   lastDigits,
   openApp,
+  type CartResult,
   type ContactMatch,
+  type DeliveryCartCommand,
   type DeviceCommand,
   type OpenAppCommand,
   type OpenResult,
@@ -42,6 +47,7 @@ export function DeviceAction({
   const [pickMap, setPickMap] = useState<OpenAppCommand | null>(null);
   const [people, setPeople] = useState<ContactMatch[]>([]);
   const [draft, setDraft] = useState<{ to: ContactMatch; body: string } | null>(null);
+  const [cartAsk, setCartAsk] = useState<DeliveryCartCommand | null>(null);
   const [ran, setRan] = useState(() => alreadyRan(actionId));
   const finish = () => {
     markRan(actionId);
@@ -108,7 +114,44 @@ export function DeviceAction({
     showToast(smsToast[result]);
   };
 
+  const cartReason = (r: CartResult) => (r.reason && t.cartReasons[r.reason]) || t.cartReasonOther;
+
+  const checkCart = () => {
+    const ready = deliveryCartReady();
+    if (ready === 'UNSUPPORTED') return showToast(t.cartUnsupported);
+    if (ready === 'NOT_INSTALLED') return showToast(t.cartNoApp);
+    if (ready === 'SERVICE_OFF')
+      return Alert.alert(t.cartServiceTitle, t.cartServiceBody, [
+        { text: t.cancel, style: 'cancel' },
+        { text: t.cartOpenSettings, onPress: openDeliveryCartSettings },
+      ]);
+    return true;
+  };
+
+  const runCart = async () => {
+    const cmd = cartAsk;
+    setCartAsk(null);
+    if (!cmd || busy || ran) return;
+    if (!isPhoneAgentOn('deliveryCart')) return needSetting(t.cartLabel);
+    if (checkCart() !== true) return;
+    setBusy(true);
+    finish();
+    const r = await startDeliveryCart(cmd.store, cmd.menu, cmd.quantity);
+    setBusy(false);
+    if (r.status === 'ADDED')
+      return Alert.alert(
+        t.cartAddedTitle,
+        t.cartAddedBody(r.menu ?? cmd.menu, r.quantity ?? cmd.quantity, r.price ?? ''),
+      );
+    Alert.alert(r.status === 'STOPPED' ? t.cartStoppedTitle : t.cartFailedTitle, cartReason(r));
+  };
+
   const start = async () => {
+    if (command.kind === 'FILL_DELIVERY_CART') {
+      if (!isPhoneAgentOn('deliveryCart')) return needSetting(t.cartLabel);
+      if (checkCart() === true) setCartAsk(command);
+      return;
+    }
     if (command.kind === 'OPEN_APP') {
       if (!isPhoneAgentOn('openApp')) return needSetting(t.openAppLabel);
       const isMap = command.app === 'MAP_ROUTE' || command.app === 'MAP_SEARCH';
@@ -133,16 +176,18 @@ export function DeviceAction({
   };
 
   const label =
-    command.kind === 'CALL_CONTACT'
-      ? t.callButton(command.name)
-      : command.kind === 'SEND_SMS'
-        ? t.smsButton(command.name)
-        : t.openButton[command.app];
+    command.kind === 'FILL_DELIVERY_CART'
+      ? t.cartButton(command.menu)
+      : command.kind === 'CALL_CONTACT'
+        ? t.callButton(command.name)
+        : command.kind === 'SEND_SMS'
+          ? t.smsButton(command.name)
+          : t.openButton[command.app];
 
-  if (ran && command.kind === 'SEND_SMS')
+  if (ran && (command.kind === 'SEND_SMS' || command.kind === 'FILL_DELIVERY_CART'))
     return (
       <Text variant="meta" tone="text3" className="mt-2 pl-[22px]">
-        {t.smsDone}
+        {command.kind === 'SEND_SMS' ? t.smsDone : t.cartDone}
       </Text>
     );
 
@@ -155,13 +200,47 @@ export function DeviceAction({
               ? 'phoneFill'
               : command.kind === 'SEND_SMS'
                 ? 'send'
-                : 'externalLink'
+                : command.kind === 'FILL_DELIVERY_CART'
+                  ? 'pouch'
+                  : 'externalLink'
           }
           active
           onPress={() => !busy && void start()}>
           {label}
         </MiniBtn>
       </View>
+      <Sheet visible={!!cartAsk} onClose={() => setCartAsk(null)}>
+        {cartAsk && (
+          <>
+            <Text variant="head">{t.cartTitle}</Text>
+            <View className="mt-4 gap-2">
+              {[
+                [t.cartStore, cartAsk.store],
+                [t.cartMenu, cartAsk.menu],
+                [t.cartQty, t.cartQtyValue(cartAsk.quantity)],
+              ].map(([k, v]) => (
+                <View
+                  key={k}
+                  className="flex-row items-center justify-between rounded-inset bg-inset px-4 py-3.5">
+                  <Text tone="text3">{k}</Text>
+                  <Text weight="medium">{v}</Text>
+                </View>
+              ))}
+            </View>
+            <Text variant="meta" tone="text3" className="mt-3">
+              {t.cartNote}
+            </Text>
+            <View className="mt-5 flex-row gap-2">
+              <Cta tone="fill" className="flex-1" onPress={() => setCartAsk(null)}>
+                {t.cancel}
+              </Cta>
+              <Cta className="flex-1" disabled={busy} onPress={() => void runCart()}>
+                {t.cartStart}
+              </Cta>
+            </View>
+          </>
+        )}
+      </Sheet>
       <Sheet visible={!!pickMap} onClose={() => setPickMap(null)}>
         <Text variant="head">{t.pickMap}</Text>
         <Text variant="sub" tone="text2" className="mt-1">
