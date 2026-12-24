@@ -165,21 +165,24 @@ enum AlarmKitBridge {
 
   static func cancel(_ id: String) throws {
     guard let entry = AlarmStore.find(id) else { return }
-    let live = Set(AlarmManager.shared.alarms.map(\.id))
-    if live.contains(entry.uuid) {
-      do {
+    do {
+      let alarms = try AlarmManager.shared.alarms
+      if alarms.contains(where: { $0.id == entry.uuid }) {
         try AlarmManager.shared.cancel(id: entry.uuid)
-      } catch {
-        throw AlarmFailedException(error.localizedDescription)
       }
+    } catch {
+      throw AlarmFailedException(error.localizedDescription)
     }
     AlarmStore.remove(id)
   }
 
   static func list() -> [[String: Any]] {
-    let live = Set(AlarmManager.shared.alarms.map(\.id))
     let entries = AlarmStore.all()
-    let kept = entries.filter { live.contains($0.uuid) }
+    var kept = entries
+    if let alarms = try? AlarmManager.shared.alarms {
+      let live = Set(alarms.map(\.id))
+      kept = entries.filter { live.contains($0.uuid) }
+    }
     if kept.count != entries.count {
       AlarmStore.save(kept)
     }
