@@ -31,6 +31,11 @@ export const messages = defineMessages({
     deniedTitle: '연락처 권한이 필요해요',
     deniedBody: '권한이 없어 켜지 않았어요. 설정에서 연락처를 허용한 뒤 다시 켜 주세요.',
     openSettings: '설정 열기',
+    a11yTitle: '접근성 권한도 켜 주세요',
+    a11yBody:
+      "설정 > 접근성에서 '엄마왔다 배달 메뉴 담기'를 켜야 담을 수 있어요. 배달의민족 화면만, 담는 동안에만 읽어요.",
+    a11yOpen: '접근성 설정 열기',
+    noBaemin: '배달의민족 앱을 설치해야 담을 수 있어요',
     footnote: '이 설정은 이 폰에만 저장되고, 로그아웃하면 모두 꺼져요.',
     allOff: '모두 끄기',
     allOffDone: '모두 껐어요. 기다리던 일도 하지 않아요',
@@ -66,6 +71,11 @@ export const messages = defineMessages({
     deniedBody:
       "It wasn't turned on because contacts access is off. Allow contacts in Settings, then try again.",
     openSettings: 'Open Settings',
+    a11yTitle: 'Turn on accessibility too',
+    a11yBody:
+      "Turn on '엄마왔다 배달 메뉴 담기' in Settings > Accessibility to add items. It reads only Baemin, and only while adding.",
+    a11yOpen: 'Open accessibility settings',
+    noBaemin: 'Install Baemin to add items',
     footnote: 'These settings stay on this phone only and all turn off when you log out.',
     allOff: 'Turn all off',
     allOffDone: "All off. Anything waiting won't run",
@@ -101,6 +111,11 @@ export const messages = defineMessages({
     deniedBody:
       '許可がないためオンにしませんでした。設定で連絡先を許可してから、もう一度オンにしてください。',
     openSettings: '設定を開く',
+    a11yTitle: 'ユーザー補助もオンにしてください',
+    a11yBody:
+      '設定 > ユーザー補助で「엄마왔다 배달 메뉴 담기」をオンにすると入れられます。ペミンの画面だけを、入れている間だけ読みます。',
+    a11yOpen: 'ユーザー補助の設定を開く',
+    noBaemin: 'ペミンのアプリをインストールすると入れられます',
     footnote: 'この設定はこのスマホにだけ保存され、ログアウトするとすべてオフになります。',
     allOff: 'すべてオフ',
     allOffDone: 'すべてオフにしました。待っていたことも実行しません',

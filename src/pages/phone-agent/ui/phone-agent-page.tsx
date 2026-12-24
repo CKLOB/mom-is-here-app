@@ -5,6 +5,8 @@ import { Alert, Linking, View } from 'react-native';
 import { useStore, type PhoneAgentKey } from '@/entities/demo';
 import {
   PHONE_AGENT_KEYS,
+  deliveryCartReady,
+  openDeliveryCartSettings,
   hasContactsPermission,
   needsContacts,
   requestContactsPermission,
@@ -38,6 +40,16 @@ export function PhoneAgentPage() {
     }, [set]),
   );
 
+  const checkCart = () => {
+    const ready = deliveryCartReady();
+    if (ready === 'NOT_INSTALLED') return showToast(t.noBaemin);
+    if (ready !== 'SERVICE_OFF') return;
+    Alert.alert(t.a11yTitle, t.a11yBody, [
+      { text: t.cancel, style: 'cancel' },
+      { text: t.a11yOpen, onPress: openDeliveryCartSettings },
+    ]);
+  };
+
   const turnOn = (k: PhoneAgentKey) => {
     const [title, body] = t.items[k];
     Alert.alert(t.confirmTitle(title), body, [
@@ -54,6 +66,7 @@ export function PhoneAgentPage() {
           }
           change(k, true);
           showToast(t.turnedOn(title));
+          if (k === 'deliveryCart') checkCart();
         },
       },
     ]);
