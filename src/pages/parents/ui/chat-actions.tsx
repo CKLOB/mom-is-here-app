@@ -5,6 +5,9 @@ import { useStore } from '@/entities/demo';
 import { useT } from '@/shared/lib/i18n';
 import { Icon, MiniBtn, Text } from '@/shared/ui';
 
+import { parseDeviceCommand } from '@/features/phone-agent';
+
+import { DeviceAction } from './device-action';
 import { messages } from './messages';
 
 export function ChatActions({ actions }: { actions: ChatAction[] }) {
@@ -31,6 +34,7 @@ export function ChatActions({ actions }: { actions: ChatAction[] }) {
         const confirm = a.status === 'NEEDS_CONFIRM' && id != null;
         const undo = a.undoable === true && id != null;
         const remove = a.kind.startsWith('DELETE');
+        const device = a.status === 'WAITING_DEVICE' ? parseDeviceCommand(a.device) : null;
         return (
           <View key={`${a.kind}${i}`} className="rounded-card bg-card px-4 py-3">
             <View className="flex-row items-start gap-1.5">
@@ -48,6 +52,7 @@ export function ChatActions({ actions }: { actions: ChatAction[] }) {
                 {a.candidates.join(' · ')}
               </Text>
             )}
+            {device && <DeviceAction command={device} />}
             {(confirm || undo) && (
               <View className="mt-2.5 flex-row gap-2 pl-[22px]">
                 {confirm && (

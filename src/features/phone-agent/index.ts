@@ -1,3 +1,11 @@
+export { dial, findContacts, lastDigits, type ContactMatch } from './lib/call-contact';
+export { MAP_APPS, openApp, type OpenResult } from './lib/open-app';
+export {
+  parseDeviceCommand,
+  type DeviceCommand,
+  type OpenAppCommand,
+  type TrainQuery,
+} from './model/commands';
 export {
   DEMO_BUILD,
   PHONE_AGENT_KEYS,
