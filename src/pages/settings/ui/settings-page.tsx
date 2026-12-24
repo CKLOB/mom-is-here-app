@@ -98,6 +98,12 @@ export function SettingsPage() {
         ))}
         <LinkRow title={t.voiceData} sub={t.voiceDataSub} onPress={() => go('/my/voice')} divider />
         <LinkRow title={t.cloneVoice} onPress={() => go('/family/clone')} divider />
+        <LinkRow
+          title={t.phoneAgent}
+          sub={t.phoneAgentSub}
+          onPress={() => go('/my/phone-agent')}
+          divider
+        />
       </ListCard>
 
       <SectionTitle>{t.permSection}</SectionTitle>
