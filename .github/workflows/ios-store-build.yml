@@ -8,6 +8,7 @@ on:
       - '**/*.md'
       - '.github/**'
       - 'native-demo/**'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,6 +20,7 @@ concurrency:
 jobs:
   start:
     name: EAS 빌드·업로드 시작
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -38,5 +40,3 @@ jobs:
           npx --yes eas-cli@28.5.0 workflow:run
           .eas/workflows/ios-store-build.yml
           --non-interactive
-          --git-branch "$GITHUB_REF_NAME"
-          --git-commit-hash "$GITHUB_SHA"
