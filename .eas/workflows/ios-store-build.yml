@@ -1,16 +1,5 @@
 name: iOS 앱스토어 빌드
 
-on:
-  push:
-    branches:
-      - main
-    paths:
-      - '**'
-      - '!docs/**'
-      - '!**/*.md'
-      - '!.github/**'
-      - '!native-demo/**'
-
 concurrency:
   group: ios-store-build
   cancel_in_progress: false
