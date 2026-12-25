@@ -174,7 +174,15 @@ Play Console 앱 액세스에도 같은 데모 계정과 "로그인 → 약관 �
 4. 업로드: `eas submit --platform ios` / `--platform android` (Android 첫 제출은 Play Console에서 앱을 먼저 만들고 내부 테스트 트랙에 수동 업로드가 필요할 수 있다)
 5. App Store Connect / Play Console에서 등록 정보·개인정보 라벨·스크린샷·심사 메모 입력 후 심사 제출
 
-빌드와 제출은 EAS 쿼터와 계정에 영향을 주므로 실행 전에 사용자에게 확인한다.
+손으로 돌리는 빌드와 제출은 EAS 쿼터와 계정에 영향을 주므로 실행 전에 사용자에게 확인한다.
+
+### iOS 자동 빌드
+
+`main`에 푸시되면 `.eas/workflows/ios-store-build.yml`이 iOS 운영 빌드를 만들고 App Store Connect에 올린다(3·4번의 iOS 부분). 문서, `.github`, `native-demo`만 바뀐 푸시는 건너뛴다.
+
+- **심사 제출과 출시는 자동으로 하지 않는다.** App Store Connect에서 빌드를 골라 직접 제출한다
+- 푸시로 시작되려면 expo.dev 프로젝트의 GitHub 설정에 이 저장소가 연결되어 있어야 한다. 손으로 돌리려면 `npx eas-cli@latest workflow:run .eas/workflows/ios-store-build.yml --ref main`
+- 이미 출시한 버전 번호로는 올릴 수 없다. 출시한 뒤 다음 `main` 반영 전에 `app.json`과 `package.json`의 `version`을 올린다. 빌드 번호는 EAS가 자동으로 올린다
 
 ## 8. 위험 정리 (2026-12-22)
 
