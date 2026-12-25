@@ -184,7 +184,7 @@ Play Console 앱 액세스에도 같은 데모 계정과 "로그인 → 약관 �
 - GitHub 저장소 시크릿 `EXPO_TOKEN`(Expo 개인 액세스 토큰)을 쓴다. 토큰을 지우거나 바꾸면 시크릿도 바꾼다
 - Expo의 GitHub 연결은 쓰지 않는다. GitHub 조직 저장소는 Expo 조직 계정에만 연결할 수 있는데, 이 프로젝트는 개인 계정에 있다
 - GitHub Actions의 성공은 빌드를 시작했다는 뜻이다. 빌드와 업로드 결과는 expo.dev의 Workflows에서 본다
-- 손으로 돌리려면 `main`을 체크아웃하고 `npx eas-cli@latest workflow:run .eas/workflows/ios-store-build.yml`
+- 손으로 돌리려면 GitHub Actions의 "iOS 앱스토어 빌드 시작"에서 Run workflow를 누르고 `main`을 고른다
 - 이미 출시한 버전 번호로는 올릴 수 없다. 출시한 뒤 다음 `main` 반영 전에 `app.json`과 `package.json`의 `version`을 올린다. 빌드 번호는 EAS가 자동으로 올린다
 
 ## 8. 위험 정리 (2026-12-22)
