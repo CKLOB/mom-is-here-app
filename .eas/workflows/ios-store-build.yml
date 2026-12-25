@@ -1,0 +1,32 @@
+name: iOS 앱스토어 빌드
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**/*.md'
+      - '!.github/**'
+      - '!native-demo/**'
+
+concurrency:
+  group: ios-store-build
+  cancel_in_progress: false
+
+jobs:
+  build_ios:
+    name: iOS 운영 빌드
+    type: build
+    params:
+      platform: ios
+      profile: production
+
+  submit_ios:
+    name: App Store Connect 업로드
+    type: submit
+    needs: [build_ios]
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: production
