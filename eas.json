@@ -5,16 +5,38 @@
   "build": {
     "development": {
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "android": {
+        "env": {
+          "EAS_USE_CACHE": "1"
+        }
+      }
     },
     "preview": {
       "distribution": "internal",
+      "android": {
+        "buildType": "apk",
+        "env": {
+          "EAS_USE_CACHE": "1"
+        }
+      }
+    },
+    "demo": {
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_DEMO_BUILD": "1"
+      },
       "android": {
         "buildType": "apk"
       }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "android": {
+        "env": {
+          "EAS_USE_CACHE": "1"
+        }
+      }
     }
   },
   "submit": {

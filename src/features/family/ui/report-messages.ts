@@ -1,0 +1,55 @@
+import { defineMessages } from '@/shared/lib/i18n';
+
+export const reportMessages = defineMessages({
+  ko: {
+    report: '신고',
+    reportPost: '이 소식 신고하기',
+    title: '이 소식을 신고할까요?',
+    body: '사유를 고르면 운영자가 확인해요. 쓴 분에게는 알리지 않고, 같은 소식은 한 번만 신고할 수 있어요.',
+    reasons: {
+      photo: '불쾌한 사진',
+      words: '욕설 · 불쾌한 말',
+      personal: '개인정보 노출',
+      other: '기타',
+    },
+    cancel: '취소',
+    reported: '신고가 접수됐어요. 운영자가 확인할게요',
+    already: '이미 신고한 소식이에요. 운영자가 확인하고 있어요',
+    gone: '더 볼 수 없는 소식이에요',
+    failed: '신고하지 못했어요. 다시 시도해 주세요',
+  },
+  en: {
+    report: 'Report',
+    reportPost: 'Report this update',
+    title: 'Report this update?',
+    body: "Pick a reason and our team will review it. The writer won't be told, and you can report an update only once.",
+    reasons: {
+      photo: 'Offensive photo',
+      words: 'Abusive or offensive words',
+      personal: 'Personal info exposed',
+      other: 'Other',
+    },
+    cancel: 'Cancel',
+    reported: 'Report received. Our team will review it',
+    already: 'You already reported this update. Our team is reviewing it',
+    gone: 'This update is no longer available',
+    failed: "Couldn't send the report. Please try again",
+  },
+  ja: {
+    report: '通報',
+    reportPost: 'この近況を通報',
+    title: 'この近況を通報しますか？',
+    body: '理由を選ぶと運営者が確認します。投稿した人には知らせず、同じ近況は一度だけ通報できます。',
+    reasons: {
+      photo: '不快な写真',
+      words: '暴言・不快な言葉',
+      personal: '個人情報の露出',
+      other: 'その他',
+    },
+    cancel: 'キャンセル',
+    reported: '通報を受け付けました。運営者が確認します',
+    already: 'すでに通報した近況です。運営者が確認しています',
+    gone: 'この近況はもう見られません',
+    failed: '通報できませんでした。もう一度お試しください',
+  },
+});

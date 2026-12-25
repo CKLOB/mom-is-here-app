@@ -1,3 +1,4 @@
+import AVFAudio
 import CallKit
 import Foundation
 
@@ -11,6 +12,7 @@ public final class CheckInCallManager: NSObject, CXProviderDelegate {
   private var answered = Set<UUID>()
   private var timers: [UUID: Timer] = [:]
   private var pending: [[String: Any]] = []
+  private var audioActive = false
 
   public private(set) var voipToken: String?
 
@@ -18,6 +20,7 @@ public final class CheckInCallManager: NSObject, CXProviderDelegate {
   public var onAnswer: ((Int) -> Void)?
   public var onDecline: ((Int) -> Void)?
   public var onEnd: ((Int) -> Void)?
+  public var onAudioActivated: (() -> Void)?
 
   private override init() {
     let config = CXProviderConfiguration()
@@ -84,6 +87,22 @@ public final class CheckInCallManager: NSObject, CXProviderDelegate {
     }
   }
 
+  public func isWaitingForAudio(checkInCallId: Int) -> Bool {
+    onMain {
+      !self.audioActive
+        && self.calls.contains { $0.value == checkInCallId && self.answered.contains($0.key) }
+    }
+  }
+
+  private func configureAudioSession() {
+    do {
+      try AVAudioSession.sharedInstance().setCategory(
+        .playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetoothHFP])
+    } catch {
+      NSLog("[CheckInCall] audio session category failed: %@", error.localizedDescription)
+    }
+  }
+
   private func onMain<T>(_ work: () -> T) -> T {
     Thread.isMainThread ? work() : DispatchQueue.main.sync(execute: work)
   }
@@ -96,12 +115,9 @@ public final class CheckInCallManager: NSObject, CXProviderDelegate {
   }
 
   private func deliver(action: String, id: Int) {
+    pending.append(["action": action, "checkInCallId": id])
     let handler = action == "answer" ? onAnswer : onDecline
-    if let handler = handler {
-      handler(id)
-    } else {
-      pending.append(["action": action, "checkInCallId": id])
-    }
+    handler?(id)
   }
 
   public func providerDidReset(_ provider: CXProvider) {
@@ -109,6 +125,7 @@ public final class CheckInCallManager: NSObject, CXProviderDelegate {
     timers = [:]
     calls = [:]
     answered = []
+    audioActive = false
   }
 
   public func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
@@ -116,6 +133,7 @@ public final class CheckInCallManager: NSObject, CXProviderDelegate {
       answered.insert(action.callUUID)
       timers[action.callUUID]?.invalidate()
       timers[action.callUUID] = nil
+      configureAudioSession()
       deliver(action: "answer", id: id)
     }
     action.fulfill()
@@ -131,5 +149,14 @@ public final class CheckInCallManager: NSObject, CXProviderDelegate {
       forget(action.callUUID)
     }
     action.fulfill()
+  }
+
+  public func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
+    audioActive = true
+    onAudioActivated?()
+  }
+
+  public func provider(_ provider: CXProvider, didDeactivate audioSession: AVAudioSession) {
+    audioActive = false
   }
 }

@@ -1,7 +1,11 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
+import { useCheckInSetting, useUpdateCheckInSetting } from '@/entities/check-in-call';
 import { useStore, type CheckInCycle, type CheckInSlot } from '@/entities/demo';
+import { requestCallMic } from '@/features/ai-call';
+import { usePermission } from '@/features/permission';
+import { requestPushPermission } from '@/features/push-token';
 import { useT } from '@/shared/lib/i18n';
 import { AppBar, Avatar, Chips, ListCard, Note, Screen, Text, Toggle } from '@/shared/ui';
 
@@ -18,6 +22,35 @@ export function CheckInSettingsPage() {
   const set = useStore((s) => s.set);
   const showToast = useStore((s) => s.showToast);
   const change = (patch: Partial<typeof checkIn>) => set({ checkIn: { ...checkIn, ...patch } });
+  const server = useCheckInSetting().data;
+  const save = useUpdateCheckInSetting();
+  const push = usePermission('push');
+
+  // 서버에 저장된 뒤에만 바꾸고 알린다. 실패하면 그대로 둔다
+  const saveEnabled = (enabled: boolean) => {
+    if (!server) return showToast(t.saveFailed);
+    save.mutate(
+      { ...server, enabled },
+      {
+        onSuccess: () => {
+          change({ enabled });
+          showToast(enabled ? t.turnedOn : t.turnedOff);
+        },
+        onError: () => showToast(t.saveFailed),
+      },
+    );
+  };
+  // 알림을 받을 수 없으면 전화가 와도 모른다. 켤 때 알림 권한부터 확인한다
+  const turnOn = () =>
+    push.request(
+      async () => {
+        await requestPushPermission();
+        if (useStore.getState().perms.push !== 'granted') return showToast(t.needPush);
+        if (Platform.OS === 'ios' && !(await requestCallMic())) return showToast(t.needMic);
+        saveEnabled(true);
+      },
+      () => showToast(t.needPush),
+    );
 
   return (
     <Screen header={<AppBar title={t.title} onBack={back} />} contentClassName="gap-3">
@@ -34,8 +67,9 @@ export function CheckInSettingsPage() {
             label={t.title}
             on={checkIn.enabled}
             onChange={() => {
-              change({ enabled: !checkIn.enabled });
-              showToast(checkIn.enabled ? t.turnedOff : t.turnedOn);
+              if (save.isPending) return;
+              if (checkIn.enabled) saveEnabled(false);
+              else turnOn();
             }}
           />
         </View>
@@ -67,6 +101,7 @@ export function CheckInSettingsPage() {
       </View>
 
       <Note>{t.note}</Note>
+      {push.sheet}
     </Screen>
   );
 }

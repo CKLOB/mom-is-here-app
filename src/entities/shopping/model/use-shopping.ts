@@ -6,18 +6,24 @@ import {
   addFromRecipe,
   addShoppingItem,
   confirmOwnedItem,
+  deleteOwnedItem,
   deleteShoppingItem,
+  fetchOwnedItems,
   fetchPantrySuggestions,
   fetchShoppingItems,
+  setOwnedItemExpiry,
   setShoppingItemChecked,
   type ShoppingItem,
 } from '../api/shopping';
 
 const KEY = ['shopping', 'items'] as const;
 const PANTRY_KEY = ['shopping', 'pantry'] as const;
+const OWNED_KEY = ['shopping', 'owned'] as const;
 const ADD_KEY = ['shopping', 'add'] as const;
 
 export const useShoppingItems = () => useQuery({ queryKey: KEY, queryFn: fetchShoppingItems });
+
+export const useOwnedItems = () => useQuery({ queryKey: OWNED_KEY, queryFn: fetchOwnedItems });
 
 export const usePantrySuggestions = () =>
   useQuery({ queryKey: PANTRY_KEY, queryFn: fetchPantrySuggestions });
@@ -82,10 +88,13 @@ export function useShoppingActions() {
     onSettled: refresh,
   });
   const fromRecipe = useMutation({ mutationFn: addFromRecipe, onSuccess: refresh });
-  const owned = useMutation({
-    mutationFn: confirmOwnedItem,
-    onSuccess: () => qc.invalidateQueries({ queryKey: PANTRY_KEY }),
-  });
+  const ownedChanged = () => {
+    qc.invalidateQueries({ queryKey: OWNED_KEY });
+    qc.invalidateQueries({ queryKey: PANTRY_KEY });
+  };
+  const owned = useMutation({ mutationFn: confirmOwnedItem, onSuccess: ownedChanged });
+  const removeOwned = useMutation({ mutationFn: deleteOwnedItem, onSettled: ownedChanged });
+  const ownedExpiry = useMutation({ mutationFn: setOwnedItemExpiry, onSettled: ownedChanged });
 
-  return { add, remove, check, owned, fromRecipe };
+  return { add, remove, check, owned, removeOwned, ownedExpiry, fromRecipe };
 }

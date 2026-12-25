@@ -1,5 +1,5 @@
 import { File, Paths } from 'expo-file-system';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { AudioManager, AudioRecorder } from 'react-native-audio-api';
 
 import { tr } from '@/shared/lib/i18n';
@@ -28,15 +28,23 @@ export function useVoiceInput() {
   const recorder = useRef<AudioRecorder | null>(null);
   const chunks = useRef<Int16Array[]>([]);
   const samples = useRef(0);
+  const gen = useRef(0);
 
-  const start = async () => {
-    if (recorder.current) return;
+  const start = async (): Promise<boolean> => {
+    if (recorder.current) return true;
+    const my = ++gen.current;
+    const live = () => my === gen.current;
     const permission = await AudioManager.requestRecordingPermissions();
     if (permission !== 'Granted') throw new VoiceMicDenied();
+    if (!live()) return false;
     AudioManager.setSystemOptions({
       ios: { category: 'playAndRecord', mode: 'default', options: ['defaultToSpeaker'] },
     });
     await AudioManager.setAudioSessionActivity(true);
+    if (!live()) {
+      await AudioManager.setAudioSessionActivity(false).catch(() => {});
+      return false;
+    }
     chunks.current = [];
     samples.current = 0;
     const r = new AudioRecorder();
@@ -51,11 +59,17 @@ export function useVoiceInput() {
     );
     const result = await r.start();
     if (result.status === 'error') throw new Error(result.message);
-    if (recorder.current) return void r.stop();
+    if (!live() || recorder.current) {
+      r.stop();
+      if (!recorder.current) await AudioManager.setAudioSessionActivity(false).catch(() => {});
+      return false;
+    }
     recorder.current = r;
+    return true;
   };
 
   const stop = async (): Promise<string | null> => {
+    gen.current++;
     recorder.current?.stop();
     recorder.current = null;
     await AudioManager.setAudioSessionActivity(false).catch(() => {});
@@ -71,14 +85,19 @@ export function useVoiceInput() {
     return file.uri;
   };
 
-  const cancel = () => {
+  const cancel = useCallback(() => {
+    gen.current++;
+    const had = !!recorder.current;
     recorder.current?.stop();
     recorder.current = null;
     chunks.current = [];
-  };
+    samples.current = 0;
+    if (had) AudioManager.setAudioSessionActivity(false).catch(() => {});
+  }, []);
 
   useEffect(
     () => () => {
+      gen.current++;
       recorder.current?.stop();
       recorder.current = null;
       AudioManager.setAudioSessionActivity(false).catch(() => {});

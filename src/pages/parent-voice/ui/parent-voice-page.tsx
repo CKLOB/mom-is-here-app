@@ -42,6 +42,8 @@ import { WaveBars } from './wave-bars';
 
 const MIN_LINE_SECONDS = 1;
 const MIN_TOTAL_SECONDS = 11;
+const MIN_FREE_SECONDS = 3;
+const MAX_FREE_SECONDS = 180;
 
 const STEP_ICONS = ['write', 'microphone', 'lock'] as const satisfies readonly IconName[];
 
@@ -67,9 +69,9 @@ export function ParentVoicePage() {
   const ME = useMyParentName();
   const showToast = useStore((s) => s.showToast);
   const mic = usePermission('mic');
-  const [step, setStep] = useState<'intro' | 'consent' | 'record' | 'verify' | 'making' | 'done'>(
-    'intro',
-  );
+  const [step, setStep] = useState<
+    'intro' | 'consent' | 'record' | 'free' | 'verify' | 'making' | 'done'
+  >('intro');
   const provider = useStore((s) => s.loginProvider) ?? 'kakao';
   const [agree, setAgree] = useState<number[]>([]);
   const [birth, setBirth] = useState('');
@@ -120,12 +122,43 @@ export function ParentVoicePage() {
       setLine(0);
       return showToast(t.totalTooShort);
     }
+    setStep('free');
+  };
+
+  const free = t.readLines.length;
+
+  const buildSample = async () => {
+    if (rec === 'on') recorder.drop(free);
+    setRec('idle');
     try {
       setSampleUri(await recorder.build());
       setStep('verify');
     } catch {
       showToast(t.buildFailed);
     }
+  };
+
+  const toggleFree = async () => {
+    if (rec === 'on') {
+      const seconds = recorder.stop(free);
+      if (seconds < MIN_FREE_SECONDS || seconds > MAX_FREE_SECONDS) {
+        recorder.drop(free);
+        showToast(seconds < MIN_FREE_SECONDS ? t.freeTooShort : t.freeTooLong);
+        return setRec('idle');
+      }
+      return setRec('ok');
+    }
+    try {
+      await recorder.start();
+      setRec('on');
+    } catch (e) {
+      showToast(e instanceof MicDenied ? e.message : t.recStartFailed);
+    }
+  };
+
+  const skipFree = () => {
+    recorder.drop(free);
+    void buildSample();
   };
 
   const verifyAndRegister = async () => {
@@ -202,6 +235,87 @@ export function ParentVoicePage() {
             </Text>
           )}
         </View>
+      </Screen>
+    );
+
+  if (step === 'free')
+    return (
+      <Screen
+        header={
+          <View className="h-14 flex-row items-center gap-2 px-1">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.stop}
+              onPress={() => {
+                recorder.reset();
+                goHome();
+              }}
+              className="size-11 items-center justify-center">
+              <Icon name="close" size={24} />
+            </Pressable>
+          </View>
+        }
+        footer={
+          <BottomCTA>
+            {rec === 'ok' ? (
+              <View className="flex-row gap-2">
+                <View className="w-28 shrink-0">
+                  <Cta
+                    tone="fill"
+                    onPress={() => {
+                      recorder.drop(free);
+                      setRec('idle');
+                    }}>
+                    {t.again}
+                  </Cta>
+                </View>
+                <View className="flex-1">
+                  <Cta onPress={buildSample}>{t.freeUse}</Cta>
+                </View>
+              </View>
+            ) : (
+              <View className="flex-row gap-2">
+                {rec === 'idle' && (
+                  <View className="w-28 shrink-0">
+                    <Cta tone="fill" onPress={skipFree}>
+                      {t.freeSkip}
+                    </Cta>
+                  </View>
+                )}
+                <View className="flex-1">
+                  <Cta icon={rec === 'on' ? 'squareFill' : 'microphone'} onPress={toggleFree}>
+                    {rec === 'on' ? t.freeDone : t.freeRecord}
+                  </Cta>
+                </View>
+              </View>
+            )}
+          </BottomCTA>
+        }>
+        <StepCard art="bubble" title={t.freeTitle} sub={t.freeSub}>
+          <Note>
+            <View className="gap-1">
+              {t.freeNotes.map((n) => (
+                <Text key={n} variant="sub" tone="text2">
+                  {n}
+                </Text>
+              ))}
+            </View>
+          </Note>
+          <View
+            className="mt-4 h-8 flex-row items-center justify-center gap-1"
+            accessibilityLiveRegion="polite">
+            {rec === 'on' ? (
+              <WaveBars heights={[14, 26, 18, 30, 12, 22, 16]} />
+            ) : (
+              <Text variant="sub" tone="text3">
+                {rec === 'ok' ? t.recorded : t.freePress}
+              </Text>
+            )}
+          </View>
+        </StepCard>
+        <Text variant="meta" tone="text3" className="mt-2 px-1">
+          {t.recNote}
+        </Text>
       </Screen>
     );
 

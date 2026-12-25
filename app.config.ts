@@ -9,14 +9,23 @@ if (!KAKAO_NATIVE_APP_KEY || !GOOGLE_IOS_URL_SCHEME) {
   );
 }
 
+const DEMO_BUILD = process.env.EXPO_PUBLIC_DEMO_BUILD === '1';
+
 const GOOGLE_SERVICES_FILE = process.env.GOOGLE_SERVICES_JSON ?? './google-services.json';
+
+const ANDROID_ARCHS_BY_PROFILE: Record<string, string[]> = {
+  development: ['arm64-v8a', 'x86_64'],
+  preview: ['arm64-v8a'],
+  production: ['armeabi-v7a', 'arm64-v8a'],
+};
+const ANDROID_ARCHS = ANDROID_ARCHS_BY_PROFILE[process.env.EAS_BUILD_PROFILE ?? ''];
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...(config as ExpoConfig),
   android: {
     ...config.android,
     googleServicesFile: GOOGLE_SERVICES_FILE,
-    blockedPermissions: ['android.permission.WRITE_CALENDAR'],
+    blockedPermissions: ['android.permission.WRITE_CALENDAR', 'android.permission.WRITE_CONTACTS'],
   },
   plugins: [
     './plugins/with-keep-record-audio',
@@ -30,8 +39,20 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     [
+      'expo-contacts',
+      {
+        contactsPermission:
+          '문자나 전화를 부탁하면 받는 사람을 이 폰의 연락처에서 찾아요. 번호와 연락처는 밖으로 보내지 않아요.',
+      },
+    ],
+    [
       'expo-build-properties',
-      { android: { extraMavenRepos: ['https://devrepo.kakao.com/nexus/content/groups/public/'] } },
+      {
+        android: {
+          extraMavenRepos: ['https://devrepo.kakao.com/nexus/content/groups/public/'],
+          ...(ANDROID_ARCHS && { buildArchs: ANDROID_ARCHS }),
+        },
+      },
     ],
     ['@react-native-seoul/kakao-login', { kakaoAppKey: KAKAO_NATIVE_APP_KEY ?? 'missing' }],
     './plugins/with-kakao-open-url',
@@ -39,5 +60,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       '@react-native-google-signin/google-signin',
       { iosUrlScheme: GOOGLE_IOS_URL_SCHEME ?? 'com.googleusercontent.apps.missing' },
     ],
+    ...(DEMO_BUILD ? ['./plugins/with-delivery-cart-demo'] : []),
   ],
 });

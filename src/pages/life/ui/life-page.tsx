@@ -3,22 +3,12 @@ import { useRef, type ComponentRef } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { StateGate, useStore } from '@/entities/demo';
+import { StateGate } from '@/entities/demo';
 import { MainHeader } from '@/features/main-header';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
 import { todayLabel } from '@/shared/lib/today-label';
-import {
-  Chips,
-  Cta,
-  EmptyState,
-  Icon,
-  Illust,
-  ListCard,
-  SectionTitle,
-  Text,
-  TopTabs,
-} from '@/shared/ui';
+import { Cta, EmptyState, Icon, Illust, ListCard, SectionTitle, Text, TopTabs } from '@/shared/ui';
 
 import { messages } from './messages';
 import { PushPrompt } from './push-prompt';
@@ -26,21 +16,17 @@ import { Routine } from './routine';
 import { Today } from './today';
 
 const TAB_KEYS = ['today', 'routine'] as const;
-const VIEW_KEYS = ['chores', 'cal'] as const;
 
 const pairs = <K extends string>(keys: readonly K[], labels: Record<K, string>) =>
   keys.map((k) => [k, labels[k]] as const);
 
 export function LifePage() {
   const t = useT(messages);
-  const params = useLocalSearchParams<{ tab?: string; view?: string }>();
+  const params = useLocalSearchParams<{ tab?: string }>();
   const tab = params.tab === 'routine' ? 'routine' : 'today';
-  const view = params.view === 'cal' ? 'cal' : 'chores';
-  const demoState = useStore((s) => s.demoState);
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const listY = useRef(0);
-  const showChips = tab === 'routine' && demoState === 'normal';
 
   return (
     <View className="flex-1 bg-page" style={{ paddingTop: insets.top }}>
@@ -49,22 +35,13 @@ export function LifePage() {
         items={pairs(TAB_KEYS, t.tabs)}
         value={tab}
         onChange={(k) =>
-          router.setParams(
-            k === 'routine' ? { tab: 'routine' } : { tab: undefined, view: undefined },
-          )
+          router.setParams(k === 'routine' ? { tab: 'routine' } : { tab: undefined })
         }
       />
-      {showChips && (
-        <Chips
-          items={pairs(VIEW_KEYS, t.views)}
-          value={view}
-          onChange={(v) => router.setParams({ view: v === 'cal' ? 'cal' : undefined })}
-        />
-      )}
       <ScrollView
         ref={scrollRef}
         className="flex-1"
-        contentContainerClassName={cn('px-4 pb-10', !showChips && 'pt-4')}
+        contentContainerClassName="px-4 pb-10 pt-4"
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled">
         {tab === 'today' ? (
@@ -78,7 +55,7 @@ export function LifePage() {
           </StateGate>
         ) : (
           <StateGate className="" skeleton="tiles" empty={<NoRoutine />}>
-            <Routine view={view} />
+            <Routine />
           </StateGate>
         )}
       </ScrollView>
@@ -88,7 +65,7 @@ export function LifePage() {
 }
 
 const STEP_GO: (() => void)[] = [
-  () => router.push('/routine/new'),
+  () => router.push({ pathname: '/event/new', params: { repeat: 'cycle' } }),
   () => router.push('/my'),
   () => router.push('/parents'),
   () => router.push({ pathname: '/family', params: { tab: 'feed' } }),
@@ -118,14 +95,7 @@ function FirstDay() {
           </Text>
         </View>
       </View>
-      <SectionTitle
-        action={
-          <Text variant="sub" tone="text3">
-            0/{m.steps.length}
-          </Text>
-        }>
-        {m.getStarted}
-      </SectionTitle>
+      <SectionTitle>{m.getStarted}</SectionTitle>
       <ListCard>
         {m.steps.map(([t, d], i) => (
           <Pressable
@@ -160,7 +130,7 @@ function NoRoutine() {
   const t = useT(messages);
   return (
     <EmptyState art="calendar" title={t.noRoutineTitle} sub={t.noRoutineSub}>
-      <Cta onPress={() => router.push('/routine/new')}>{t.addRoutine}</Cta>
+      <Cta onPress={() => router.push('/event/new')}>{t.addEvent}</Cta>
     </EmptyState>
   );
 }

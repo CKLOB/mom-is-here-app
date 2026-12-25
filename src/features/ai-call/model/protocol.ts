@@ -13,11 +13,14 @@ export type Problem = {
   retryable?: boolean;
 };
 
+export type DeviceMessage = { actionId: number; device: unknown };
+
 export type ServerMessage =
   | { type: 'listening' }
   | { type: 'interrupt' }
   | { type: 'latency'; sttFinalToFirstAudioMs: number }
   | { type: 'summary'; summary: string; taskCandidates: TaskCandidate[] }
+  | ({ type: 'device' } & DeviceMessage)
   | { type: 'error'; problem: Problem };
 
 export function parseServerMessage(text: string): ServerMessage | null {
@@ -45,6 +48,10 @@ export function parseServerMessage(text: string): ServerMessage | null {
           ? (m.taskCandidates as TaskCandidate[])
           : [],
       };
+    case 'device':
+      return typeof m.actionId === 'number' && m.device
+        ? { type: 'device', actionId: m.actionId, device: m.device }
+        : null;
     case 'error': {
       const p = m.problem as Problem | undefined;
       return p && typeof p.status === 'number' ? { type: 'error', problem: p } : null;

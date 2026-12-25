@@ -1,10 +1,14 @@
+import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { useTranscribe } from '@/entities/ai-voice';
 import { useAnswerInterview, useGenerateProfile, useInterview } from '@/entities/clone';
 import { useStore } from '@/entities/demo';
 import { useParentClone } from '@/features/parent-clone';
+import { useVoiceInput, VOICE_TYPE, VoiceMicDenied } from '@/features/voice-chat';
+import { ApiError } from '@/shared/api';
 import { useT } from '@/shared/lib/i18n';
 import {
   BottomCTA,
@@ -12,12 +16,14 @@ import {
   EmptyState,
   ErrorState,
   Icon,
+  MiniBtn,
   Progress,
   Screen,
   Skeleton,
   StepCard,
   Text,
   TextArea,
+  WaveBars,
 } from '@/shared/ui';
 
 import { messages } from './messages';
@@ -33,6 +39,36 @@ export function ParentInterviewPage() {
   const generate = useGenerateProfile(clone?.id ?? 0);
   const [text, setText] = useState('');
   const [skipped, setSkipped] = useState<number[]>([]);
+  const [listening, setListening] = useState(false);
+  const input = useVoiceInput();
+  const transcribe = useTranscribe();
+  const append = (more: string) =>
+    setText((prev) => (prev.trim() ? `${prev.trim()} ${more}` : more));
+
+  const listen = async () => {
+    try {
+      if (await input.start()) setListening(true);
+    } catch (e) {
+      showToast(e instanceof VoiceMicDenied ? e.message : t.recStartFailed);
+    }
+  };
+  const finishListening = async () => {
+    setListening(false);
+    const uri = await input.stop().catch(() => null);
+    if (!uri) return showToast(t.tooShort);
+    try {
+      const heard = (await transcribe.mutateAsync({ uri, type: VOICE_TYPE })).trim();
+      if (!heard) return showToast(t.notHeard);
+      append(heard);
+    } catch {
+      showToast(t.transcribeFailed);
+    }
+  };
+  const paste = async () => {
+    const copied = (await Clipboard.getStringAsync().catch(() => '')).trim();
+    if (!copied) return showToast(t.pasteEmpty);
+    append(copied);
+  };
 
   if (isPending || (clone && interview.isPending))
     return (
@@ -71,7 +107,10 @@ export function ParentInterviewPage() {
   const total = questions.length;
   const answered = questions.filter((q) => q.answer).length;
   const q = questions.find((x) => !x.answer && !skipped.includes(x.no));
-  const needsProfile = clone.status === 'CONSENTED' || clone.status === 'INTERVIEWING';
+  const needsProfile =
+    clone.status === 'CONSENTED' ||
+    clone.status === 'INTERVIEWING' ||
+    (clone.status === 'ACTIVE' && questions.some((x) => x.pending));
 
   const send = async () => {
     if (!q) return;
@@ -88,7 +127,13 @@ export function ParentInterviewPage() {
       if (needsProfile) await generate.mutateAsync();
       router.replace('/parent/review');
     } catch (e) {
-      showToast(e instanceof Error && e.message ? e.message : t.summarizeFailed);
+      showToast(
+        e instanceof ApiError && e.status === 409
+          ? t.answersChanged
+          : e instanceof Error && e.message
+            ? e.message
+            : t.summarizeFailed,
+      );
     }
   };
 
@@ -145,7 +190,10 @@ export function ParentInterviewPage() {
             <View className="w-28 shrink-0">
               <Cta
                 tone="fill"
+                disabled={transcribe.isPending}
                 onPress={() => {
+                  input.cancel();
+                  setListening(false);
                   setSkipped([...skipped, q.no]);
                   setText('');
                 }}>
@@ -153,7 +201,9 @@ export function ParentInterviewPage() {
               </Cta>
             </View>
             <View className="flex-1">
-              <Cta disabled={!text.trim() || answer.isPending} onPress={send}>
+              <Cta
+                disabled={!text.trim() || listening || transcribe.isPending || answer.isPending}
+                onPress={send}>
                 {t.next}
               </Cta>
             </View>
@@ -161,10 +211,53 @@ export function ParentInterviewPage() {
         </BottomCTA>
       }>
       <StepCard art="bubble" title={q.question} sub={t.questionSub}>
-        <TextArea value={text} onChangeText={setText} placeholder={t.placeholder} />
+        {listening ? (
+          <View
+            className="h-[168px] items-center justify-center gap-3"
+            accessibilityLiveRegion="polite">
+            <View className="h-8 flex-row items-end gap-1">
+              <WaveBars heights={[14, 26, 18, 30, 12]} />
+            </View>
+            <Text weight="medium" className="text-center">
+              {t.listening}
+            </Text>
+            <Text variant="sub" tone="text3" className="text-center">
+              {t.listeningSub}
+            </Text>
+          </View>
+        ) : (
+          <TextArea
+            value={text}
+            onChangeText={setText}
+            placeholder={t.placeholder}
+            className="h-[168px]"
+          />
+        )}
+        <View className="mt-3 flex-row justify-end gap-2">
+          {!listening && !transcribe.isPending && (
+            <MiniBtn icon="bubble" onPress={() => void paste()}>
+              {t.paste}
+            </MiniBtn>
+          )}
+          <MiniBtn
+            active={listening}
+            icon={listening ? 'squareFill' : 'microphone'}
+            onPress={() => {
+              if (transcribe.isPending) return;
+              void (listening ? finishListening() : listen());
+            }}>
+            {transcribe.isPending ? t.transcribing : listening ? t.doneTalking : t.talk}
+          </MiniBtn>
+        </View>
       </StepCard>
       <Text variant="meta" tone="text3" className="mt-2 px-1">
+        {t.pasteNote}
+      </Text>
+      <Text variant="meta" tone="text3" className="mt-1 px-1">
         {t.note}
+      </Text>
+      <Text variant="meta" tone="text3" className="mt-1 px-1">
+        {t.aiNote}
       </Text>
     </Screen>
   );

@@ -2,7 +2,7 @@
   "expo": {
     "name": "엄마왔다",
     "slug": "ummawatda",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "ummawatda",
@@ -12,8 +12,9 @@
       "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "UIBackgroundModes": ["audio", "remote-notification"],
-        "CFBundleAllowMixedLocalizations": true
+        "UIBackgroundModes": ["voip", "audio", "remote-notification"],
+        "CFBundleAllowMixedLocalizations": true,
+        "NSAlarmKitUsageDescription": "말로 맞춘 알람이 앱이 꺼져 있어도 제시간에 울리게 하려고 알람을 맞춰요."
       },
       "associatedDomains": ["applinks:mom-is-here-web.vercel.app"]
     },
@@ -79,8 +80,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "공유할 사진을 고르려면 사진 보관함에 접근해야 해요.",
-          "cameraPermission": false,
+          "photosPermission": "공유할 사진이나 냉장고 사진을 고르려면 사진 보관함에 접근해야 해요.",
+          "cameraPermission": "냉장고 사진을 찍어 집에 있는 재료를 찾으려면 카메라가 필요해요.",
           "microphonePermission": false
         }
       ],

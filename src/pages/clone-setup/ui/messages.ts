@@ -12,6 +12,9 @@ export const messages = defineMessages({
       ACTIVE: '활성',
       RELEASED: '해제됨',
     },
+    paused: '잠시 꺼짐',
+    pausedNote: (name: string) =>
+      `${name}가 잠시 꺼 두었어요. 그동안은 기본 AI가 답해요. 다시 켜는 건 ${name}만 할 수 있어요.`,
     requestTitle: '부모 AI 클론 요청',
     requestSub: '부모님이 수락하고 인터뷰를 마치면 승인한 내용만 답변에 써요.',
     noParents: '연결된 부모님이 없어요. 먼저 부모님을 초대해 주세요.',
@@ -64,6 +67,9 @@ export const messages = defineMessages({
       ACTIVE: 'Active',
       RELEASED: 'Released',
     },
+    paused: 'Paused',
+    pausedNote: (name: string) =>
+      `${name} paused this for now, so the default AI answers in the meantime. Only ${name} can turn it back on.`,
     requestTitle: 'Request a parent AI clone',
     requestSub:
       'Once your parent accepts and finishes the interview, only what they approve is used in answers.',
@@ -118,6 +124,9 @@ export const messages = defineMessages({
       ACTIVE: '有効',
       RELEASED: '解除済み',
     },
+    paused: '一時オフ',
+    pausedNote: (name: string) =>
+      `${name}が一時的にオフにしています。その間は基本のAIが答えます。オンに戻せるのは${name}だけです。`,
     requestTitle: '親のAIクローンをリクエスト',
     requestSub: '親が承諾してインタビューを終えると、承認した内容だけを回答に使います。',
     noParents: 'つながっている親がいません。先に親を招待してください。',

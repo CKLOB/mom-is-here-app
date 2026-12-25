@@ -5,6 +5,7 @@ import { LIVE } from '@/shared/lib/query';
 import {
   answerQuestion,
   askParent,
+  deleteQuestion,
   fetchReceivedQuestions,
   fetchSentQuestions,
   type ParentQuestion,
@@ -53,5 +54,13 @@ export function useAnswerQuestion() {
       if (ctx?.prev) qc.setQueryData(RECEIVED, ctx.prev);
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ['parent-questions'] }),
+  });
+}
+
+export function useDeleteQuestion() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: deleteQuestion,
+    onSettled: () => qc.invalidateQueries({ queryKey: SENT }),
   });
 }

@@ -31,3 +31,6 @@ export const answerQuestion = (
   id: number,
   body: { answer: string; addToFamilyKnowledge: boolean },
 ) => request<ParentQuestion>(`/v1/parent-questions/${id}/answer`, { method: 'POST', body });
+
+export const deleteQuestion = (id: number) =>
+  request<void>(`/v1/parent-questions/${id}`, { method: 'DELETE' });

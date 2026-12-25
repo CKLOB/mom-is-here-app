@@ -1,12 +1,13 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { usePersonas } from '@/entities/ai-persona';
 import { useRegionLabel, useStore, useStyles } from '@/entities/demo';
 import { useMyProfile } from '@/entities/member';
 import { dailyLimit, useNotificationSetting } from '@/entities/notification';
 import { usePermission } from '@/features/permission';
+import { alarmSupported } from '@/features/phone-agent';
 import { checkInCallSupported } from '@/shared/lib/check-in-call-native';
 import { useT } from '@/shared/lib/i18n';
 import {
@@ -102,6 +103,12 @@ export function MyPage() {
           onPress={() => go('/my/personas')}
           divider
         />
+        <LinkRow
+          title={t.aiMemory}
+          sub={t.aiMemorySub}
+          onPress={() => go('/my/ai-memory')}
+          divider
+        />
         {checkInCallSupported && (
           <LinkRow
             title={t.checkIn}
@@ -109,6 +116,9 @@ export function MyPage() {
             onPress={() => go('/my/check-in')}
             divider
           />
+        )}
+        {alarmSupported() && (
+          <LinkRow title={t.alarms} sub={t.alarmsSub} onPress={() => go('/my/alarms')} divider />
         )}
         <LinkRow
           title={t.patterns}
@@ -126,8 +136,17 @@ export function MyPage() {
             on={s.calendarLinked}
             onChange={() => {
               if (s.calendarLinked) {
-                s.set({ calendarLinked: false });
-                s.showToast(t.calendarOff);
+                Alert.alert(t.calendarOffTitle, t.calendarOffBody, [
+                  { text: t.cancel, style: 'cancel' },
+                  {
+                    text: t.calendarOffConfirm,
+                    style: 'destructive',
+                    onPress: () => {
+                      s.set({ calendarLinked: false });
+                      s.showToast(t.calendarOff);
+                    },
+                  },
+                ]);
               } else {
                 calendar.request(
                   () => s.set({ calendarLinked: true }),

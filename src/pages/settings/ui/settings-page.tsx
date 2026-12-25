@@ -6,6 +6,7 @@ import { Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react
 import { useConversation } from '@/entities/ai-chat';
 import { usePermInfo, useStore, useTerms, type PermKey } from '@/entities/demo';
 import { deleteAccount, signOut } from '@/features/auth';
+import { unregisterPushTokens } from '@/features/push-token';
 import { cn } from '@/shared/lib/cn';
 import { useLangStore, useT, type LangPreference } from '@/shared/lib/i18n';
 import { openWebDoc } from '@/shared/lib/open-web-doc';
@@ -33,7 +34,7 @@ type SheetKind = 'logout' | 'leave' | 'terms';
 const THEME_KEYS = ['system', 'light', 'dark'] as const;
 const FONT_KEYS = ['md', 'lg', 'xl'] as const;
 const DEMO_KEYS = ['normal', 'empty', 'loading', 'error'] as const;
-const CONSENT_KEYS = ['family', 'calendar', 'voice', 'clone', 'share'] as const;
+const CONSENT_KEYS = ['family', 'calendar', 'voice', 'clone'] as const;
 const ACCOUNT_KEYS = ['terms', 'logout', 'leave'] as const;
 const LANG_NAMES = [
   ['ko', '한국어'],
@@ -67,6 +68,13 @@ export function SettingsPage() {
     setLeaveText('');
   };
   const go = (to: Href) => router.push(to);
+  const toggleConsent = (k: (typeof CONSENT_KEYS)[number]) => {
+    s.toggleConsent(k);
+    if (k === 'calendar' && s.consents.calendar && s.calendarLinked) {
+      s.set({ calendarLinked: false });
+      s.showToast(t.calendarOff);
+    }
+  };
 
   return (
     <Screen header={<AppBar title={t.title} onBack={goBack} />} contentClassName="pt-1">
@@ -85,15 +93,17 @@ export function SettingsPage() {
                 {t.consents[k][1]}
               </Text>
             </View>
-            <Toggle
-              label={t.consents[k][0]}
-              on={s.consents[k]}
-              onChange={() => s.toggleConsent(k)}
-            />
+            <Toggle label={t.consents[k][0]} on={s.consents[k]} onChange={() => toggleConsent(k)} />
           </View>
         ))}
         <LinkRow title={t.voiceData} sub={t.voiceDataSub} onPress={() => go('/my/voice')} divider />
         <LinkRow title={t.cloneVoice} onPress={() => go('/family/clone')} divider />
+        <LinkRow
+          title={t.phoneAgent}
+          sub={t.phoneAgentSub}
+          onPress={() => go('/my/phone-agent')}
+          divider
+        />
       </ListCard>
 
       <SectionTitle>{t.permSection}</SectionTitle>
@@ -265,9 +275,11 @@ export function SettingsPage() {
             className="flex-1"
             onPress={async () => {
               close();
+              // 서버가 토큰을 지우려면 로그인 상태여야 해서 로그아웃보다 먼저 한다
+              await unregisterPushTokens();
               await signOut(s.loginProvider);
               queryClient.clear();
-              useConversation.getState().setConversationId(null);
+              useConversation.getState().clear();
               s.clearAccount();
             }}>
             {t.logout}
@@ -310,7 +322,7 @@ export function SettingsPage() {
               }
               close();
               queryClient.clear();
-              useConversation.getState().setConversationId(null);
+              useConversation.getState().clear();
               s.clearAccount();
               s.showToast(t.leaveDone);
             }}>

@@ -5,6 +5,7 @@ import {
   parseServerMessage,
   type CallControlType,
   type CallFailure,
+  type DeviceMessage,
   type ServerMessage,
   type TaskCandidate,
 } from './protocol';
@@ -19,6 +20,7 @@ export type CallStats = { latenciesMs: number[]; bargeInCount: number };
 export type CallEvents = {
   onListening?: () => void;
   onSummary?: (s: { summary: string; taskCandidates: TaskCandidate[] }) => void;
+  onDevice?: (m: DeviceMessage) => void;
   onClosed?: (r: {
     code: number;
     clean: boolean;
@@ -89,6 +91,10 @@ export class AiCallSession {
     if (type === 'interrupt') this.audio.clear();
   }
 
+  deviceResult(actionId: number) {
+    if (this.isOpen) this.socket!.send(JSON.stringify({ type: 'deviceResult', actionId }));
+  }
+
   end() {
     this.control('end');
   }
@@ -125,6 +131,9 @@ export class AiCallSession {
         break;
       case 'summary':
         this.events.onSummary?.({ summary: msg.summary, taskCandidates: msg.taskCandidates });
+        break;
+      case 'device':
+        this.events.onDevice?.({ actionId: msg.actionId, device: msg.device });
         break;
       case 'error':
         break;

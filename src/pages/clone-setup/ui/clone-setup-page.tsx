@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -48,10 +48,12 @@ const LABEL_KEYS: ParentLabel[] = ['MOM', 'DAD'];
 
 function RequestSheet({
   visible,
+  initial,
   onClose,
   onInvite,
 }: {
   visible: boolean;
+  initial: number | null;
   onClose: () => void;
   onInvite: () => void;
 }) {
@@ -62,7 +64,7 @@ function RequestSheet({
   const consented = useStore((s) => s.consents.clone);
   const setConsent = useUpdateConsent();
   const [agree, setAgree] = useState(false);
-  const [picked, setPicked] = useState<number | null>(null);
+  const [picked, setPicked] = useState(initial);
   const [label, setLabel] = useState<ParentLabel>('MOM');
   const target = parents.find((x) => x.connectionId === picked) ?? parents[0];
   return (
@@ -157,7 +159,8 @@ export function CloneSetupPage() {
   const list = (clones.data ?? []).filter((c) => c.status !== 'RELEASED');
   const [pickedId, setPickedId] = useState<number | null>(null);
   const clone = list.find((c) => c.id === pickedId) ?? list[0];
-  const [asking, setAsking] = useState(false);
+  const params = useLocalSearchParams<{ ask?: string; parent?: string }>();
+  const [asking, setAsking] = useState(params.ask === '1');
   const [invite, setInvite] = useState<string | null>(null);
   const name = clone ? parentName(clone.parentLabel) : t.parents;
   const active = clone?.status === 'ACTIVE';
@@ -198,7 +201,7 @@ export function CloneSetupPage() {
             <Chips
               items={list.map((c) => [
                 String(c.id),
-                `${parentName(c.parentLabel)} · ${t.status[c.status]}`,
+                `${parentName(c.parentLabel)} · ${c.status === 'ACTIVE' && c.enabled === false ? t.paused : t.status[c.status]}`,
               ])}
               value={String(clone?.id)}
               onChange={(v) => setPickedId(Number(v))}
@@ -249,7 +252,9 @@ export function CloneSetupPage() {
       {clone && (
         <>
           {active ? (
-            <Note className="mt-3">{t.activeNote(name)}</Note>
+            <Note className="mt-3">
+              {clone.enabled === false ? t.pausedNote(name) : t.activeNote(name)}
+            </Note>
           ) : (
             <Note className="mt-3">{t.pendingNote(name)}</Note>
           )}
@@ -318,6 +323,7 @@ export function CloneSetupPage() {
       )}
       <RequestSheet
         visible={asking}
+        initial={params.parent ? Number(params.parent) : null}
         onClose={() => setAsking(false)}
         onInvite={() => {
           setAsking(false);

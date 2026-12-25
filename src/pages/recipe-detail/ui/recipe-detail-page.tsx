@@ -80,9 +80,15 @@ export function RecipeDetailPage() {
                 tone="fill"
                 onPress={() => {
                   fromRecipe.mutate(
-                    { recipeName: r.title, ingredients: need.map((n) => n.name) },
                     {
-                      onSuccess: () => showToast(t.added(need.length)),
+                      recipeName: r.title,
+                      ingredients: need.map((n) => ({ name: n.name, quantity: n.qty })),
+                    },
+                    {
+                      onSuccess: (added) => {
+                        showToast(added.length ? t.added(added.length) : t.alreadyInCart);
+                        router.push('/shopping');
+                      },
                       onError: () => showToast(t.failed),
                     },
                   );

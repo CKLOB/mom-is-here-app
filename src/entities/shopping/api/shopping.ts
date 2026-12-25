@@ -22,11 +22,47 @@ export const setShoppingItemChecked = (id: number, checked: boolean) =>
 export const deleteShoppingItem = (id: number) =>
   request<void>(`/v1/shopping/items/${id}`, { method: 'DELETE' });
 
-export const confirmOwnedItem = (name: string) =>
-  request<unknown>('/v1/shopping/owned-items', { method: 'POST', body: { name } });
+export type OwnedItem = {
+  id: number;
+  name: string;
+  confirmedAt: string;
+  expiresOn?: string | null;
+};
 
-export const addFromRecipe = (body: { recipeName: string; ingredients: string[] }) =>
-  request<ShoppingItem[]>('/v1/shopping/items/from-recipe', { method: 'POST', body });
+export const fetchOwnedItems = () => request<OwnedItem[]>('/v1/shopping/owned-items');
+
+export const confirmOwnedItem = (body: { name: string; expiresOn?: string | null }) =>
+  request<OwnedItem>('/v1/shopping/owned-items', { method: 'POST', body });
+
+export const setOwnedItemExpiry = ({ id, expiresOn }: { id: number; expiresOn: string | null }) =>
+  request<OwnedItem>(`/v1/shopping/owned-items/${id}/expiry`, {
+    method: 'PUT',
+    body: { expiresOn },
+  });
+
+export const deleteOwnedItem = (id: number) =>
+  request<void>(`/v1/shopping/owned-items/${id}`, { method: 'DELETE' });
+
+export type RecipeIngredient = { name: string; quantity?: string | null };
+
+export async function addFromRecipe(body: { recipeName: string; ingredients: RecipeIngredient[] }) {
+  const added = await request<ShoppingItem[]>('/v1/shopping/items/from-recipe', {
+    method: 'POST',
+    body: { recipeName: body.recipeName, ingredients: body.ingredients.map((i) => i.name) },
+  });
+  const qty = new Map(body.ingredients.map((i) => [i.name.trim().toLowerCase(), i.quantity]));
+  return Promise.all(
+    added.map((item) => {
+      const quantity = qty.get(item.name.trim().toLowerCase())?.trim();
+      return quantity
+        ? request<ShoppingItem>(`/v1/shopping/items/${item.id}`, {
+            method: 'PUT',
+            body: { name: item.name, quantity: quantity.slice(0, 50) },
+          }).catch(() => item)
+        : item;
+    }),
+  );
+}
 
 export type PantrySuggestion = { name: string; reason: string; relatedRecipeId: number | null };
 

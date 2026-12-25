@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import {
   useApproveProfile,
   useCloneProfile,
+  useInterview,
   useReleaseClone,
   type CloneCategory,
   type ProfileItem,
@@ -97,6 +98,8 @@ export function ParentReviewPage() {
   const reviewing = clone?.status === 'REVIEWING';
   const active = clone?.status === 'ACTIVE';
   const profile = useCloneProfile(clone?.id, reviewing || active);
+  const interview = useInterview(active ? clone?.id : undefined);
+  const unanswered = (interview.data?.questions ?? []).filter((q) => !q.answer).length;
   const approve = useApproveProfile(clone?.id ?? 0);
   const release = useReleaseClone();
   const [off, setOff] = useState<number[]>([]);
@@ -124,17 +127,26 @@ export function ParentReviewPage() {
     if (profile.isError) return <ErrorState onRetry={() => profile.refetch()} />;
 
     const data = profile.data;
-    if (active)
+    const drafts = data?.draftItems ?? [];
+    if (active && drafts.length === 0)
       return (
         <>
           <StepCard art="list" title={t.activeTitle} sub={t.activeSub} />
+          {unanswered > 0 && (
+            <Cta tone="fill" className="mt-3" onPress={() => router.push('/parent/interview')}>
+              {t.addAnswers(unanswered)}
+            </Cta>
+          )}
           <Items items={data?.approvedItems ?? []} isOn={() => true} />
         </>
       );
-    const drafts = data?.draftItems ?? [];
     return (
       <>
-        <StepCard art="list" title={t.draftTitle} sub={t.draftSub} />
+        <StepCard
+          art="list"
+          title={active ? t.addTitle : t.draftTitle}
+          sub={active ? t.addSub : t.draftSub}
+        />
         {drafts.length === 0 ? (
           <Note className="mt-3">{t.noDrafts}</Note>
         ) : (
@@ -151,6 +163,14 @@ export function ParentReviewPage() {
             </Text>
           </>
         )}
+        {active && (data?.approvedItems.length ?? 0) > 0 && (
+          <>
+            <Text variant="sub" weight="semibold" tone="text2" className="mt-6 px-1">
+              {t.nowUsing}
+            </Text>
+            <Items items={data?.approvedItems ?? []} isOn={() => true} />
+          </>
+        )}
       </>
     );
   };
@@ -163,14 +183,14 @@ export function ParentReviewPage() {
       <Screen
         header={<AppBar title={t.title} onBack={goBack} />}
         footer={
-          reviewing && drafts.length > 0 ? (
+          (reviewing || active) && drafts.length > 0 ? (
             <BottomCTA>
               <Cta
                 disabled={chosen.length === 0 || approve.isPending}
                 onPress={() =>
                   approve.mutate(chosen, {
                     onSuccess: () => {
-                      showToast(t.approved);
+                      showToast(active ? t.added : t.approved);
                       router.replace('/parent');
                     },
                     onError: fail,

@@ -6,6 +6,7 @@ import { useTranscribe } from '@/entities/ai-voice';
 import { useStore } from '@/entities/demo';
 import { useAnswerQuestion } from '@/entities/parent-question';
 import { useReceivedLetters } from '@/features/family';
+import { ApiError } from '@/shared/api';
 import { useVoiceInput, VOICE_TYPE, VoiceMicDenied } from '@/features/voice-chat';
 import { useT } from '@/shared/lib/i18n';
 import {
@@ -20,10 +21,10 @@ import {
   Text,
   TextArea,
   Toggle,
+  WaveBars,
 } from '@/shared/ui';
 
 import { messages } from './messages';
-import { WaveBars } from './wave-bars';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -92,6 +93,26 @@ export function ParentReplyPage() {
       </Screen>
     );
 
+  if (q.status === 'answered' && (answer.isIdle || answer.isError))
+    return (
+      <Screen header={<AppBar title={t.sentReply} onBack={goBack} />}>
+        <View className="rounded-card bg-card p-5">
+          <Text variant="meta" tone="text3">
+            {t.question(q.from ?? t.child)}
+          </Text>
+          <Text variant="title" className="mt-2">
+            {q.text}
+          </Text>
+          <View className="mt-4 rounded-inset bg-inset p-4">
+            <Text>{q.answer}</Text>
+            <Text variant="meta" tone="text3" className="mt-2">
+              {t.repliedAt(q.asked)}
+            </Text>
+          </View>
+        </View>
+      </Screen>
+    );
+
   return (
     <>
       <Screen
@@ -105,7 +126,12 @@ export function ParentReplyPage() {
                   { id: Number(q.id), answer: text.trim(), addToFamilyKnowledge: toFamily },
                   {
                     onSuccess: () => setSent(true),
-                    onError: (e) => showToast(e.message || t.sendFailed),
+                    onError: (e) =>
+                      showToast(
+                        e instanceof ApiError && e.status === 404
+                          ? t.deletedWhileWriting
+                          : e.message || t.sendFailed,
+                      ),
                   },
                 )
               }>

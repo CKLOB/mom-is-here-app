@@ -8,6 +8,7 @@ export type StartAiCallBody = {
   voiceOwnerId?: number;
   personaId?: number;
   checkInCallId?: number;
+  deviceCapabilities?: string[];
 };
 
 export type StartAiCallResponse = {
@@ -17,6 +18,7 @@ export type StartAiCallResponse = {
   ticket: string;
   ticketExpiresAt: string;
   context: string;
+  voiceSource?: 'CLONED' | 'DEFAULT';
 };
 
 export type EndAiCallBody = { latenciesMs: number[]; bargeInCount: number };

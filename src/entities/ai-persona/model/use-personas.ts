@@ -6,6 +6,7 @@ import {
   createPersona,
   deletePersona,
   deletePersonaPhoto,
+  fetchDefaultVoices,
   fetchPersonas,
   personaPhotoUrl,
   updatePersona,
@@ -18,6 +19,14 @@ import {
 const KEY = ['ai-personas'] as const;
 
 export const usePersonas = () => useQuery({ queryKey: KEY, queryFn: fetchPersonas });
+
+export const useDefaultVoices = (relationLabel: string) =>
+  useQuery({
+    queryKey: ['ai-voice-defaults', relationLabel],
+    queryFn: () => fetchDefaultVoices(relationLabel).catch(() => []),
+    staleTime: 10 * 60_000,
+    enabled: !!relationLabel,
+  });
 
 export const usePersona = (id: number | null) => {
   const q = usePersonas();

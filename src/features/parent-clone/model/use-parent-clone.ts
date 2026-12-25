@@ -14,6 +14,14 @@ export function useParentClone(): { clone: Clone | undefined; isPending: boolean
   return { clone, isPending: me === null || clones.isPending };
 }
 
+export function useMyActiveClones(): Clone[] {
+  const me = useMyMemberId();
+  const clones = useClones();
+  return me === null
+    ? []
+    : (clones.data ?? []).filter((c) => c.parentMemberId === me && c.status === 'ACTIVE');
+}
+
 export function useMyParentName(): string {
   const { clone } = useParentClone();
   const t = useT(messages);

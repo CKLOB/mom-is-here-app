@@ -3,10 +3,15 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { useBriefingActions, useTodayBriefing, type BriefingItem } from '@/entities/briefing';
-import { useToday } from '@/entities/calendar';
+import {
+  useBriefingActions,
+  useTodayBriefing,
+  useTodaySummary,
+  type BriefingItem,
+} from '@/entities/briefing';
+import { useToday, weatherKind, type WeatherKind } from '@/entities/calendar';
 import { parentName, useClones } from '@/entities/clone';
-import { BasisTag, useStore, useStyles, type CalEvent } from '@/entities/demo';
+import { BasisTag, useStore, useStyles } from '@/entities/demo';
 import {
   minutesUntilMidnight,
   useNotificationSetting,
@@ -36,10 +41,19 @@ import {
   Text,
   Tile,
   TileGrid,
+  type IllustName,
 } from '@/shared/ui';
 
 import { EventRow, useConfirmDeleteEvent, useLast } from './event-row';
 import { messages } from './messages';
+
+const WEATHER_ILLUST: Record<WeatherKind | 'none', IllustName> = {
+  rain: 'umbrella',
+  snow: 'snow',
+  clear: 'sun',
+  cloudy: 'cloud',
+  none: 'calendar',
+};
 
 const hm = (iso: string) => {
   const d = new Date(iso);
@@ -61,18 +75,28 @@ export function Today({ onListLayout, onScrollToList }: Props) {
   const calendar = usePermission('calendar');
   const shopping = useShoppingItems();
   const briefing = useTodayBriefing();
+  const summary = useTodaySummary().data;
   const editingItem = (briefing.data ?? []).find((b) => b.id === editingId);
   const { accept, exclude } = useBriefingActions();
   const snapshot = useToday();
   const confirmDelete = useConfirmDeleteEvent();
   const weather = snapshot.data?.weather;
+  const weatherDetail = weather
+    ? [
+        weather.precipitationProbability != null && t.rainChance(weather.precipitationProbability),
+        weather.todayMaxCelsius != null && t.maxTemp(Math.round(weather.todayMaxCelsius)),
+        weather.todayMinCelsius != null && t.minTemp(Math.round(weather.todayMinCelsius)),
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
   const list = (briefing.data ?? []).filter((b) => b.status !== 'EXCLUDED');
   const isDone = (b: BriefingItem) => b.status === 'ACCEPTED';
   const left = list.filter((b) => !isDone(b)).length;
   const failed = () => s.showToast(t.saveFailed);
-  const today: CalEvent[] = (snapshot.data?.events ?? [])
-    .map((e) => ({ id: String(e.id), time: hm(e.startAt), title: e.title, manual: !e.externalId }))
-    .sort((a, b) => a.time.localeCompare(b.time));
+  const today = [...(snapshot.data?.events ?? [])].sort(
+    (a, b) => Date.parse(a.startAt) - Date.parse(b.startAt),
+  );
   const shopLeft = (shopping.data ?? []).filter((i) => !i.checked).length;
   const waitingClone = (useClones().data ?? []).find(
     (c) => c.status === 'INVITED' || c.status === 'CONSENTED' || c.status === 'INTERVIEWING',
@@ -119,31 +143,64 @@ export function Today({ onListLayout, onScrollToList }: Props) {
           title={
             weather
               ? t.heroWeather(weather.summary, Math.round(weather.temperatureCelsius))
-              : t.heroDefault
+              : snapshot.isPending
+                ? t.heroDefault
+                : t.heroNoWeather
           }
-          art={<Illust name={weather ? 'umbrella' : 'calendar'} size={112} glow />}
+          art={
+            <Illust
+              name={WEATHER_ILLUST[(weather && weatherKind(weather.summary)) || 'none']}
+              size={112}
+              glow
+            />
+          }
           cta={left || list.length === 0 ? t.heroCta(left) : t.heroAllDone}
-          onCta={onScrollToList}
-        />
+          onCta={onScrollToList}>
+          {!!weatherDetail && (
+            <Text variant="sub" tone="text2" className="text-center">
+              {weatherDetail}
+            </Text>
+          )}
+        </Hero>
       </View>
 
       <View onLayout={(e) => onListLayout(e.nativeEvent.layout.y)} />
       <SectionTitle
         action={
-          <Text variant="sub" tone="text3">
-            {list.length - left}/{list.length}
-          </Text>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={12}
+            onPress={() => router.push('/event/new')}
+            className="flex-row items-center gap-1 active:opacity-60">
+            <Icon name="plus" size={14} className="text-text-3" />
+            <Text variant="sub" tone="text3">
+              {t.addEvent}
+            </Text>
+          </Pressable>
         }>
-        {t.todayTasks}
+        {t.todayEvents}
       </SectionTitle>
-      {briefing.isPending ? (
+      {briefing.isPending || snapshot.isPending ? (
         <Skeleton variant="list" />
-      ) : briefing.isError ? (
-        <ErrorState onRetry={() => briefing.refetch()} />
-      ) : list.length === 0 ? (
+      ) : briefing.isError || snapshot.isError ? (
+        <ErrorState
+          onRetry={() => {
+            if (briefing.isError) void briefing.refetch();
+            if (snapshot.isError) void snapshot.refetch();
+          }}
+        />
+      ) : list.length + today.length === 0 ? (
         <EmptyState art="calendar" title={t.noTasksTitle} sub={t.noTasksSub} />
       ) : (
         <ListCard>
+          {today.map((e, i) => (
+            <EventRow
+              key={`e${e.id}`}
+              e={e}
+              divider={i > 0}
+              onDelete={e.externalId ? undefined : () => confirmDelete(e)}
+            />
+          ))}
           {list.map((b, i) => {
             const done = isDone(b);
             const edited = b.status === 'MODIFIED' && !!b.note;
@@ -153,7 +210,7 @@ export function Today({ onListLayout, onScrollToList }: Props) {
                 className={cn(
                   'px-5 py-4',
                   // ds-ok: 리스트 행 구분선
-                  i > 0 && 'border-t border-divider',
+                  (i > 0 || today.length > 0) && 'border-t border-divider',
                 )}>
                 <View className="flex-row items-start gap-3.5">
                   <Check
@@ -212,62 +269,14 @@ export function Today({ onListLayout, onScrollToList }: Props) {
           })}
         </ListCard>
       )}
+      {list.length > 0 && (
+        <Text variant="sub" tone="text3" className="mt-2 px-1">
+          {t.doneCount(list.length - left, list.length)}
+        </Text>
+      )}
 
-      <SectionTitle>{t.nagSection}</SectionTitle>
-      <View className="rounded-card bg-card p-5">
-        <View className="flex-row items-center gap-3">
-          <Avatar name={t.momDad} ai size={36} />
-          <View>
-            <Text weight="medium">{t.momDadAi}</Text>
-            <Text variant="meta" tone="text3">
-              {t.aiWritten(styles.find((x) => x.id === s.style)?.name ?? '')}
-            </Text>
-          </View>
-        </View>
-        <View className="mt-4 rounded-inset bg-inset px-4 py-3.5">
-          <Text>
-            {snoozedUntil ? t.snoozedUntil(hm(snoozedUntil.toISOString())) : t.nags[s.style]}
-          </Text>
-        </View>
-        {snoozedUntil ? (
-          <View className="mt-3">
-            <MiniBtn icon="clock" onPress={() => pause(1, t.resumed)}>
-              {t.resume}
-            </MiniBtn>
-          </View>
-        ) : (
-          <View className="mt-3 flex-row gap-2">
-            <View className="flex-1">
-              <MiniBtn icon="clock" onPress={() => pause(60, t.snoozed1h)}>
-                {t.snooze1h}
-              </MiniBtn>
-            </View>
-            <View className="flex-1">
-              <MiniBtn icon="moon" onPress={() => pause(minutesUntilMidnight(), t.snoozedToday)}>
-                {t.snoozeToday}
-              </MiniBtn>
-            </View>
-          </View>
-        )}
-      </View>
-
-      <SectionTitle
-        action={
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={12}
-            onPress={() => router.push('/event/new')}
-            className="flex-row items-center gap-1 active:opacity-60">
-            <Icon name="plus" size={14} className="text-text-3" />
-            <Text variant="sub" tone="text3">
-              {t.addEvent}
-            </Text>
-          </Pressable>
-        }>
-        {t.todayEvents}
-      </SectionTitle>
       {!s.calendarLinked && (
-        <View className="mb-3 flex-row items-center gap-4 rounded-card bg-card px-5 py-4">
+        <View className="mt-3 flex-row items-center gap-4 rounded-card bg-card px-5 py-4">
           <Illust name="calendar" size={48} />
           <View className="min-w-0 flex-1">
             <Text weight="medium">{t.calendarOff}</Text>
@@ -293,27 +302,51 @@ export function Today({ onListLayout, onScrollToList }: Props) {
           </Pressable>
         </View>
       )}
-      {snapshot.isPending ? (
-        <Skeleton variant="list" />
-      ) : snapshot.isError ? (
-        <ErrorState onRetry={() => snapshot.refetch()} />
-      ) : today.length === 0 ? (
-        <View className="rounded-card bg-card py-8">
-          <Text variant="sub" tone="text3" className="text-center">
-            {t.noEventsToday}
-          </Text>
-        </View>
-      ) : (
-        <ListCard>
-          {today.map((e, i) => (
-            <EventRow
-              key={e.id}
-              e={e}
-              divider={i > 0}
-              onDelete={e.manual ? () => confirmDelete(e) : undefined}
-            />
-          ))}
-        </ListCard>
+
+      {(snoozedUntil || summary?.summary) && (
+        <>
+          <SectionTitle>{t.nagSection}</SectionTitle>
+          <View className="rounded-card bg-card p-5">
+            <View className="flex-row items-center gap-3">
+              <Avatar name={t.momDad} ai size={36} />
+              <View>
+                <Text weight="medium">{t.momDadAi}</Text>
+                {!snoozedUntil && summary?.aiGenerated && (
+                  <Text variant="meta" tone="text3">
+                    {t.aiWritten(styles.find((x) => x.id === s.style)?.name ?? '')}
+                  </Text>
+                )}
+              </View>
+            </View>
+            <View className="mt-4 rounded-inset bg-inset px-4 py-3.5">
+              <Text>
+                {snoozedUntil ? t.snoozedUntil(hm(snoozedUntil.toISOString())) : summary?.summary}
+              </Text>
+            </View>
+            {snoozedUntil ? (
+              <View className="mt-3">
+                <MiniBtn icon="clock" onPress={() => pause(1, t.resumed)}>
+                  {t.resume}
+                </MiniBtn>
+              </View>
+            ) : (
+              <View className="mt-3 flex-row gap-2">
+                <View className="flex-1">
+                  <MiniBtn icon="clock" onPress={() => pause(60, t.snoozed1h)}>
+                    {t.snooze1h}
+                  </MiniBtn>
+                </View>
+                <View className="flex-1">
+                  <MiniBtn
+                    icon="moon"
+                    onPress={() => pause(minutesUntilMidnight(), t.snoozedToday)}>
+                    {t.snoozeToday}
+                  </MiniBtn>
+                </View>
+              </View>
+            )}
+          </View>
+        </>
       )}
 
       <SectionTitle>{t.savedSection}</SectionTitle>
@@ -322,15 +355,15 @@ export function Today({ onListLayout, onScrollToList }: Props) {
           art={<Illust name="basket" size={84} />}
           label={t.shopping}
           title={t.shopLeft(shopLeft)}
-          date={t.shopSample}
+          date={t.shopOpen}
           onPress={() => router.push('/shopping')}
         />
         <Tile
           art={<Illust name="letter" size={84} />}
-          label="From."
-          title={t.letterSample}
-          date="2026.12.02"
-          onPress={() => router.push('/family')}
+          label="To."
+          title={t.askTile}
+          date={t.askTileSub}
+          onPress={() => router.push('/family/ask')}
         />
       </TileGrid>
       <Sheet visible={!!editing} onClose={() => setEditing(null)}>

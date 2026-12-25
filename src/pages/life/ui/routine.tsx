@@ -9,6 +9,7 @@ import {
   dueLabel,
   isCompletedToday,
   isToday,
+  postponedDueAt,
   useRoutineActions,
   useRoutines,
   type Routine as RoutineItem,
@@ -22,6 +23,7 @@ import {
   Cta,
   ErrorState,
   Illust,
+  SectionTitle,
   Sheet,
   Skeleton,
   Text,
@@ -31,6 +33,7 @@ import {
 } from '@/shared/ui';
 
 import { CalendarView } from './calendar-view';
+import { CycleSuggestionCard } from './cycle-suggestion-card';
 import { useLast } from './event-row';
 import { messages } from './messages';
 
@@ -41,7 +44,7 @@ const AREA_ART: Record<RoutineCategory, IllustName> = {
   OTHER: 'list',
 };
 
-export function Routine({ view }: { view: 'chores' | 'cal' }) {
+export function Routine() {
   const s = useStore();
   const t = useT(messages);
   const routines = useRoutines();
@@ -66,100 +69,107 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
       },
     );
   const list = routines.data ?? [];
-  const guessed = list.filter((c) => c.source === 'ESTIMATED').length;
   const actShown = useLast(act);
   return (
     <>
-      {view === 'chores' ? (
-        <View>
-          {guessed > 0 && (
-            <Banner
-              icon="sparkleFill"
-              title={t.guessedTitle(guessed)}
-              sub={t.guessedSub}
-              onPress={() => router.push('/my/patterns')}
-            />
-          )}
-          <View className="mt-3">
-            {routines.isPending ? (
-              <Skeleton variant="list" />
-            ) : routines.isError ? (
-              <ErrorState onRetry={() => routines.refetch()} />
-            ) : (
-              <TileGrid>
-                {list.map((c) => {
-                  const done = isCompletedToday(c);
-                  const saving = isTempId(c.id);
-                  return (
-                    <Tile
-                      key={c.id}
-                      art={<Illust name={AREA_ART[c.category]} size={80} />}
-                      label={cycleLabel(c.cycleDays)}
-                      title={c.name}
-                      date={
-                        saving
-                          ? t.creating
-                          : done
-                            ? t.doneTile
-                            : isToday(c.nextDueAt)
-                              ? t.dueToday
-                              : t.next(dueLabel(c.nextDueAt))
-                      }
-                      badge={
-                        done ? (
-                          <View className="rounded-tag bg-accent px-1.5 py-0.5">
-                            <Text variant="tiny" weight="semibold" tone="onAccent">
-                              {t.doneBadge}
-                            </Text>
-                          </View>
-                        ) : c.source === 'ESTIMATED' ? (
-                          <BasisTag basis="estimated" />
-                        ) : undefined
-                      }
-                      dim={done || saving}
-                      onPress={() => {
-                        if (done || saving) return;
-                        s.showToast(t.completed(c.name));
-                        complete.mutate(c.id, { onError });
-                      }}
-                      moreLabel={t.more(c.name)}
-                      onMore={
-                        saving
-                          ? undefined
-                          : () => {
-                              setConfirming(false);
-                              setAct(c);
-                            }
-                      }
-                    />
-                  );
-                })}
-              </TileGrid>
-            )}
-          </View>
-          <View className="mt-3 gap-3">
-            <Banner
-              icon="plus"
-              title={t.addRoutine}
-              sub={t.addRoutineSub}
-              onPress={() => router.push('/routine/new')}
-            />
-            <Banner
-              icon="pouch"
-              title={t.shoppingBanner}
-              sub={t.shoppingBannerSub}
-              onPress={() => router.push('/shopping')}
-            />
-          </View>
+      <View>
+        <CalendarView
+          onChore={(routineId) => {
+            const r = list.find((x) => x.id === routineId);
+            if (!r) return;
+            setConfirming(false);
+            setAct(r);
+          }}
+        />
+        <View className="mt-3">
+          <CycleSuggestionCard routines={list} />
         </View>
-      ) : (
-        <CalendarView />
-      )}
+        {(routines.isPending || routines.isError || list.length > 0) && (
+          <SectionTitle>{t.repeatSection}</SectionTitle>
+        )}
+        <View>
+          {routines.isPending ? (
+            <Skeleton variant="list" />
+          ) : routines.isError ? (
+            <ErrorState onRetry={() => routines.refetch()} />
+          ) : (
+            <TileGrid>
+              {list.map((c) => {
+                const done = isCompletedToday(c);
+                const saving = isTempId(c.id);
+                return (
+                  <Tile
+                    key={c.id}
+                    art={<Illust name={AREA_ART[c.category]} size={80} />}
+                    label={cycleLabel(c.cycleDays, c.weekdays, c.oneTime)}
+                    title={c.name}
+                    date={
+                      saving
+                        ? t.creating
+                        : done
+                          ? t.doneTile
+                          : isToday(c.nextDueAt)
+                            ? t.dueToday
+                            : t.next(dueLabel(c.nextDueAt))
+                    }
+                    badge={
+                      done ? (
+                        <View className="rounded-tag bg-accent px-1.5 py-0.5">
+                          <Text variant="tiny" weight="semibold" tone="onAccent">
+                            {t.doneBadge}
+                          </Text>
+                        </View>
+                      ) : c.source === 'ESTIMATED' ? (
+                        <BasisTag basis="estimated" />
+                      ) : undefined
+                    }
+                    dim={done || saving}
+                    onPress={() => {
+                      if (done || saving) return;
+                      s.showToast(t.completed(c.name));
+                      complete.mutate(c.id, { onError });
+                    }}
+                    moreLabel={t.more(c.name)}
+                    onMore={
+                      saving
+                        ? undefined
+                        : () => {
+                            setConfirming(false);
+                            setAct(c);
+                          }
+                    }
+                  />
+                );
+              })}
+            </TileGrid>
+          )}
+        </View>
+        <View className="mt-3 gap-3">
+          <Banner
+            icon="sparkleFill"
+            title={t.patternsBanner}
+            sub={t.patternsBannerSub}
+            onPress={() => router.push('/my/patterns')}
+          />
+          <Banner
+            icon="pouch"
+            title={t.shoppingBanner}
+            sub={t.shoppingBannerSub}
+            onPress={() => router.push('/shopping')}
+          />
+          <Banner
+            icon="clock"
+            title={t.billsBanner}
+            sub={t.billsBannerSub}
+            onPress={() => router.push('/bills')}
+          />
+        </View>
+      </View>
       <Sheet visible={!!act} onClose={() => setAct(null)}>
         {actShown && !confirming && (
           <>
             <Text variant="meta" tone="text3">
-              {cycleLabel(actShown.cycleDays)}
+              {cycleLabel(actShown.cycleDays, actShown.weekdays, actShown.oneTime)}
             </Text>
             <Text variant="head" className="mt-1">
               {actShown.name}
@@ -179,11 +189,22 @@ export function Routine({ view }: { view: 'chores' | 'cal' }) {
                 icon="clock"
                 onPress={() => {
                   const c = actShown;
-                  s.showToast(t.postponed(c.name));
+                  s.showToast(t.postponed(c.name, dueLabel(postponedDueAt(c, 1))));
                   postpone.mutate({ id: c.id, days: 1 }, { onError });
                   setAct(null);
                 }}>
                 {t.postpone}
+              </Cta>
+              <Cta
+                tone="fill"
+                icon="pencil"
+                disabled={isTempId(actShown.id)}
+                onPress={() => {
+                  const id = String(actShown.id);
+                  setAct(null);
+                  router.push({ pathname: '/routine/[id]', params: { id } });
+                }}>
+                {t.editRoutine}
               </Cta>
               <Cta
                 tone="fill"

@@ -1,26 +1,31 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
-import { useDeleteEvent } from '@/entities/calendar';
-import { useStore, type CalEvent } from '@/entities/demo';
+import { useDeleteEvent, type CalendarEvent } from '@/entities/calendar';
+import { useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
-import { Icon, Text } from '@/shared/ui';
+import { Icon, Tag, Text } from '@/shared/ui';
 
 import { messages } from './messages';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const midnight = (d: Date) => d.getHours() === 0 && d.getMinutes() === 0;
+const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 
 export function useConfirmDeleteEvent() {
   const t = useT(messages);
   const del = useDeleteEvent();
   const showToast = useStore((s) => s.showToast);
-  return (e: CalEvent) =>
+  return (e: CalendarEvent) =>
     Alert.alert(t.deleteEventTitle(e.title), t.deleteEventBody, [
       { text: t.cancel, style: 'cancel' },
       {
         text: t.delete,
         style: 'destructive',
         onPress: () =>
-          del.mutate(Number(e.id), {
+          del.mutate(e.id, {
             onSuccess: () => showToast(t.eventDeleted),
             onError: () => showToast(t.deleteFailed),
           }),
@@ -28,16 +33,35 @@ export function useConfirmDeleteEvent() {
     ]);
 }
 
+const editEvent = (e: CalendarEvent) =>
+  router.push({
+    pathname: '/event/new',
+    params: {
+      id: String(e.id),
+      title: e.title,
+      startAt: e.startAt,
+      endAt: e.endAt,
+      allDay: e.allDay ? '1' : '',
+      location: e.location ?? '',
+    },
+  });
+
 export function EventRow({
   e,
   divider,
   onDelete,
 }: {
-  e: CalEvent;
+  e: CalendarEvent;
   divider?: boolean;
   onDelete?: () => void;
 }) {
   const t = useT(messages);
+  const start = new Date(e.startAt);
+  const end = new Date(e.endAt);
+  const allDay = !!e.allDay || (end > start && midnight(start) && midnight(end));
+  const last = midnight(end) && end > start ? new Date(end.getTime() - 1) : end;
+  const day = (d: Date) => t.dayTitle(d.getMonth() + 1, d.getDate());
+  const phone = !!e.externalId;
   return (
     <View
       className={cn(
@@ -46,21 +70,32 @@ export function EventRow({
         divider && 'border-t border-divider',
       )}>
       <Text weight="semibold" className="w-11 shrink-0 tabular-nums">
-        {e.time}
+        {allDay ? t.allDay : `${pad(start.getHours())}:${pad(start.getMinutes())}`}
       </Text>
-      <View className="min-w-0 flex-1">
+      <View className="min-w-0 flex-1 gap-1">
         <Text weight="medium">{e.title}</Text>
-        {!!e.place && (
+        {!sameDay(start, last) && (
           <Text variant="sub" tone="text2">
-            {e.place}
+            {t.range(day(start), day(last))}
           </Text>
         )}
-        {!!e.note && (
-          <Text variant="sub" tone="accentInk" className="mt-1.5">
-            {t.momDadNote(e.note)}
+        {!!e.location?.trim() && (
+          <Text variant="sub" tone="text2">
+            {e.location}
           </Text>
         )}
+        {phone && <Tag>{t.fromPhone}</Tag>}
       </View>
+      {!phone && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.editEventLabel(e.title)}
+          hitSlop={8}
+          onPress={() => editEvent(e)}
+          className="size-8 shrink-0 items-center justify-center rounded-inset active:bg-inset">
+          <Icon name="pencil" size={18} className="text-text-off" />
+        </Pressable>
+      )}
       {onDelete && (
         <Pressable
           accessibilityRole="button"

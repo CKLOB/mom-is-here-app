@@ -4,6 +4,7 @@ import {
   acceptBriefingItem,
   excludeBriefingItem,
   fetchTodayBriefing,
+  fetchTodaySummary,
   modifyBriefingItem,
   type BriefingItem,
 } from '../api/briefing';
@@ -11,6 +12,9 @@ import {
 const KEY = ['briefing-today'] as const;
 
 export const useTodayBriefing = () => useQuery({ queryKey: KEY, queryFn: fetchTodayBriefing });
+
+export const useTodaySummary = () =>
+  useQuery({ queryKey: [...KEY, 'summary'], queryFn: fetchTodaySummary });
 
 export function useBriefingActions() {
   const qc = useQueryClient();
@@ -31,7 +35,12 @@ export function useBriefingActions() {
     mutationFn: acceptBriefingItem,
     onMutate: (id: number) => optimistic(id, { status: 'ACCEPTED' }),
     onError: (_e, _id, ctx) => rollback(ctx),
-    onSettled: refresh,
+    onSettled: () =>
+      Promise.all([
+        refresh(),
+        qc.invalidateQueries({ queryKey: ['routines'] }),
+        qc.invalidateQueries({ queryKey: ['calendar-month'] }),
+      ]),
   });
   const exclude = useMutation({
     mutationFn: excludeBriefingItem,

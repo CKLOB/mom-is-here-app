@@ -2,10 +2,18 @@ import '../global.css';
 
 import { useFonts } from 'expo-font';
 import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavThemeProvider } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  type Href,
+  router,
+  Stack,
+  ThemeProvider as NavThemeProvider,
+  usePathname,
+} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -14,8 +22,11 @@ import '@/features/incoming-call';
 import { setSessionExpiredHandler } from '@/shared/api';
 import { fontFiles } from '@/shared/config';
 import { defineMessages, tr, useLangStore } from '@/shared/lib/i18n';
+import { useForcedLightStatusBar } from '@/shared/lib/status-bar';
 import { ThemeProvider, useTheme } from '@/shared/lib/theme';
 import { Toast } from '@/shared/ui';
+
+const MIN_SPLASH_MS = 1500;
 
 SplashScreen.preventAutoHideAsync();
 
@@ -53,7 +64,9 @@ function useHydrated() {
 function Navigation() {
   const { scheme, colors } = useTheme();
   const onboarded = useStore((s) => s.onboarded);
+  const pendingInvite = useStore((s) => s.pendingInvite);
   const toast = useStore((s) => s.toast);
+  const forceLight = useForcedLightStatusBar();
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {
     ...base,
@@ -75,6 +88,16 @@ function Navigation() {
     });
   }, []);
 
+  // 로그인 전에 연 초대 링크로 돌아간다. 로그인 화면이 홈으로 보낸 다음에 쌓이도록 한 틱 미룬다
+  useEffect(() => {
+    if (!onboarded || !pendingInvite) return;
+    const id = setTimeout(() => {
+      useStore.getState().set({ pendingInvite: null });
+      router.push(pendingInvite as Href);
+    });
+    return () => clearTimeout(id);
+  }, [onboarded, pendingInvite]);
+
   return (
     <NavThemeProvider value={navTheme}>
       <Stack
@@ -93,7 +116,7 @@ function Navigation() {
         </Stack.Protected>
       </Stack>
       {!!toast && <Toast message={toast} />}
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <StatusBar style={scheme === 'dark' || forceLight ? 'light' : 'dark'} />
     </NavThemeProvider>
   );
 }
@@ -105,9 +128,17 @@ export default function RootLayout() {
   const fontScale = useStore((s) => s.fontScale);
   const ready = (loaded || !!error) && hydrated;
 
+  const inCall = usePathname() === '/ai-call';
+  const [minElapsed, setMinElapsed] = useState(false);
+
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync();
-  }, [ready]);
+    const id = setTimeout(() => setMinElapsed(true), MIN_SPLASH_MS);
+    return () => clearTimeout(id);
+  }, []);
+
+  useEffect(() => {
+    if (ready && (minElapsed || inCall)) SplashScreen.hideAsync();
+  }, [ready, minElapsed, inCall]);
 
   if (!ready) return null;
 

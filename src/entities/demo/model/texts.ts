@@ -21,7 +21,6 @@ const TERM_META: { id: string; doc?: WebDoc; required: boolean }[] = [
   { id: 'privacy', doc: 'privacy', required: true },
   { id: 'age', required: true },
   { id: 'ai', doc: 'ai-notice', required: true },
-  { id: 'marketing', required: false },
 ];
 
 const m = defineMessages({
@@ -60,14 +59,13 @@ const m = defineMessages({
       ],
       [
         '개인정보 수집·이용',
-        '로그인한 소셜 계정의 회원 번호·이름(이메일은 동의한 경우만), 생활 루틴, 할 일 완료 기록을 수집해 오늘 할 일과 알림을 만드는 데만 써요. AI 답변을 위해 질문과 대화 내용이 AI Hub로, 음성으로 묻거나 들을 때는 음성과 글이 ElevenLabs(미국)로 전달돼요. 탈퇴하면 소셜 계정 연결을 끊고 30일 안에 모두 지워요.',
+        '로그인한 소셜 계정의 회원 번호·이름(이메일은 동의한 경우만), 생활 루틴, 할 일 완료 기록을 수집해 오늘 할 일과 알림을 만드는 데만 써요. AI 답변을 위해 질문과 대화 내용, 그리고 일정·할 일·장보기·집에 있는 재료·날씨 같은 생활 정보가 OpenGateway를 거쳐 OpenAI(미국)로 전달돼요. 냉장고 사진은 AI Hub(국내)로 가고, OpenAI가 처리하지 못할 때도 AI Hub가 대신 처리해요. 음성으로 묻거나 들을 때는 음성과 글이 ElevenLabs(미국)로 전달돼요. 탈퇴하면 소셜 계정 연결을 끊고 30일 안에 모두 지워요.',
       ],
       ['만 14세 이상이에요', '만 14세 미만은 보호자 동의 없이 가입할 수 없어요.'],
       [
         'AI 답변 안내 확인',
-        '엄빠 AI는 AI예요. 실제 부모를 대신하지 않고, 틀릴 수 있어요. 질문과 대화 내용은 답변을 만드는 AI 서비스 업체(AI Hub, 음성은 ElevenLabs)로 전달돼요. 건강·응급 상황은 119나 전문 기관에 먼저 연락해 주세요.',
+        '엄빠 AI는 AI예요. 실제 부모를 대신하지 않고, 틀릴 수 있어요. 질문과 대화 내용, 내 생활에 맞게 답하기 위한 일정·할 일·장보기 같은 생활 정보는 답변을 만드는 AI 서비스 업체(OpenGateway를 거쳐 OpenAI(미국), 실패하면 AI Hub, 음성은 ElevenLabs(미국))로 전달돼요. 건강·응급 상황은 119나 전문 기관에 먼저 연락해 주세요.',
       ],
-      ['혜택·이벤트 알림 받기', '새 기능과 이벤트 소식을 알림으로 보내요. 언제든 끌 수 있어요.'],
     ],
     perms: {
       mic: ['마이크', '음성 질문을 할 때만 써요', '키보드로 물어볼 수 있어요'],
@@ -143,16 +141,12 @@ const m = defineMessages({
       ],
       [
         'Collection and use of personal information',
-        'We collect your social account ID and name (email only if you agree), your routines and task history, and use them only to build your daily tasks and notifications. For AI answers, your questions and conversations are sent to AI Hub. When you ask or listen by voice, the audio and text are sent to ElevenLabs (USA). When you delete your account, we disconnect your social account and erase everything within 30 days.',
+        'We collect your social account ID and name (email only if you agree), your routines and task history, and use them only to build your daily tasks and notifications. For AI answers, your questions and conversations, along with life info such as your schedule, tasks, shopping list, ingredients at home and weather, are sent to OpenAI (USA) through OpenGateway. Fridge photos go to AI Hub (Korea), which also steps in when OpenAI cannot respond. When you ask or listen by voice, the audio and text are sent to ElevenLabs (USA). When you delete your account, we disconnect your social account and erase everything within 30 days.',
       ],
       ['I am 14 or older', 'Users under 14 cannot sign up without a guardian’s consent.'],
       [
         'AI answer notice',
-        'Mom & Dad AI is an AI. It does not replace your real parents and can make mistakes. Your questions and conversations are sent to the AI providers that create answers (AI Hub, and ElevenLabs for voice). In a health emergency, contact emergency services or a professional first.',
-      ],
-      [
-        'Get news and event notifications',
-        'We send news about new features and events. You can turn this off anytime.',
+        'Mom & Dad AI is an AI. It does not replace your real parents and can make mistakes. Your questions and conversations, plus life info such as your schedule, tasks and shopping list so answers fit your life, are sent to the AI providers that create answers (OpenAI in the USA through OpenGateway, AI Hub if that fails, and ElevenLabs in the USA for voice). In a health emergency, contact emergency services or a professional first.',
       ],
     ],
     perms: {
@@ -229,16 +223,12 @@ const m = defineMessages({
       ],
       [
         '個人情報の収集・利用',
-        'ログインしたソーシャルアカウントの会員番号・名前（メールは同意した場合のみ）、生活ルーティン、タスクの完了記録を収集し、今日のタスクと通知を作るためだけに使います。AIの回答のため、質問と会話の内容はAI Hubに、音声で質問・再生するときは音声とテキストがElevenLabs（米国）に送られます。退会するとソーシャルアカウントの連携を解除し、30日以内にすべて削除します。',
+        'ログインしたソーシャルアカウントの会員番号・名前（メールは同意した場合のみ）、生活ルーティン、タスクの完了記録を収集し、今日のタスクと通知を作るためだけに使います。AIの回答のため、質問と会話の内容と、予定・タスク・買い物リスト・家にある食材・天気などの生活情報がOpenGatewayを経由してOpenAI（米国）に送られます。冷蔵庫の写真はAI Hub（韓国）に送られ、OpenAIが処理できないときもAI Hubが代わりに処理します。音声で質問・再生するときは音声とテキストがElevenLabs（米国）に送られます。退会するとソーシャルアカウントの連携を解除し、30日以内にすべて削除します。',
       ],
       ['14歳以上です', '14歳未満の方は保護者の同意なしに登録できません。'],
       [
         'AI回答についての確認',
-        'ママパパAIはAIです。実際の親の代わりではなく、間違えることもあります。質問と会話の内容は回答を作るAIサービス事業者（AI Hub、音声はElevenLabs）に送られます。健康上の緊急時は、まず救急や専門機関に連絡してください。',
-      ],
-      [
-        '特典・イベントのお知らせを受け取る',
-        '新機能やイベントのお知らせを通知で送ります。いつでもオフにできます。',
+        'ママパパAIはAIです。実際の親の代わりではなく、間違えることもあります。質問と会話の内容と、生活に合わせて答えるための予定・タスク・買い物リストなどの生活情報は、回答を作るAIサービス事業者（OpenGateway経由でOpenAI（米国）、失敗したときはAI Hub、音声はElevenLabs（米国））に送られます。健康上の緊急時は、まず救急や専門機関に連絡してください。',
       ],
     ],
     perms: {
@@ -312,7 +302,13 @@ export function usePermInfo(): Record<PermKey, PermText & { icon: (typeof PERM_I
   return { mic: one('mic'), calendar: one('calendar'), push: one('push') };
 }
 
+/** '서울' 또는 '서울 마포구' 같은 날씨 지역 코드를 보여줄 이름으로 바꾼다. 구·군 이름은 서버가 한국어로만 준다. */
 export function useRegionLabel(): (region: string) => string {
   const r = useT(m).regions as Record<string, string>;
-  return (region) => r[region] ?? region;
+  return (region) => {
+    const [sido = '', ...rest] = region.trim().split(/\s+/);
+    const name = rest.join(' ');
+    const sidoLabel = r[sido] ?? sido;
+    return name && name !== '전체' ? `${sidoLabel} ${name}` : sidoLabel;
+  };
 }

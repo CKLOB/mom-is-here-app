@@ -13,7 +13,10 @@ export type Clone = {
   status: CloneStatus;
   createdAt: string;
   updatedAt: string;
+  enabled?: boolean;
 };
+
+export const isUsableClone = (c: Clone) => c.status === 'ACTIVE' && c.enabled !== false;
 
 export const fetchClones = () => request<Clone[]>('/v1/ai-clones');
 
@@ -27,6 +30,7 @@ export type InterviewQuestion = {
   category: CloneCategory;
   question: string;
   answer?: string | null;
+  pending?: boolean;
 };
 
 export type CloneInterview = {
@@ -67,6 +71,9 @@ export const generateProfile = (id: number) =>
 
 export const approveProfile = (id: number, itemIds: number[]) =>
   request<CloneProfile>(`${base(id)}/approve`, { method: 'POST', body: { itemIds } });
+
+export const setCloneEnabled = (id: number, enabled: boolean) =>
+  request<Clone>(`${base(id)}/enabled`, { method: 'PUT', body: { enabled } });
 
 export const releaseClone = (id: number) =>
   request<unknown>(`${base(id)}/release`, { method: 'POST' });

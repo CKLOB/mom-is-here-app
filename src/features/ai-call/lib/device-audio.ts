@@ -34,9 +34,13 @@ const applyRoute = (speaker: boolean) =>
     android: { mode: 'inCommunication', communicationDevice: speaker ? 'speaker' : 'earpiece' },
   });
 
+export const requestCallMic = async () =>
+  (await AudioManager.requestRecordingPermissions()) === 'Granted';
+
 export function createDeviceAudio(
   onMicFrame: (frame: ArrayBuffer) => void,
   speakerOn = true,
+  waitForSession?: () => Promise<void>,
 ): DeviceAudio {
   let speaker = speakerOn;
   let context: AudioContext | null = null;
@@ -52,16 +56,22 @@ export function createDeviceAudio(
 
   return {
     async start() {
-      const permission = await AudioManager.requestRecordingPermissions();
-      if (permission !== 'Granted') throw new MicPermissionError();
+      if (!(await requestCallMic())) throw new MicPermissionError();
 
       applyRoute(speaker);
+      await waitForSession?.();
       await AudioManager.setAudioSessionActivity(true);
 
-      context = new AudioContext({ sampleRate: SAMPLE_RATE });
+      context = new AudioContext({
+        sampleRate: SAMPLE_RATE,
+        androidOutputProfile: 'voiceCommunication',
+      });
       newQueue();
 
-      recorder = new AudioRecorder();
+      recorder = new AudioRecorder({
+        iosVoiceProcessing: true,
+        androidInputPreset: 'voiceCommunication',
+      });
       recorder.onAudioReady(
         { sampleRate: SAMPLE_RATE, bufferLength: MIC_FRAME_SAMPLES, channelCount: 1 },
         ({ buffer }) => onMicFrame(floatToPcm16(buffer.getChannelData(0), buffer.sampleRate)),

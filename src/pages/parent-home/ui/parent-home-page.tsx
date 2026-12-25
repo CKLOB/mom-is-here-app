@@ -1,14 +1,24 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import { useFamilyRecipeActions } from '@/entities/family-recipe';
 import { useReceivedPosts } from '@/entities/shared-post';
-import { PostPhoto, ago, useReceivedLetters, usePeople } from '@/features/family';
+import { useMyVoice } from '@/entities/voice-clone';
+import {
+  PostPhoto,
+  ReportPostButton,
+  ReportPostSheet,
+  ago,
+  useReceivedLetters,
+  usePeople,
+} from '@/features/family';
 import { useMyParentName } from '@/features/parent-clone';
 import { useFamilyRecipeList } from '@/features/knowledge';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
+import { useMyMemberId } from '@/shared/lib/member-id';
 import {
   Avatar,
   Banner,
@@ -58,8 +68,10 @@ function ParentTop({ me }: { me: string }) {
 export function ParentHomePage() {
   const t = useT(messages).home;
   const me = useMyParentName();
+  const myId = useMyMemberId();
   const { letters: questions } = useReceivedLetters();
   const received = useReceivedPosts();
+  const [reportId, setReportId] = useState<number | null>(null);
   const { people } = usePeople();
   const news = [...(received.data ?? [])].sort((x, y) => y.createdAt.localeCompare(x.createdAt));
   const showToast = useStore((s) => s.showToast);
@@ -68,10 +80,20 @@ export function ParentHomePage() {
   const fail = (e: Error) => showToast(e.message || t.failed);
   const waiting = questions.filter((q) => q.status === 'waiting');
   const answered = questions.filter((q) => q.status === 'answered');
+  const voice = useMyVoice();
+  const needsVoice = voice.isSuccess && !voice.data?.registered;
 
   return (
     <Screen header={<ParentTop me={me} />} contentClassName="gap-3 pt-1">
       <CloneBanner />
+      {needsVoice && (
+        <Banner
+          icon="microphone"
+          title={t.voiceTitle}
+          sub={t.voiceSub}
+          onPress={() => router.push('/parent/voice')}
+        />
+      )}
       {waiting[0] ? (
         <Hero
           date={t.asked(waiting[0].asked, waiting[0].from ?? t.child)}
@@ -131,12 +153,13 @@ export function ParentHomePage() {
             <View key={p.id} className="overflow-hidden rounded-card bg-card pb-5">
               <View className="flex-row items-center gap-3 px-5 pt-5">
                 <Avatar name={author} size={36} />
-                <View>
+                <View className="flex-1">
                   <Text weight="medium">{author}</Text>
                   <Text variant="meta" tone="text3">
                     {ago(p.createdAt)}
                   </Text>
                 </View>
+                <ReportPostButton onPress={() => setReportId(p.id)} />
               </View>
               {!!p.caption && <Text className="px-5 pt-3">{p.caption}</Text>}
               <PostPhoto post={p} />
@@ -151,30 +174,45 @@ export function ParentHomePage() {
         <>
           <SectionTitle>{t.pendingRecipes}</SectionTitle>
           <ListCard>
-            {pending.map((r, i) => (
-              <Row
-                key={r.id}
-                divider={i > 0}
-                title={r.title}
-                sub={t.pendingSub}
-                right={
-                  <View className="flex-row gap-2">
-                    <MiniBtn onPress={() => reject.mutate(r.id, { onError: fail })}>
-                      {t.reject}
-                    </MiniBtn>
-                    <MiniBtn
-                      onPress={() =>
-                        approve.mutate(r.id, {
-                          onSuccess: () => showToast(t.approved),
-                          onError: fail,
-                        })
-                      }>
-                      {t.approve}
-                    </MiniBtn>
-                  </View>
-                }
-              />
-            ))}
+            {pending.map((r, i) => {
+              const canReview = myId !== null && r.authorMemberId !== myId;
+              return (
+                <Row
+                  key={r.id}
+                  divider={i > 0}
+                  title={r.title}
+                  sub={canReview ? t.pendingSub : t.pendingMine}
+                  right={
+                    canReview ? (
+                      <View className="flex-row gap-2">
+                        <MiniBtn
+                          onPress={() =>
+                            reject.mutate({ id: r.id, version: r.version }, { onError: fail })
+                          }>
+                          {t.reject}
+                        </MiniBtn>
+                        <MiniBtn
+                          onPress={() =>
+                            approve.mutate(
+                              { id: r.id, version: r.version },
+                              {
+                                onSuccess: () => showToast(t.approved),
+                                onError: fail,
+                              },
+                            )
+                          }>
+                          {t.approve}
+                        </MiniBtn>
+                      </View>
+                    ) : (
+                      <Text variant="sub" weight="medium" tone="text3">
+                        {t.waiting}
+                      </Text>
+                    )
+                  }
+                />
+              );
+            })}
           </ListCard>
         </>
       )}
@@ -192,12 +230,13 @@ export function ParentHomePage() {
                 label={t.toLabel}
                 title={q.text}
                 date={q.answer ? t.replied : undefined}
-                onPress={() => showToast(q.answer ?? '')}
+                onPress={() => router.push(`/parent/reply/${q.id}`)}
               />
             ))}
           </TileGrid>
         </>
       )}
+      <ReportPostSheet postId={reportId} onClose={() => setReportId(null)} />
     </Screen>
   );
 }

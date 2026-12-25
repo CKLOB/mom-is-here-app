@@ -14,8 +14,11 @@ export const messages = defineMessages({
     home: '홈으로',
     sentTitle: '답장을 보냈어요',
     sentSub: (who: string, saved: boolean) =>
-      `${withGa(who)} 읽으면 알려드릴게요${saved ? '\n가족 노하우에도 저장했어요' : ''}`,
+      `이제 ${withGa(who)} 볼 수 있어요${saved ? '\n가족 노하우에도 저장했어요' : ''}`,
     title: '답장하기',
+    sentReply: '보낸 답장',
+    question: (who: string) => `${who}의 질문`,
+    repliedAt: (when: string) => `${when}에 답장했어요`,
     sendFailed: '답장을 보내지 못했어요',
     sending: '보내는 중…',
     sendTo: (who: string) => `${who}에게 답장 보내기`,
@@ -28,6 +31,7 @@ export const messages = defineMessages({
     talk: '말로 답하기',
     saveFamily: '가족 노하우로도 저장',
     saveFamilySub: '저장하면 엄빠 AI가 이 답을 근거로 써요',
+    deletedWhileWriting: '자녀가 이 질문을 지워서 답장을 보낼 수 없어요',
   },
   en: {
     recStartFailed: "Couldn't start recording",
@@ -41,8 +45,11 @@ export const messages = defineMessages({
     home: 'Go home',
     sentTitle: 'Reply sent',
     sentSub: (who: string, saved: boolean) =>
-      `We'll let you know when ${who} reads it${saved ? '\nAlso saved to family know-how' : ''}`,
+      `${who} can see it now${saved ? '\nAlso saved to family know-how' : ''}`,
     title: 'Reply',
+    sentReply: 'Sent reply',
+    question: (who: string) => `Question from ${who}`,
+    repliedAt: (when: string) => `Replied ${when}`,
     sendFailed: "Couldn't send your reply",
     sending: 'Sending…',
     sendTo: (who: string) => `Send reply to ${who}`,
@@ -55,6 +62,7 @@ export const messages = defineMessages({
     talk: 'Answer by voice',
     saveFamily: 'Also save as family know-how',
     saveFamilySub: 'Mom & Dad AI will use this answer as a source',
+    deletedWhileWriting: "Your child deleted this question, so the reply can't be sent",
   },
   ja: {
     recStartFailed: '録音を開始できませんでした',
@@ -68,8 +76,11 @@ export const messages = defineMessages({
     home: 'ホームへ',
     sentTitle: '返事を送りました',
     sentSub: (who: string, saved: boolean) =>
-      `${who}が読んだらお知らせします${saved ? '\n家族のノウハウにも保存しました' : ''}`,
+      `${who}が見られるようになりました${saved ? '\n家族のノウハウにも保存しました' : ''}`,
     title: '返事する',
+    sentReply: '送った返事',
+    question: (who: string) => `${who}からの質問`,
+    repliedAt: (when: string) => `${when}に返事しました`,
     sendFailed: '返事を送れませんでした',
     sending: '送信中…',
     sendTo: (who: string) => `${who}に返事を送る`,
@@ -82,5 +93,6 @@ export const messages = defineMessages({
     talk: '声で答える',
     saveFamily: '家族のノウハウにも保存',
     saveFamilySub: '保存するとママパパAIがこの答えを根拠に使います',
+    deletedWhileWriting: '子どもがこの質問を削除したため、返事を送れません',
   },
 });

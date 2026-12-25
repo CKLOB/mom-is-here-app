@@ -1,10 +1,14 @@
-import { useClones } from '@/entities/clone';
+import { isUsableClone, useClones } from '@/entities/clone';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 
+import { useConnections } from '@/entities/connection';
+import { useDeleteQuestion } from '@/entities/parent-question';
+import { useSendWellbeing } from '@/entities/daily-care';
 import { StateGate, useStore, type Question } from '@/entities/demo';
+import { ApiError } from '@/shared/api';
 import { MainHeader } from '@/features/main-header';
 import {
   useReceivedPosts,
@@ -13,7 +17,16 @@ import {
   type SharedPost,
 } from '@/entities/shared-post';
 import { InviteSheet } from '@/features/invite';
-import { PostPhoto, ago, usePeople, useReceivedLetters, useSentLetters } from '@/features/family';
+import {
+  PostPhoto,
+  ReportPostButton,
+  ReportPostSheet,
+  ago,
+  useParents,
+  usePeople,
+  useReceivedLetters,
+  useSentLetters,
+} from '@/features/family';
 import { cn } from '@/shared/lib/cn';
 import { tr, useT } from '@/shared/lib/i18n';
 import {
@@ -30,6 +43,7 @@ import {
   Sheet,
   Skeleton,
   Text,
+  TextArea,
   Tile,
   TileGrid,
   TopTabs,
@@ -58,8 +72,8 @@ type FeedPost = SharedPost & { mine: boolean };
 const TAB_KEYS = ['letters', 'feed'] as const;
 
 export function FamilyPage() {
-  const params = useLocalSearchParams<{ tab?: string }>();
-  const tab = params.tab === 'feed' ? 'feed' : 'letters';
+  const params = useLocalSearchParams<{ tab?: string; question?: string }>();
+  const tab = params.tab === 'feed' && !params.question ? 'feed' : 'letters';
   const qc = useQueryClient();
   const t = useT(messages);
   const tabs = TAB_KEYS.map((k) => [k, t.tabs[k]] as const);
@@ -84,6 +98,11 @@ export function FamilyPage() {
   );
 }
 
+function useNoFamily() {
+  const { people, isPending, isError } = usePeople();
+  return !isPending && !isError && people.length === 0;
+}
+
 function Ring() {
   // ds-ok: 선택·클론 활성 표시 고리 (웹 ring-2 ring-accent ring-offset-2)
   return <View className="absolute -inset-1 rounded-chip border-2 border-accent" />;
@@ -92,34 +111,98 @@ function Ring() {
 function Letters() {
   const t = useT(messages);
   const { letters: questions, isPending, isError, refetch } = useSentLetters();
-  const clones = useClones().data ?? [];
+  const cloneQuery = useClones();
+  const clones = cloneQuery.data ?? [];
+  const { parents } = useParents();
   const activeN = clones.filter((c) => c.status === 'ACTIVE').length;
   const progressN = clones.filter((c) => c.status !== 'ACTIVE' && c.status !== 'RELEASED').length;
   const [box, setBox] = useState<'got' | 'sent'>('got');
-  const [open, setOpen] = useState<Question | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = questions.find((q) => q.id === openId) ?? null;
   const [visible, setVisible] = useState(false);
+  const { question: target } = useLocalSearchParams<{ question?: string }>();
+  const showGone = useStore((s) => s.showToast);
+  // 답장 알림으로 들어오면 그 편지를 연다. 방금 온 답이 '기다리는 중'으로 보이지 않게 먼저 새로 받는다.
+  useEffect(() => {
+    if (!target) return;
+    let live = true;
+    void refetch().then(({ data }) => {
+      if (!live) return;
+      const q = data?.find((x) => String(x.id) === target);
+      if (q) {
+        setBox(q.parentAnswer ? 'got' : 'sent');
+        setOpenId(target);
+        setVisible(true);
+      } else if (data) {
+        showGone(t.questionGone);
+      }
+      router.setParams({ question: undefined, tab: undefined });
+    });
+    return () => {
+      live = false;
+    };
+  }, [target, refetch, showGone, t]);
   const got = questions.filter((q) => q.status === 'answered');
   const sent = questions.filter((q) => q.status === 'waiting');
   const list = box === 'got' ? got : sent;
-  const received = useReceivedLetters().letters;
+  const receivedLetters = useReceivedLetters();
+  const received = receivedLetters.letters;
+  const noFamily = useNoFamily();
   const toReply = received.filter((q) => q.status === 'waiting').length;
+  const connections = useConnections().data ?? [];
+  const iAmParent = connections.some(
+    (c) =>
+      c.relationType === 'PARENT' &&
+      c.parentMemberId != null &&
+      c.parentMemberId !== c.counterpartMemberId,
+  );
+  const hasParent = connections.some(
+    (c) => c.relationType === 'PARENT' && c.parentMemberId === c.counterpartMemberId,
+  );
+  const showToast = useStore((s) => s.showToast);
+  const wellbeing = useSendWellbeing();
+  const sendWellbeing = () => {
+    if (wellbeing.isPending) return;
+    wellbeing.mutate(undefined, {
+      onSuccess: (r) => showToast(r.sent ? t.wellbeingSent : t.wellbeingAlready),
+      onError: (e) =>
+        showToast(e instanceof ApiError && e.status === 409 ? e.message : t.wellbeingFailed),
+    });
+  };
+  const askClone =
+    cloneQuery.isSuccess && activeN + progressN === 0 && (parents.length > 0 || !iAmParent);
+  const loaded = !isPending && !isError && !receivedLetters.isPending && !receivedLetters.isError;
+
+  if (noFamily && loaded && !questions.length && !received.length) return <NoFamily />;
 
   return (
     <View>
       <View className="gap-3 pt-4">
-        {received.length > 0 && (
+        {(received.length > 0 || iAmParent) && (
           <Banner
             icon="bubbleFill"
-            title={toReply ? t.toReply(toReply) : t.received}
-            sub={toReply ? t.toReplySub : t.receivedSub}
+            title={toReply ? t.toReply(toReply) : t.parentHome}
+            sub={toReply ? t.toReplySub : t.parentHomeSub}
             onPress={() => router.push('/parent')}
+          />
+        )}
+        {hasParent && (
+          <Banner
+            icon="sendFill"
+            title={t.wellbeingTitle}
+            sub={wellbeing.isPending ? t.wellbeingSending : t.wellbeingSub}
+            onPress={sendWellbeing}
           />
         )}
         <Banner
           icon="sparkleFill"
-          title={t.cloneTitle}
+          title={askClone ? t.cloneAsk : t.cloneTitle}
           sub={activeN + progressN === 0 ? t.cloneEmpty : t.cloneStatus(activeN, progressN)}
-          onPress={() => router.push('/family/clone')}
+          onPress={() =>
+            router.push(
+              askClone ? { pathname: '/family/clone', params: { ask: '1' } } : '/family/clone',
+            )
+          }
         />
         <Hero
           date={t.heroDate}
@@ -153,8 +236,7 @@ function Letters() {
               title={`${q.to} · ${q.text}`}
               date={q.status === 'answered' ? (DATE[q.asked] ?? q.asked) : t.waitingReply}
               onPress={() => {
-                if (q.status !== 'answered') return;
-                setOpen(q);
+                setOpenId(q.id);
                 setVisible(true);
               }}
             />
@@ -177,21 +259,48 @@ function AnswerSheet({
 }) {
   const t = useT(messages);
   const cur = q;
+  const del = useDeleteQuestion();
+  const showToast = useStore((s) => s.showToast);
+  const confirmDelete = (id: number) =>
+    Alert.alert(t.deleteQuestionTitle, t.deleteQuestionBody, [
+      { text: t.cancel, style: 'cancel' },
+      {
+        text: t.delete,
+        style: 'destructive',
+        onPress: () =>
+          del.mutate(id, {
+            onSuccess: () => {
+              showToast(t.questionDeleted);
+              onClose();
+            },
+            onError: (e) =>
+              showToast(
+                e instanceof ApiError && e.status === 409 ? t.questionAnswered : t.deleteFailed,
+              ),
+          }),
+      },
+    ]);
   return (
     <Sheet visible={visible && !!cur} onClose={onClose}>
       {cur && (
         <>
           <Text variant="meta" tone="text3">
-            From. {cur.to} · {DATE[cur.asked] ?? cur.asked}
+            {cur.status === 'answered' ? 'From.' : 'To.'} {cur.to} · {DATE[cur.asked] ?? cur.asked}
           </Text>
           <Text variant="head" className="mt-2">
             {cur.text}
           </Text>
           <View className="mt-4 rounded-inset bg-inset p-4">
-            <Text>{cur.answer}</Text>
-            <Text variant="meta" tone="text3" className="mt-2">
-              {t.writtenBy(cur.to)}
-            </Text>
+            {cur.status === 'answered' ? (
+              <>
+                <Text>{cur.answer}</Text>
+                <Text variant="meta" tone="text3" className="mt-2">
+                  {t.writtenBy(cur.to)}
+                </Text>
+              </>
+            ) : (
+              <Text tone="text3">{t.waitingReply}</Text>
+            )}
           </View>
           <View className="mt-5">
             {cur.addedToFamily ? (
@@ -201,6 +310,16 @@ function AnswerSheet({
             ) : (
               <Cta tone="fill" onPress={onClose}>
                 {t.close}
+              </Cta>
+            )}
+            {cur.status === 'waiting' && (
+              <Cta
+                tone="danger"
+                icon="trash"
+                className="mt-2"
+                disabled={del.isPending}
+                onPress={() => confirmDelete(Number(cur.id))}>
+                {t.deleteQuestion}
               </Cta>
             )}
           </View>
@@ -215,9 +334,14 @@ function Feed() {
   const sent = useSentPosts();
   const received = useReceivedPosts();
   const { people } = usePeople();
+  const noFamily = useNoFamily();
+  const activeClones = new Set(
+    (useClones().data ?? []).filter(isUsableClone).map((c) => c.parentMemberId),
+  );
   const [invite, setInvite] = useState(false);
   const [menu, setMenu] = useState<{ post: SharedPost; key: number } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [reportId, setReportId] = useState<number | null>(null);
   const posts: FeedPost[] = [
     ...(sent.data ?? []).map((p) => ({ ...p, mine: true })),
     ...(received.data ?? []).map((p) => ({ ...p, mine: false })),
@@ -227,6 +351,8 @@ function Feed() {
       ? t.me
       : p.displayName?.trim() ||
         (people.find((x) => x.memberId === p.authorMemberId)?.name ?? t.family);
+
+  if (noFamily && sent.isSuccess && received.isSuccess && !posts.length) return <NoFamily />;
 
   let list;
   if (sent.isPending || received.isPending) list = <Skeleton variant="list" />;
@@ -275,6 +401,7 @@ function Feed() {
               <Icon name="moreHorizontal" size={20} className="text-text-off" />
             </Pressable>
           )}
+          {!p.mine && <ReportPostButton onPress={() => setReportId(p.id)} />}
         </View>
         {!!p.caption && <Text className="px-5 pt-3">{p.caption}</Text>}
         <PostPhoto post={p} />
@@ -301,7 +428,7 @@ function Feed() {
             )}>
             <View>
               <Avatar name={p.name} size={48} />
-              {p.clone === 'active' && <Ring />}
+              {activeClones.has(p.memberId) && <Ring />}
             </View>
             <Text variant="meta" weight="medium" numberOfLines={1} className="mt-2">
               {p.name}
@@ -331,6 +458,7 @@ function Feed() {
       />
       {list}
       <InviteSheet who={invite ? '가족' : null} onClose={() => setInvite(false)} />
+      <ReportPostSheet postId={reportId} onClose={() => setReportId(null)} />
       {menu && (
         <PostMenu
           key={menu.key}
@@ -347,7 +475,7 @@ function NoFamily() {
   const t = useT(messages);
   const [invite, setInvite] = useState<string | null>(null);
   return (
-    <>
+    <View className="pt-4">
       <EmptyState art="heart" title={t.noFamily} sub={t.noFamilySub}>
         <Cta onPress={() => setInvite('부모님')}>{t.inviteParent}</Cta>
         <Cta tone="fill" onPress={() => setInvite('형제자매 · 친구')}>
@@ -358,7 +486,7 @@ function NoFamily() {
         {t.inviteNote}
       </Text>
       <InviteSheet who={invite} onClose={() => setInvite(null)} />
-    </>
+    </View>
   );
 }
 
@@ -373,16 +501,48 @@ function PostMenu({
 }) {
   const t = useT(messages);
   const { people } = usePeople();
-  const { remove, setTargets } = useSharedPostActions();
+  const { remove, setTargets, setCaption } = useSharedPostActions();
   const showToast = useStore((s) => s.showToast);
   const connected = people.filter((p) => p.status === 'connected' && p.perms.feed);
-  const [mode, setMode] = useState<'menu' | 'audience' | 'delete'>('menu');
+  const [mode, setMode] = useState<'menu' | 'audience' | 'delete' | 'edit'>('menu');
+  const [caption, setCaptionText] = useState(post.caption);
+  const nextCaption = caption.trim();
   const [to, setTo] = useState(
     connected.filter((p) => post.targetMemberIds.includes(p.memberId)).map((p) => p.memberId),
   );
 
   let body;
-  if (mode === 'delete') {
+  if (mode === 'edit') {
+    body = (
+      <>
+        <Text variant="head">{t.editPost}</Text>
+        <Text variant="sub" tone="text2" className="mt-1">
+          {t.editSub}
+        </Text>
+        <TextArea
+          className="mt-4"
+          value={caption}
+          onChangeText={setCaptionText}
+          maxLength={500}
+          accessibilityLabel={t.editPost}
+          autoFocus
+        />
+        <Cta
+          className="mt-6"
+          disabled={!nextCaption || nextCaption === post.caption.trim()}
+          onPress={() => {
+            setCaption.mutate(
+              { id: post.id, caption: nextCaption },
+              { onError: () => showToast(t.editFailed) },
+            );
+            showToast(t.edited);
+            onClose();
+          }}>
+          {t.save}
+        </Cta>
+      </>
+    );
+  } else if (mode === 'delete') {
     body = (
       <>
         <Text variant="head">{t.deleteTitle}</Text>
@@ -467,6 +627,9 @@ function PostMenu({
           {post.caption}
         </Text>
         <View className="mt-5 gap-2">
+          <Cta tone="fill" icon="pencil" onPress={() => setMode('edit')}>
+            {t.editPost}
+          </Cta>
           <Cta tone="fill" icon="lock" onPress={() => setMode('audience')}>
             {t.changeAudience}
           </Cta>

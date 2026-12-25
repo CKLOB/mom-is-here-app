@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { useInviteActions } from '@/entities/connection';
+import { InviteGone, inviteHref, isInviteGone, useInviteActions } from '@/entities/connection';
 import { useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
@@ -19,7 +19,6 @@ import {
   Screen,
   SectionTitle,
   Text,
-  Toggle,
 } from '@/shared/ui';
 
 import { messages } from './messages';
@@ -28,21 +27,35 @@ export function InviteLandingPage() {
   const t = useT(messages);
   const { who, code } = useLocalSearchParams<{ who: string; code?: string }>();
   const showToast = useStore((s) => s.showToast);
+  const set = useStore((s) => s.set);
+  const onboarded = useStore((s) => s.onboarded);
   const { accept, reject } = useInviteActions();
-  const fail = (e: unknown) => showToast(e instanceof Error ? e.message : t.failed);
+  const [ok, setOk] = useState(false);
+  const [declined, setDeclined] = useState(false);
+  const [gone, setGone] = useState(false);
+  const fail = (e: unknown) =>
+    isInviteGone(e) ? setGone(true) : showToast(e instanceof Error ? e.message : t.failed);
+  // 수락·거절은 로그인해야 할 수 있다. 링크를 기억해 두고 로그인을 마치면 이 화면으로 돌아온다
+  const loginFirst = (c: string) => {
+    set({ pendingInvite: inviteHref({ code: c, type: 'parent' }) });
+    showToast(t.loginFirst);
+    router.replace('/onboarding');
+  };
   const onAccept = () => {
     if (!code) return router.replace('/parent');
+    if (!onboarded) return loginFirst(code);
     accept.mutate(code, { onSuccess: () => router.replace('/parent'), onError: fail });
   };
   const onDecline = () => {
     if (!code) return setDeclined(true);
+    if (!onboarded) return loginFirst(code);
     reject.mutate(code, { onSuccess: () => setDeclined(true), onError: fail });
   };
   const nameKey = code ? 'parent' : who === 'mom' ? 'mom' : 'dad';
   const name = t.names[nameKey];
-  const [ok, setOk] = useState(false);
-  const [interview, setInterview] = useState(true);
-  const [declined, setDeclined] = useState(false);
+  const goHome = () => router.replace(onboarded ? '/' : '/onboarding');
+
+  if (gone) return <InviteGone onHome={goHome} />;
 
   if (declined)
     return (
@@ -52,7 +65,11 @@ export function InviteLandingPage() {
             art="envelope"
             title={t.declinedTitle}
             sub={code ? t.declinedCode : t.declinedDemo}>
-            {!code && (
+            {code ? (
+              <Cta tone="fill" onPress={goHome}>
+                {t.goHome}
+              </Cta>
+            ) : (
               <Cta tone="fill" onPress={() => setDeclined(false)}>
                 {t.lookAgain}
               </Cta>
@@ -142,17 +159,6 @@ export function InviteLandingPage() {
               {t.agreeText}
             </Text>
           </Pressable>
-        </View>
-        <View
-          // ds-ok: 리스트 행 구분선
-          className="flex-row items-center gap-3.5 border-t border-divider py-3 pl-5 pr-4">
-          <Text className="flex-1">
-            <Text variant="sub" weight="medium" tone="text3">
-              {t.optional}{' '}
-            </Text>
-            {t.interview}
-          </Text>
-          <Toggle label={t.interview} on={interview} onChange={() => setInterview(!interview)} />
         </View>
       </View>
     </Screen>

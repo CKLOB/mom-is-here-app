@@ -11,6 +11,7 @@ export type AiPersona = {
   relationLabel: string;
   traits: string | null;
   tonePreset: PersonaTone | null;
+  voiceKey?: string | null;
   hasPhoto: boolean;
   createdAt: string;
   updatedAt: string;
@@ -26,7 +27,8 @@ export type PersonaBody = {
   name: string;
   relationLabel: string;
   traits?: string;
-  tonePreset?: PersonaTone;
+  tonePreset?: PersonaTone | null;
+  voiceKey?: string;
 };
 
 export type PersonaPhotoFile = { uri: string; name?: string | null; mimeType?: string | null };
@@ -56,5 +58,17 @@ export async function uploadPersonaPhoto(id: number, file: PersonaPhotoFile) {
 
 export const deletePersonaPhoto = (id: number) =>
   request<void>(`/v1/ai-personas/${id}/photo`, { method: 'DELETE' });
+
+export type DefaultVoice = {
+  key: string;
+  persona: 'MOM' | 'DAD';
+  name: string;
+  previewUrl: string | null;
+};
+
+export const fetchDefaultVoices = (relationLabel: string) =>
+  request<DefaultVoice[]>(
+    `/v1/ai-voice/defaults?relationLabel=${encodeURIComponent(relationLabel)}`,
+  );
 
 export const personaPhotoUrl = (id: number) => apiUrl(`/v1/ai-personas/${id}/photo`);

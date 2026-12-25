@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="alarm_channel_name">アラーム</string>
+  <string name="alarm_channel_description">声で設定したアラームが鳴ります</string>
+  <string name="alarm_default_title">起きる時間です</string>
+  <string name="alarm_dismiss">止める</string>
+  <string name="alarm_snooze">%1$d分後にもう一度</string>
+</resources>
