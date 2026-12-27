@@ -31,7 +31,7 @@ App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상
 - ✅ **로그인 버튼 로고**: `src/shared/ui/icon/brand-mark.tsx`. Google은 공식 4색 G, 카카오는 말풍선 심볼, Apple은 사과 로고로 각 브랜드 가이드 모양과 같다 (2026-12-22 대조)
 - ✅ 계정 삭제: 앱 마이 페이지 "회원 탈퇴" + 웹 안내 페이지
 - ✅ Sign in with Apple 지원 (소셜 로그인을 제공하므로 Apple 요구사항 충족)
-- ✅ 권한 문구: 마이크, 카메라·사진 보관함(`app.json`, 냉장고 사진으로 재료 찾기), 캘린더 읽기(`app.config.ts`의 `expo-calendar` 플러그인). iOS `NSCalendarsUsageDescription`과 Android `READ_CALENDAR`만 쓰고, 쓰기 권한(`WRITE_CALENDAR`)은 막아 두었다. 연락처 읽기(`expo-contacts`)는 마이 > 설정 > 폰에서 대신 해주기에서 문자·전화를 켤 때만 묻고, 번호와 연락처 목록은 폰 밖으로 보내지 않는다. 그래서 개인정보 신고의 "연락처"는 수집하지 않음 그대로다. `WRITE_CONTACTS`는 막아 두었다. 위치는 쓰지 않는다. 배달 메뉴 담기(접근성 서비스, `BIND_ACCESSIBILITY_SERVICE`)는 시연용 빌드(`eas.json`의 `demo` 프로필)에만 들어간다. 스토어용 빌드에는 코드와 서비스 선언이 모두 없으므로 Play 접근성 API 신고 대상이 아니다. 문자 바로 보내기(`SEND_SMS`)도 시연용 빌드에만 들어간다. 스토어용 빌드는 문자 앱을 열기만 하므로 Play SMS 권한 신고 대상이 아니다
+- ✅ 권한 문구: 마이크, 카메라·사진 보관함(`app.json`, 냉장고 사진으로 재료 찾기), 캘린더 읽기(`app.config.ts`의 `expo-calendar` 플러그인). iOS `NSCalendarsUsageDescription`과 Android `READ_CALENDAR`만 쓰고, 쓰기 권한(`WRITE_CALENDAR`)은 막아 두었다. 연락처 읽기(`expo-contacts`)는 마이 > 설정 > 폰에서 대신 해주기에서 문자·전화·AI가 대신 전화하기를 켤 때만 묻고, 연락처 목록은 폰 밖으로 보내지 않는다. AI가 대신 전화할 때만 고른 사람의 번호 하나를 보낸다(아래 "AI가 대신 전화하기"). `WRITE_CONTACTS`는 막아 두었다. 위치는 쓰지 않는다. 배달 메뉴 담기(접근성 서비스, `BIND_ACCESSIBILITY_SERVICE`)는 시연용 빌드(`eas.json`의 `demo` 프로필)에만 들어간다. 스토어용 빌드에는 코드와 서비스 선언이 모두 없으므로 Play 접근성 API 신고 대상이 아니다. 문자 바로 보내기(`SEND_SMS`)도 시연용 빌드에만 들어간다. 스토어용 빌드는 문자 앱을 열기만 하므로 Play SMS 권한 신고 대상이 아니다
 - ⬜ **Android 알람 권한 (깨워주기, #189)**: `modules/alarm`이 `SCHEDULE_EXACT_ALARM`, `USE_FULL_SCREEN_INTENT`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `VIBRATE`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SYSTEM_EXEMPTED`를 더한다. 사용자가 마이 > 맞춘 알람(또는 채팅의 [허용하러 가기])에서 허용해야 `ALARM`을 서버에 보낸다. Play Console에서 (1) 정확한 알람 선언: 사용자가 말로 맞춘 알람을 제시간에 울리는 기능, (2) 전체 화면 인텐트 선언: 잠긴 화면에서 알람 화면을 띄움, (3) 포그라운드 서비스 유형 `systemExempted` 선언: 알람이 울리는 동안 소리를 내는 서비스와 시연 영상이 필요하다. 심사에서 핵심 기능이 아니라고 보면 정확한 알람·전체 화면이 거절될 수 있어, 그때는 `SCHEDULE_EXACT_ALARM` 없이 일반 알림으로 낮추는 안을 정한다. 알람 내용과 시각은 폰에만 저장하고 서버로 보내지 않는다
 - ⚠️ 백그라운드 모드 `voip`·`audio`·`remote-notification`(`app.json`): `voip`는 안부 전화 수신(PushKit VoIP + CallKit), `audio`는 통화 중 화면이 꺼져도 대화가 이어지게 할 때 쓴다. iOS 1.0은 안부 전화를 빼고 냈고(2026-12-22 결정), 그다음 버전부터 다시 넣는다. Apple은 VoIP 푸시를 받으면 반드시 CallKit 수신 화면을 띄우게 하고, 통화 기능이 없는 앱의 `voip` 모드를 반려할 수 있다. 앱을 완전히 끄고 잠근 실기기에서 받기 → 대화가 되는지 확인한 뒤에만 제출하고, 5-2의 데모 영상을 심사 메모에 붙인다
 - ✅ 수출 규정: `ITSAppUsesNonExemptEncryption: false`
@@ -76,6 +76,9 @@ App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상
 - 캘린더: 사용자가 연동을 켠 경우에만 기기 일정의 **제목·시작·종료 시각**을 오늘부터 30일 치 서버에 전달한다(장소·참석자·메모는 읽지 않음). 연동을 끄면 서버가 지운다. 위 "사용자 콘텐츠: 일정"에 해당한다.
 - AI 엄마 사진: 사용자가 직접 고른 한 장을 서버(본인 계정)에 저장한다. 본인만 볼 수 있고(인증 필요, 캐시 금지), 사진을 지우거나 AI 엄마를 지우거나 탈퇴하면 함께 삭제된다. 얼굴 인식·분석은 하지 않는다. 서버 명세 `docs/spec/ai-persona.md` 기준.
 - 통화 요약·오래 기억하기(#176): 서버 설정을 켠 뒤부터 저장한다. 켜기 전에 아래 Play·Apple 라벨과 웹 개인정보처리방침을 함께 바꾼다. 알레르기는 민감정보로 볼 수 있어 다른 동의와 묶지 않고 `AI_MEMORY` 동의를 따로 받는다. 서버 명세 `docs/spec/ai-memory.md`.
+- ⚠️ AI가 대신 전화하기(#219): 이 기능이 든 버전을 제출하기 전에 아래를 함께 바꾼다. 고른 사람의 **전화번호 하나, 이름, 전할 말, 통화 내용**이 서버를 거쳐 전화 업체(한국AI통신)로 간다. 서버는 번호와 전할 말을 전화가 끝나면 지우고 상대가 한 말은 24시간 뒤 지운다(알림 목록에는 남는다). 녹음은 하지 않고 업체가 받아 적은 글을 30일 보관한다. 폰에는 번호를 저장하지 않는다. 기본은 꺼짐이다.
+  - 웹 개인정보처리방침에 업체와 항목, 보관 기간을 적는다.
+  - Apple 라벨에 "연락처 정보 › 전화번호", Play 데이터 보안에 "개인 정보 › 전화번호"를 선택·앱 기능으로 더한다. 라벨 문항의 뜻은 제출할 때 콘솔에서 다시 확인한다.
 - 추적(광고) 없음, 광고 SDK 없음. Apple "추적" 질문은 "아니요".
 - 전송 중 암호화: 예(HTTPS). 삭제 요청: 예(앱 탈퇴, 웹 안내).
 - 서버 명세(`docs/spec/voice-clone.md`) 기준으로 원본 샘플과 생년월일은 저장하지 않는다. 확인 완료.
