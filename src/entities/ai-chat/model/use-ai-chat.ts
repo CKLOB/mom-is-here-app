@@ -24,6 +24,7 @@ export type PendingQuestion = {
   requestId: string;
   wakeUpProposalId?: number;
   error?: string;
+  answer?: { id: number; conversationId: number };
 };
 
 const newRequestId = () =>
@@ -74,7 +75,11 @@ export function useAiChat({
       const body = { ...sent, deviceCapabilities: await deviceCapabilities?.() };
       return id == null ? startConversation(body) : sendMessage(id, body);
     },
-    onSuccess: (answer, { question, cloneId, personaId }) => {
+    onSuccess: (answer, { question, cloneId, personaId, requestId }) => {
+      const { id, conversationId } = answer;
+      setPending((list) =>
+        list.map((p) => (p.requestId === requestId ? { ...p, answer: { id, conversationId } } : p)),
+      );
       setPartner(
         answer.conversationId,
         personaId != null
@@ -101,7 +106,13 @@ export function useAiChat({
     },
   });
 
-  const sending = pending.some((p) => !p.error);
+  const shown = conversationId == null ? [] : (messages.data ?? []);
+  const waiting = pending.filter(
+    ({ answer }) =>
+      !answer ||
+      (answer.conversationId === conversationId && !shown.some((m) => m.id === answer.id)),
+  );
+  const sending = waiting.some((p) => !p.error);
 
   const submit = async (
     question: string,
@@ -111,17 +122,18 @@ export function useAiChat({
     const q = question.trim();
     if (!q || sending) return;
     const key = `q${Date.now()}`;
-    setPending((list) => [...list, { key, question: q, requestId, wakeUpProposalId }]);
+    setPending((list) => [
+      ...list.filter((p) => !p.answer),
+      { key, question: q, requestId, wakeUpProposalId },
+    ]);
     try {
-      const answer = await send.mutateAsync({
+      return await send.mutateAsync({
         question: q,
         cloneId,
         personaId,
         requestId,
         wakeUpProposalId,
       });
-      setPending((list) => list.filter((p) => p.key !== key));
-      return answer;
     } catch (e) {
       const error = chatErrorMessage(e);
       setPending((list) => list.map((p) => (p.key === key ? { ...p, error } : p)));
@@ -152,11 +164,11 @@ export function useAiChat({
 
   return {
     conversationId,
-    messages: conversationId == null ? [] : (messages.data ?? []),
+    messages: shown,
     isLoading: conversationId != null && messages.isPending,
     loadError: messages.isError && !gone,
     refetch: messages.refetch,
-    pending,
+    pending: waiting,
     sending,
     ask,
     retry,
