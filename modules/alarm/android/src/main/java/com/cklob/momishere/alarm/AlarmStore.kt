@@ -1,6 +1,8 @@
 package com.cklob.momishere.alarm
 
 import android.content.Context
+import android.content.SharedPreferences
+import android.os.UserManager
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -35,6 +37,16 @@ object AlarmStore {
   private const val PREFS = "com.cklob.momishere.alarm"
   private const val KEY = "alarms"
   private const val SOUNDS = "alarm-voices"
+  private const val ORPHAN_AGE_MS = 60_000L
+
+  private fun isUnlocked(context: Context) =
+    context.getSystemService(UserManager::class.java)?.isUserUnlocked ?: true
+
+  private fun prefs(context: Context): SharedPreferences {
+    val device = context.createDeviceProtectedStorageContext()
+    if (isUnlocked(context)) device.moveSharedPreferencesFrom(context, PREFS)
+    return device.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+  }
 
   private fun soundDir(context: Context) = File(context.noBackupFilesDir, SOUNDS)
 
@@ -50,7 +62,7 @@ object AlarmStore {
 
   @Synchronized
   fun all(context: Context): List<AlarmEntry> {
-    val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
+    val raw = prefs(context).getString(KEY, null)
       ?: return emptyList()
     return try {
       val arr = JSONArray(raw)
@@ -81,6 +93,16 @@ object AlarmStore {
   }
 
   @Synchronized
+  fun purgeSounds(context: Context) {
+    if (!isUnlocked(context)) return
+    val used = all(context).mapNotNull { it.soundPath }.toSet()
+    val before = System.currentTimeMillis() - ORPHAN_AGE_MS
+    soundDir(context).listFiles()
+      ?.filter { it.path !in used && it.lastModified() < before }
+      ?.forEach { it.delete() }
+  }
+
+  @Synchronized
   fun put(context: Context, entry: AlarmEntry) {
     save(context, all(context).filter { it.id != entry.id } + entry)
   }
@@ -100,7 +122,7 @@ object AlarmStore {
     val dropped = all(context).mapNotNull { it.soundPath }.filter { it !in kept }
     val arr = JSONArray()
     entries.sortedBy { it.at }.forEach { arr.put(it.toJson()) }
-    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()
+    prefs(context).edit().putString(KEY, arr.toString()).apply()
     dropped.forEach { File(it).delete() }
   }
 }
