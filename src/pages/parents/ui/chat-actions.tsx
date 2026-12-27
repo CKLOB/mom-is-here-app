@@ -9,6 +9,7 @@ import { resolveDeepLink } from '@/entities/notification';
 import {
   alarmSupported,
   refreshAlarmReady,
+  reminderSupported,
   runDeviceAction,
   useAlarmReady,
   useDeviceRan,
@@ -67,6 +68,7 @@ export function ChatActions({ actions, voice }: { actions: ChatAction[]; voice?:
         const undo = a.undoable === true && id != null;
         const remove = a.kind.startsWith('DELETE') || a.kind === 'CANCEL_ALARM';
         const deepLink = a.deepLink;
+        const remind = a.kind === 'SET_ALARM' && a.status === 'NOT_ALLOWED' && reminderSupported();
         const allowAlarm =
           a.kind === 'SET_ALARM' && a.status === 'NOT_ALLOWED' && alarmSupported() && !alarmReady;
         return (
@@ -87,7 +89,7 @@ export function ChatActions({ actions, voice }: { actions: ChatAction[]; voice?:
               </Text>
             )}
             <RunHere action={a} voice={voice} />
-            {(deepLink || allowAlarm) && (
+            {(deepLink || allowAlarm || remind) && (
               <View className="mt-2.5 flex-row gap-2 pl-[22px]">
                 {deepLink && (
                   <MiniBtn active onPress={() => router.push(resolveDeepLink(deepLink) as Href)}>
@@ -97,6 +99,11 @@ export function ChatActions({ actions, voice }: { actions: ChatAction[]; voice?:
                 {allowAlarm && (
                   <MiniBtn icon="clock" active onPress={() => router.push('/my/alarms')}>
                     {t.actionAllowAlarm}
+                  </MiniBtn>
+                )}
+                {remind && (
+                  <MiniBtn icon="clock" active onPress={() => router.push('/my/alarms')}>
+                    {t.actionRemind}
                   </MiniBtn>
                 )}
               </View>
