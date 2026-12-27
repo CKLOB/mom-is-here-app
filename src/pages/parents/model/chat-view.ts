@@ -36,10 +36,12 @@ const HEALTH =
 const verified = (date?: string | null) =>
   date && date.length >= 7 ? `${date.slice(2, 4)}.${date.slice(5, 7)}` : undefined;
 
+const SOURCE_TYPE = { COMMON: 'common', FAMILY: 'family', WEB: 'web' } as const;
+
 const fromSource = (s: ChatSource, i: number): SourceView => ({
   key: `s${i}`,
   source: {
-    type: s.origin === 'FAMILY' ? 'family' : 'common',
+    type: SOURCE_TYPE[s.origin] ?? 'common',
     label: s.name || s.title,
     checked: verified(s.lastVerifiedAt),
   },
