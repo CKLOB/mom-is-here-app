@@ -16,6 +16,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { useStore } from '@/entities/demo';
 import '@/features/incoming-call';
@@ -145,11 +146,13 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemeProvider preference={theme} fontScale={fontScale} fontsLoaded={loaded}>
-        <QueryClientProvider client={queryClient}>
-          <Navigation />
-        </QueryClientProvider>
-      </ThemeProvider>
+      <KeyboardProvider>
+        <ThemeProvider preference={theme} fontScale={fontScale} fontsLoaded={loaded}>
+          <QueryClientProvider client={queryClient}>
+            <Navigation />
+          </QueryClientProvider>
+        </ThemeProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }
