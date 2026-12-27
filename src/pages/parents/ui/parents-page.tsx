@@ -249,9 +249,9 @@ export function ParentsPage() {
     cancelVoice();
     setVoice(false);
   };
-  const answered = (a: AiMessage | undefined, read = false) => {
+  const answered = (a: AiMessage | undefined, read = false, said?: string) => {
     speak(a, read);
-    runDeviceActions(a?.actions, alarmVoice);
+    runDeviceActions(a?.actions, alarmVoice, said);
     if (proposalId != null) void refreshProposal();
   };
   const send = (q: string) => {
@@ -261,7 +261,7 @@ export function ParentsPage() {
     setText('');
     if (proposalId != null && cardIndex == null)
       setCardAt({ id: proposalId, index: ai.messages.length });
-    ai.ask(q, answering).then((a) => answered(a, read));
+    ai.ask(q, answering).then((a) => answered(a, read, q));
   };
   const canSend = !!text.trim() && !typing && (persona !== 'custom' || !!mine);
 
