@@ -121,6 +121,12 @@ export function MyPage() {
           <LinkRow title={t.alarms} sub={t.alarmsSub} onPress={() => go('/my/alarms')} divider />
         )}
         <LinkRow
+          title={t.phoneAgent}
+          sub={t.phoneAgentSub}
+          onPress={() => go('/my/phone-agent')}
+          divider
+        />
+        <LinkRow
           title={t.patterns}
           sub={t.patternsSub}
           onPress={() => go('/my/patterns')}
