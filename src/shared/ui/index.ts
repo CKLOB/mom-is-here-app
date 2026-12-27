@@ -21,4 +21,5 @@ export { ScreenPlaceholder } from './screen-placeholder';
 export { SOCIAL_PROVIDERS, SocialButton, useSocialLabel } from './social-button';
 export { EmptyState, ErrorState, Skeleton } from './states';
 export { Text, type TextTone } from './text';
+export { TimeSheet } from './time-sheet';
 export { WaveBars } from './wave-bars';
