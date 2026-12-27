@@ -204,7 +204,14 @@ type ProgressProps = {
 export function Progress({ value, className }: ProgressProps) {
   const pct = Math.min(100, Math.max(0, value * 100));
   const bar = useAnimatedStyle(() => ({
-    width: withTiming(`${pct}%`, { duration: 360, easing: Easing.out(Easing.cubic) }),
+    transform: [
+      {
+        translateX: withTiming(`${pct - 100}%`, {
+          duration: 360,
+          easing: Easing.out(Easing.cubic),
+        }),
+      },
+    ],
   }));
   return (
     <View
