@@ -1,5 +1,13 @@
 import { requireOptionalNativeModule } from 'expo';
 
+import { defineMessages, tr } from './i18n';
+
+const labels = defineMessages({
+  ko: { stop: '끄기', snooze: (n: number) => `${n}분 뒤 다시` },
+  en: { stop: 'Stop', snooze: (n: number) => `Snooze ${n} min` },
+  ja: { stop: '止める', snooze: (n: number) => `${n}分後にもう一度` },
+});
+
 export type AlarmPermission = 'granted' | 'denied' | 'undetermined';
 
 export type NativeAlarm = { id: string; at: number; title: string; voice?: boolean };
@@ -18,7 +26,7 @@ type Native = {
   isSupported(): boolean;
   getPermission(): Promise<AlarmPermission>;
   requestPermission(): Promise<AlarmPermission>;
-  schedule(input: ScheduleAlarmInput): Promise<void>;
+  schedule(input: ScheduleAlarmInput & { stopLabel: string; snoozeLabel: string }): Promise<void>;
   cancel(id: string): Promise<void>;
   list(): Promise<NativeAlarm[]>;
   clearSound?(id: string): Promise<void>;
@@ -56,7 +64,12 @@ export async function requestAlarmPermission(): Promise<AlarmPermission> {
 export async function scheduleAlarm(input: ScheduleAlarmInput): Promise<ScheduleAlarmResult> {
   if (!native || !alarmSupported()) return 'UNSUPPORTED';
   try {
-    await native.schedule(input);
+    const t = tr(labels);
+    await native.schedule({
+      ...input,
+      stopLabel: t.stop,
+      snoozeLabel: t.snooze(input.snoozeMinutes),
+    });
     return 'SCHEDULED';
   } catch (e) {
     const code = (e as { code?: string } | null)?.code;

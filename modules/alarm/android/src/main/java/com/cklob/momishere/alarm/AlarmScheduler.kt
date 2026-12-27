@@ -88,6 +88,7 @@ object AlarmScheduler {
   }
 
   fun restoreAll(context: Context) {
+    AlarmStore.purgeSounds(context)
     val now = System.currentTimeMillis()
     val kept = AlarmStore.all(context).filter { it.at > now - MISSED_GRACE_MS }
     AlarmStore.replaceAll(context, kept)

@@ -10,6 +10,7 @@ import {
   cancelAlarm,
   listAlarms,
   refreshAlarmReady,
+  reminderSupported,
   useAlarmReady,
 } from '@/features/phone-agent';
 import type { NativeAlarm } from '@/shared/lib/alarm-native';
@@ -30,10 +31,21 @@ import {
 } from '@/shared/ui';
 
 import { messages } from './messages';
+import { Reminders } from './reminders';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/my'));
 
 export function AlarmsPage() {
+  const t = useT(messages);
+  if (!reminderSupported()) return <Alarms />;
+  return (
+    <Screen header={<AppBar title={t.reminderTitle} onBack={goBack} />} contentClassName="pt-1">
+      <Reminders />
+    </Screen>
+  );
+}
+
+function Alarms() {
   const t = useT(messages);
   const showToast = useStore((s) => s.showToast);
   const ready = useAlarmReady((s) => s.ready);

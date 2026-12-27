@@ -14,7 +14,9 @@ import {
   askAlarmPermission,
   deviceCapabilities,
   refreshAlarmReady,
+  reminderSupported,
   runDeviceAction,
+  setReminder,
 } from '@/features/phone-agent';
 import { ApiError } from '@/shared/api';
 import { useT } from '@/shared/lib/i18n';
@@ -58,6 +60,12 @@ export function WakeUpCard({ id, voice }: { id: number; voice?: AlarmVoice }) {
     );
   };
 
+  const remind = async (at: number) => {
+    const result = await setReminder(at, t.wakeReminderPush);
+    if (result === 'SCHEDULED') return showToast(t.wakeReminded);
+    showToast(result === 'NO_PERMISSION' ? t.wakeReminderPermission : t.actionFailed);
+  };
+
   if (query.isPending) return <Skeleton variant="list" />;
   if (!p)
     return (
@@ -88,8 +96,16 @@ export function WakeUpCard({ id, voice }: { id: number; voice?: AlarmVoice }) {
       )}
       {p.status === 'OPEN' && !alarmSupported() && (
         <Text variant="sub" tone="text2" className="mt-2 pl-[26px]">
-          {t.wakeUnsupported}
+          {reminderSupported() ? t.wakeReminderOnly : t.wakeUnsupported}
         </Text>
+      )}
+      {p.status === 'OPEN' && reminderSupported() && (
+        <View className="mt-4 flex-row flex-wrap gap-2">
+          <MiniBtn icon="clock" active onPress={() => void remind(Date.parse(p.wakeAt))}>
+            {t.wakeRemind(kstTime(p.wakeAt))}
+          </MiniBtn>
+          <MiniBtn onPress={() => !busy && decline.mutate(id, { onError })}>{t.wakeNo}</MiniBtn>
+        </View>
       )}
       {p.status === 'OPEN' && alarmSupported() && (
         <>

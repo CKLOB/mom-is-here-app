@@ -7,6 +7,9 @@ struct StoredAlarm: Codable {
   let at: Double
   let title: String
   var sound: String?
+  var snoozeMinutes: Int?
+  var stopLabel: String?
+  var snoozeLabel: String?
 }
 
 enum AlarmSounds {
@@ -119,6 +122,10 @@ enum AlarmStore {
 
   static func clearSounds() {
     AlarmSounds.removeAll()
-    save(all().map { StoredAlarm(id: $0.id, uuid: $0.uuid, at: $0.at, title: $0.title, sound: nil) })
+    save(all().map {
+      var entry = $0
+      entry.sound = nil
+      return entry
+    })
   }
 }

@@ -3,7 +3,20 @@ import SwiftUI
 #if canImport(AlarmKit)
 import AlarmKit
 import ActivityKit
+import AppIntents
 #endif
+
+public enum AlarmIntents {
+  nonisolated(unsafe) public static var snooze: ((String) -> Any)?
+
+  public static func runSnooze(_ id: String) async throws {
+    #if canImport(AlarmKit)
+    if #available(iOS 26.0, *) {
+      try await AlarmKitBridge.snooze(id)
+    }
+    #endif
+  }
+}
 
 enum AlarmBridge {
   static var isSupported: Bool {
@@ -101,50 +114,92 @@ enum AlarmKitBridge {
     let date = Date(timeIntervalSince1970: options.at / 1000)
     guard !options.id.isEmpty, date > Date() else { throw AlarmFailedException("invalid time") }
 
-    let snoozeMinutes = max(1, options.snoozeMinutes)
-    let title = options.title.isEmpty ? "알람" : options.title
-    let stopButton = AlarmButton(text: "끄기", textColor: .white, systemImageName: "stop.circle")
-    let snoozeButton = AlarmButton(text: "\(snoozeMinutes)분 뒤 다시", textColor: .white, systemImageName: "repeat")
+    let previous = AlarmStore.find(options.id)
+    let sound = AlarmSounds.add(options.soundPath)
+    let entry = StoredAlarm(
+      id: options.id,
+      uuid: UUID(),
+      at: options.at,
+      title: options.title.isEmpty ? "알람" : options.title,
+      sound: sound,
+      snoozeMinutes: max(1, options.snoozeMinutes),
+      stopLabel: options.stopLabel,
+      snoozeLabel: options.snoozeLabel
+    )
+    do {
+      try await register(entry)
+    } catch {
+      AlarmSounds.remove(sound)
+      if manager.authorizationState != .authorized { throw AlarmNoPermissionException() }
+      throw AlarmFailedException(error.localizedDescription)
+    }
+    if let previous {
+      try? manager.cancel(id: previous.uuid)
+      AlarmSounds.remove(previous.sound)
+    }
+    AlarmStore.put(entry)
+  }
+
+  static func snooze(_ id: String) async throws {
+    guard let ringing = AlarmStore.find(id) else { return }
+    let minutes = ringing.snoozeMinutes ?? 5
+    let next = StoredAlarm(
+      id: ringing.id,
+      uuid: UUID(),
+      at: Date().addingTimeInterval(TimeInterval(minutes * 60)).timeIntervalSince1970 * 1000,
+      title: ringing.title,
+      sound: ringing.sound,
+      snoozeMinutes: minutes,
+      stopLabel: ringing.stopLabel,
+      snoozeLabel: ringing.snoozeLabel
+    )
+    try await register(next)
+    AlarmStore.put(next)
+    try? AlarmManager.shared.stop(id: ringing.uuid)
+  }
+
+  private static func text(_ value: String) -> LocalizedStringResource {
+    LocalizedStringResource(String.LocalizationValue(value))
+  }
+
+  private static func register(_ entry: StoredAlarm) async throws {
+    let minutes = entry.snoozeMinutes ?? 5
+    let intent = AlarmIntents.snooze?(entry.id) as? any LiveActivityIntent
+    let snoozeButton = AlarmButton(
+      text: text(entry.snoozeLabel ?? "\(minutes)분 뒤 다시"),
+      textColor: .white,
+      systemImageName: "repeat"
+    )
     let alert = AlarmPresentation.Alert(
-      title: LocalizedStringResource(String.LocalizationValue(title)),
-      stopButton: stopButton,
-      secondaryButton: snoozeButton,
-      secondaryButtonBehavior: .countdown
+      title: text(entry.title),
+      stopButton: AlarmButton(
+        text: text(entry.stopLabel ?? "끄기"),
+        textColor: .white,
+        systemImageName: "stop.circle"
+      ),
+      secondaryButton: intent == nil ? nil : snoozeButton,
+      secondaryButtonBehavior: intent == nil ? nil : .custom
     )
     let attributes = AlarmAttributes<MomAlarmMetadata>(
       presentation: AlarmPresentation(alert: alert),
       metadata: MomAlarmMetadata(),
       tintColor: .orange
     )
-    let sound = AlarmSounds.add(options.soundPath)
-    let alertSound: AlertConfiguration.AlertSound
-    if let sound {
-      alertSound = .named(sound)
+    let sound: AlertConfiguration.AlertSound
+    if let name = entry.sound, AlarmSounds.exists(name) {
+      sound = .named(name)
     } else {
-      alertSound = .default
+      sound = .default
     }
     let configuration = AlarmManager.AlarmConfiguration<MomAlarmMetadata>(
-      countdownDuration: AlarmKit.Alarm.CountdownDuration(preAlert: nil, postAlert: TimeInterval(snoozeMinutes * 60)),
-      schedule: AlarmKit.Alarm.Schedule.fixed(date),
+      countdownDuration: nil,
+      schedule: AlarmKit.Alarm.Schedule.fixed(Date(timeIntervalSince1970: entry.at / 1000)),
       attributes: attributes,
       stopIntent: nil,
-      secondaryIntent: nil,
-      sound: alertSound
+      secondaryIntent: intent,
+      sound: sound
     )
-
-    let uuid = UUID()
-    do {
-      _ = try await manager.schedule(id: uuid, configuration: configuration)
-    } catch {
-      AlarmSounds.remove(sound)
-      if manager.authorizationState != .authorized { throw AlarmNoPermissionException() }
-      throw AlarmFailedException(error.localizedDescription)
-    }
-    if let previous = AlarmStore.find(options.id) {
-      try? manager.cancel(id: previous.uuid)
-      AlarmStore.remove(options.id)
-    }
-    AlarmStore.put(StoredAlarm(id: options.id, uuid: uuid, at: options.at, title: title, sound: sound))
+    _ = try await AlarmManager.shared.schedule(id: entry.uuid, configuration: configuration)
   }
 
   static func cancel(_ id: String) throws {

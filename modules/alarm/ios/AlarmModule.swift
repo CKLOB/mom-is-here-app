@@ -6,6 +6,8 @@ struct ScheduleAlarmOptions: Record {
   @Field var title: String = ""
   @Field var snoozeMinutes: Int = 5
   @Field var soundPath: String? = nil
+  @Field var stopLabel: String? = nil
+  @Field var snoozeLabel: String? = nil
 }
 
 final class AlarmNoPermissionException: Exception {

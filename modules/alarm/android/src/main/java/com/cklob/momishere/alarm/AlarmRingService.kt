@@ -9,8 +9,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -26,6 +28,7 @@ import androidx.core.content.ContextCompat
 
 class AlarmRingService : Service() {
   private var player: MediaPlayer? = null
+  private var tone: ToneGenerator? = null
   private var vibrator: Vibrator? = null
   private var wakeLock: PowerManager.WakeLock? = null
   private var currentId: String? = null
@@ -103,28 +106,40 @@ class AlarmRingService : Service() {
       .setUsage(AudioAttributes.USAGE_ALARM)
       .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
       .build()
-    val started = soundUri(entry)?.let { tryPlay(it, attrs) } ?: false
-    if (!started) defaultUri()?.let { tryPlay(it, attrs) }
+    if (soundUris(entry).none { tryPlay(it, attrs) }) playTone()
     vibrate()
   }
 
-  private fun soundUri(entry: AlarmEntry): Uri? = AlarmStore.soundFile(entry)?.let { Uri.fromFile(it) }
+  private fun soundUris(entry: AlarmEntry): Sequence<Uri> = sequence {
+    AlarmStore.soundFile(entry)?.let { yield(Uri.fromFile(it)) }
+    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)?.let { yield(it) }
+    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)?.let { yield(it) }
+  }
 
-  private fun defaultUri(): Uri? =
-    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-      ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-
-  private fun tryPlay(uri: Uri, attrs: AudioAttributes): Boolean = try {
+  private fun tryPlay(uri: Uri, attrs: AudioAttributes): Boolean {
     val p = MediaPlayer()
-    p.setAudioAttributes(attrs)
-    p.setDataSource(this, uri)
-    p.isLooping = true
-    p.prepare()
-    p.start()
-    player = p
-    true
-  } catch (e: Exception) {
-    false
+    return try {
+      p.setAudioAttributes(attrs)
+      p.setDataSource(this, uri)
+      p.isLooping = true
+      p.prepare()
+      p.start()
+      player = p
+      true
+    } catch (e: Exception) {
+      p.release()
+      false
+    }
+  }
+
+  private fun playTone() {
+    tone = try {
+      ToneGenerator(AudioManager.STREAM_ALARM, ToneGenerator.MAX_VOLUME).apply {
+        startTone(ToneGenerator.TONE_SUP_RINGTONE)
+      }
+    } catch (e: RuntimeException) {
+      null
+    }
   }
 
   private fun vibrate() {
@@ -161,6 +176,8 @@ class AlarmRingService : Service() {
       it.release()
     }
     player = null
+    tone?.release()
+    tone = null
     vibrator?.cancel()
     vibrator = null
   }
@@ -203,6 +220,7 @@ class AlarmRingService : Service() {
     private const val RING_LIMIT_MS = 10 * 60 * 1000L
 
     fun start(context: Context, id: String) {
+      if (!AlarmScheduler.canScheduleExact(context)) return
       val intent = Intent(context, AlarmRingService::class.java).putExtra(AlarmScheduler.EXTRA_ID, id)
       try {
         ContextCompat.startForegroundService(context, intent)
