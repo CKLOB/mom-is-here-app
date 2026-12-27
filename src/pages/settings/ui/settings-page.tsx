@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { useConversation, useUpdateWebSearch, useWebSearch } from '@/entities/ai-chat';
-import { usePermInfo, useStore, useTerms, type PermKey } from '@/entities/demo';
+import { usePermInfo, useAppStore, useTerms, type PermKey } from '@/entities/demo';
 import { deleteAccount, signOut } from '@/features/auth';
 import { clearAlarmVoices } from '@/features/phone-agent';
 import { unregisterPushTokens } from '@/features/push-token';
@@ -49,7 +49,7 @@ const pairs = <K extends string>(keys: readonly K[], labels: Record<K, string>) 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/my'));
 
 export function SettingsPage() {
-  const s = useStore();
+  const s = useAppStore();
   const t = useT(messages);
   const permInfo = usePermInfo();
   const terms = useTerms();
@@ -176,6 +176,7 @@ export function SettingsPage() {
           <Text weight="medium">{t.theme}</Text>
         </View>
         <Chips
+          wrap
           items={pairs(THEME_KEYS, t.themes)}
           value={s.theme}
           onChange={(v) => s.set({ theme: v })}
@@ -186,6 +187,7 @@ export function SettingsPage() {
             {t.fontSize}
           </Text>
           <Chips
+            wrap
             items={pairs(FONT_KEYS, t.fontScales)}
             value={s.fontScale}
             onChange={(v) => s.set({ fontScale: v })}
@@ -199,7 +201,7 @@ export function SettingsPage() {
           <Text weight="medium" className="px-5 pt-4">
             {t.language}
           </Text>
-          <Chips items={langItems} value={langPreference} onChange={setLangPreference} />
+          <Chips wrap items={langItems} value={langPreference} onChange={setLangPreference} />
         </View>
       </View>
 
@@ -251,6 +253,7 @@ export function SettingsPage() {
               {t.demoHint}
             </Text>
             <Chips
+              wrap
               items={pairs(DEMO_KEYS, t.demoStates)}
               value={s.demoState}
               onChange={(v) => {

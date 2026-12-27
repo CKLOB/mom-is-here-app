@@ -1,6 +1,6 @@
 import { useFocusEffect, router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import {
@@ -76,7 +76,10 @@ export function AlarmsPage() {
       ) : (
         !ready && (
           <ListCard className="mt-4">
-            <Row title={t.needPermission} sub={t.needPermissionSub} />
+            <Row
+              title={t.needPermission}
+              sub={Platform.OS === 'ios' ? t.needPermissionSubIos : t.needPermissionSub}
+            />
             <Cta className="mx-5 mb-5" onPress={() => void allow()}>
               {t.allow}
             </Cta>

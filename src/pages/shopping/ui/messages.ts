@@ -21,6 +21,7 @@ export const messages = defineMessages({
     saving: '담는 중',
     from: (name: string) => `${name}에서 담김`,
     search: '상품 검색',
+    removed: (n: string) => `${n}, 목록에서 뺐어요`,
     remove: '삭제',
     already: (name: string) => `${name}은(는) 이미 목록에 있어요`,
     owned: '집에 있는 재료 보기',
@@ -48,6 +49,7 @@ export const messages = defineMessages({
     saving: 'Adding',
     from: (name: string) => `From ${name}`,
     search: 'Search products',
+    removed: (n: string) => `${n} removed`,
     remove: 'Delete',
   },
   ja: {
@@ -70,6 +72,7 @@ export const messages = defineMessages({
     saving: '追加中',
     from: (name: string) => `${name}から追加`,
     search: '商品を検索',
+    removed: (n: string) => `${n}をリストから外しました`,
     remove: '削除',
     already: (name: string) => `${name}はもうリストにあります`,
     owned: '家にある材料を見る',

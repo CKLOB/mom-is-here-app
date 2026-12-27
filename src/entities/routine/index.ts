@@ -12,6 +12,7 @@ export {
   daysUntil,
   dueLabel,
   dueDay,
+  isOverdue,
   isCompletedToday,
   isToday,
   nextDueAt,

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { useStore } from '@/entities/demo';
+import { useAppStore } from '@/entities/demo';
 import { useT } from '@/shared/lib/i18n';
 import { AppBar, Icon, ListCard, Screen, SectionTitle, StepCard, Text, Toggle } from '@/shared/ui';
 
@@ -10,7 +10,7 @@ import { messages } from './messages';
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export function VoiceDataPage() {
-  const s = useStore();
+  const s = useAppStore();
   const t = useT(messages);
 
   return (

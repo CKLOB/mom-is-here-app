@@ -177,7 +177,7 @@ function Letters() {
 
   return (
     <View>
-      <View className="gap-3 pt-4">
+      <View className="gap-3">
         {(received.length > 0 || iAmParent) && (
           <Banner
             icon="bubbleFill"
@@ -226,6 +226,10 @@ function Letters() {
         <Skeleton variant="list" />
       ) : isError ? (
         <ErrorState onRetry={() => refetch()} />
+      ) : list.length === 0 ? (
+        <Text variant="sub" tone="text3" className="py-6 text-center">
+          {box === 'got' ? t.noGot : t.noSent}
+        </Text>
       ) : (
         <TileGrid>
           {list.map((q) => (
@@ -410,7 +414,7 @@ function Feed() {
     ));
 
   return (
-    <View className="gap-3 pt-4">
+    <View className="gap-3">
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

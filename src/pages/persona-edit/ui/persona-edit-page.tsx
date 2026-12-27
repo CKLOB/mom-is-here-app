@@ -305,7 +305,7 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
         <Text variant="meta" tone="text3" className="px-5 pt-5">
           {t.tone}
         </Text>
-        <Chips items={toneItems} value={tone} onChange={setTone} />
+        <Chips wrap items={toneItems} value={tone} onChange={setTone} />
         <Text variant="meta" tone="text3" className="mx-5">
           {t.toneHint}
         </Text>
@@ -317,6 +317,7 @@ function Form({ persona, full }: { persona?: AiPersona; full: boolean }) {
             {t.voice}
           </Text>
           <Chips
+            wrap
             items={[
               ['default', t.defaultVoice] as const,
               ...voices.map((v) => [v.key, v.name] as const),

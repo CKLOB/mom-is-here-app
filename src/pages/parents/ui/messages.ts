@@ -47,7 +47,7 @@ export const messages = defineMessages({
     reload: '다시 불러오기',
     emptyTitle: '뭐든 편하게 물어봐',
     emptySub:
-      '요리, 세탁, 청소, 오늘 일정까지.\n공공기관 자료와 가족 노하우로 답하고 출처를 같이 보여줘요.',
+      '요리, 세탁, 청소를 물어보면 출처와 함께 알려줘요.\n"내일 7시에 깨워줘", "우유 장보기에 넣어줘"처럼 시켜도 돼요.',
     momDad: '엄빠',
     needVoiceConsent: '설정에서 음성 이용에 동의해야 해요',
     transcribing: '글로 바꾸는 중이에요',
@@ -162,7 +162,7 @@ export const messages = defineMessages({
     reload: 'Reload',
     emptyTitle: 'Ask me anything',
     emptySub:
-      "Cooking, laundry, cleaning, even today's schedule.\nAnswers come from public sources and family know-how, with sources shown.",
+      'Ask about cooking, laundry, or cleaning and get answers with sources.\nYou can also say "Wake me up at 7 tomorrow" or "Add milk to my shopping list".',
     momDad: 'Mom & Dad',
     needVoiceConsent: 'Agree to voice use in Settings first',
     transcribing: 'Turning it into text',
@@ -277,7 +277,7 @@ export const messages = defineMessages({
     reload: '再読み込み',
     emptyTitle: 'なんでも気軽に聞いてね',
     emptySub:
-      '料理、洗濯、掃除、今日の予定まで。\n公的機関の資料と家族のノウハウで答え、出典も一緒に表示します。',
+      '料理、洗濯、掃除について聞くと、出典と一緒に答えます。\n「明日7時に起こして」「牛乳を買い物に入れて」のように頼むこともできます。',
     momDad: 'ママパパ',
     needVoiceConsent: '設定で音声利用に同意してください',
     transcribing: '文字に変換しています',

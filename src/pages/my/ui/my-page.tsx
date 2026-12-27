@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
 import { usePersonas } from '@/entities/ai-persona';
-import { useRegionLabel, useStore, useStyles } from '@/entities/demo';
+import { useRegionLabel, useAppStore, useStyles } from '@/entities/demo';
 import { useMyProfile } from '@/entities/member';
 import { dailyLimit, useNotificationSetting } from '@/entities/notification';
 import { usePermission } from '@/features/permission';
@@ -29,7 +29,7 @@ import { RegionSheet } from './region-sheet';
 type SheetKind = 'region' | 'name';
 
 export function MyPage() {
-  const s = useStore();
+  const s = useAppStore();
   const t = useT(messages);
   const styles = useStyles();
   const regionLabel = useRegionLabel();
@@ -84,6 +84,7 @@ export function MyPage() {
       <SectionTitle>{t.styleSection}</SectionTitle>
       <View className="rounded-card bg-card pb-5">
         <Chips
+          wrap
           items={styles.map((x) => [x.id, x.name] as const)}
           value={s.style}
           onChange={s.setStyle}
@@ -120,6 +121,12 @@ export function MyPage() {
         {alarmSupported() && (
           <LinkRow title={t.alarms} sub={t.alarmsSub} onPress={() => go('/my/alarms')} divider />
         )}
+        <LinkRow
+          title={t.phoneAgent}
+          sub={t.phoneAgentSub}
+          onPress={() => go('/my/phone-agent')}
+          divider
+        />
         <LinkRow
           title={t.patterns}
           sub={t.patternsSub}

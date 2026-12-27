@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { useStore } from '@/entities/demo';
+import { useAppStore } from '@/entities/demo';
 import {
   dailyLimit,
   intensityToLevel,
@@ -51,7 +51,7 @@ function PushCard({ body, time, divider }: { body: string; time: string; divider
 }
 
 export function PushPreviewPage() {
-  const s = useStore();
+  const s = useAppStore();
   const t = useT(messages);
   const { data: server } = useNotificationSetting();
   const [picked, setPicked] = useState<Level>();

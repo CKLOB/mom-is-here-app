@@ -1,7 +1,7 @@
 import { router, useSegments } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import { Pressable, RefreshControl, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { brandImages } from '@/shared/config';
@@ -12,16 +12,18 @@ import { useTheme } from '@/shared/lib/theme';
 
 import { Icon } from './icon';
 import { Image } from './image';
+import { KeyboardAwareScrollView, KeyboardFooter, useBottomGap, useKeyboardDrop } from './keyboard';
 import { uiMessages } from './messages';
-import { KeyboardAvoid, useKeyboard } from './motion';
 import { Text } from './text';
+
+const INPUT_GAP = 16;
+const CTA_GAP = 12;
 
 type ScreenProps = {
   header?: ReactNode;
   footer?: ReactNode;
   scroll?: boolean;
   contentClassName?: string;
-  avoidKeyboard?: boolean;
   onRefresh?: () => Promise<unknown>;
   children: ReactNode;
 };
@@ -31,7 +33,6 @@ export function Screen({
   footer,
   scroll = true,
   contentClassName,
-  avoidKeyboard = true,
   onRefresh,
   children,
 }: ScreenProps) {
@@ -39,6 +40,8 @@ export function Screen({
   useRefreshOnFocus();
   const { colors } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
+  const { ref, onLayout, gap } = useBottomGap();
+  const [footerHeight, setFooterHeight] = useState(0);
   const refresh = onRefresh
     ? async () => {
         setRefreshing(true);
@@ -53,41 +56,44 @@ export function Screen({
   const bottomInset = inTabs || footer ? 0 : insets.bottom;
   const body = cn('px-4 pb-10', contentClassName);
   const bodyStyle = bottomInset ? { paddingBottom: 40 + bottomInset } : undefined;
-  const main = (
-    <>
-      {scroll ? (
-        <ScrollView
-          className="flex-1"
-          contentContainerClassName={body}
-          contentContainerStyle={bodyStyle}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
-          refreshControl={
-            refresh ? (
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={refresh}
-                tintColor={colors.text3}
-                colors={[colors.accent]}
-                progressBackgroundColor={colors.card}
-              />
-            ) : undefined
-          }>
-          {children}
-        </ScrollView>
-      ) : (
-        <View className={cn('flex-1', body)} style={bodyStyle}>
-          {children}
-        </View>
-      )}
-      {footer}
-    </>
-  );
   return (
     <View className="flex-1 bg-page" style={{ paddingTop: insets.top }}>
       {header}
-      {avoidKeyboard ? <KeyboardAvoid>{main}</KeyboardAvoid> : main}
+      <View ref={ref} onLayout={onLayout} className="flex-1">
+        {scroll ? (
+          <KeyboardAwareScrollView
+            bottomOffset={footerHeight + INPUT_GAP}
+            extraKeyboardSpace={-gap}
+            className="flex-1"
+            contentContainerClassName={body}
+            contentContainerStyle={bodyStyle}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+            refreshControl={
+              refresh ? (
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={refresh}
+                  tintColor={colors.text3}
+                  colors={[colors.accent]}
+                  progressBackgroundColor={colors.card}
+                />
+              ) : undefined
+            }>
+            {children}
+          </KeyboardAwareScrollView>
+        ) : (
+          <View className={cn('flex-1', body)} style={bodyStyle}>
+            {children}
+          </View>
+        )}
+        {!!footer && (
+          <KeyboardFooter gap={gap} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
+            {footer}
+          </KeyboardFooter>
+        )}
+      </View>
     </View>
   );
 }
@@ -204,13 +210,10 @@ export function AppBar({ title, onBack, right }: AppBarProps) {
 
 export function BottomCTA({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
-  const kb = useKeyboard();
-  const rest = Math.max(insets.bottom, 12) + 12;
-  const anim = useAnimatedStyle(() => ({
-    paddingBottom: Math.max(12, rest - kb.height.get()),
-  }));
+  const rest = Math.max(insets.bottom, CTA_GAP) + CTA_GAP;
+  const drop = useKeyboardDrop(rest - CTA_GAP);
   return (
-    <Animated.View style={anim}>
+    <Animated.View style={[{ paddingBottom: rest }, drop]}>
       <View className="gap-2 bg-page px-5 pt-3">{children}</View>
     </Animated.View>
   );

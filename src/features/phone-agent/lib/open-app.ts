@@ -18,6 +18,20 @@ const TAXI_INSTALL =
 export const MAP_APPS: readonly MapAppId[] =
   Platform.OS === 'ios' ? ['naver', 'kakao', 'google', 'apple'] : ['naver', 'kakao', 'google'];
 
+const MAP_NAMES: Record<MapAppId, RegExp> = {
+  naver: /네이버|naver|ネイバー/i,
+  kakao: /카카오|kakao|カカオ/i,
+  google: /구글|google|グーグル/i,
+  apple: /애플|apple|アップル/i,
+};
+const MAP_WORD = /지도|맵|map|地図|マップ/i;
+
+export const namedMapApp = (said?: string): MapAppId | null => {
+  if (!said || !MAP_WORD.test(said)) return null;
+  const named = MAP_APPS.filter((id) => MAP_NAMES[id].test(said));
+  return named.length === 1 ? named[0] : null;
+};
+
 const MAP_HOME: Record<MapAppId, string[]> = {
   naver: [`nmap://map?appname=${APP_NAME}`, 'https://map.naver.com/'],
   kakao: ['kakaomap://open', 'https://map.kakao.com/'],
