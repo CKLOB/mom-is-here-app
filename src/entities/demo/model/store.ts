@@ -13,6 +13,11 @@ export type FontScale = 'md' | 'lg' | 'xl';
 export type PhoneAgentKey = 'sms' | 'call' | 'openApp' | 'deliveryCart';
 export type MapAppId = 'naver' | 'kakao' | 'google' | 'apple';
 
+export type ToastAction = { label: string; onPress: () => void };
+
+export const TOAST_ACTION_MS = 4500;
+const toastMs = (text: string) => Math.min(4500, Math.max(2200, 1000 + text.length * 70));
+
 export type Store = {
   onboarded: boolean;
   style: StyleId;
@@ -29,6 +34,7 @@ export type Store = {
     clone: boolean;
   };
   toast: string | null;
+  toastAction: ToastAction | null;
   loginProvider: SocialProvider | null;
   demoState: DemoState;
   theme: Theme;
@@ -52,7 +58,7 @@ export type Store = {
   setStyle: (s: StyleId) => void;
   set: (p: Partial<Store>) => void;
   toggleConsent: (k: keyof Store['consents']) => void;
-  showToast: (t: string) => void;
+  showToast: (t: string, action?: ToastAction) => void;
   setDemoState: (d: DemoState) => void;
   setFeedback: (id: string, v: 'up' | 'down' | null) => void;
   reset: () => void;
@@ -82,6 +88,7 @@ const seed = () => ({
     clone: false,
   },
   toast: null as string | null,
+  toastAction: null as ToastAction | null,
   loginProvider: null as SocialProvider | null,
   demoState: 'normal' as DemoState,
   theme: 'system' as Theme,
@@ -143,10 +150,13 @@ export const useStore = create<Store>()(
       setStyle: (style) => set({ style }),
       set: (p) => set(p),
       toggleConsent: (k) => set((s) => ({ consents: { ...s.consents, [k]: !s.consents[k] } })),
-      showToast: (t) => {
+      showToast: (t, action) => {
         clearTimeout(toastTimer);
-        set({ toast: t });
-        toastTimer = setTimeout(() => get().toast === t && set({ toast: null }), 2200);
+        set({ toast: t, toastAction: action ?? null });
+        toastTimer = setTimeout(
+          () => get().toast === t && set({ toast: null, toastAction: null }),
+          action ? TOAST_ACTION_MS : toastMs(t),
+        );
       },
       setDemoState: (demoState) => set({ demoState }),
       setFeedback: (id, v) =>
@@ -171,7 +181,7 @@ export const useStore = create<Store>()(
       name: 'ummawatda-demo',
       storage: createJSONStorage(() => AsyncStorage),
       version: 16,
-      partialize: ({ toast: _t, demoState: _d, ...rest }) => rest,
+      partialize: ({ toast: _t, toastAction: _a, demoState: _d, ...rest }) => rest,
       migrate: (old, version) => {
         const s = seed();
         const o = Object.fromEntries(
