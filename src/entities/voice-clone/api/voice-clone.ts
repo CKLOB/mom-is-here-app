@@ -16,6 +16,11 @@ export type RegisterVoiceBody = {
 
 export const fetchMyVoice = () => request<MyVoice>('/v1/ai-voice/clones/me');
 
+export type VoiceStatus = { usable: boolean; createdAt: string | null };
+
+export const fetchVoiceStatus = (ownerId: number) =>
+  request<VoiceStatus>(`/v1/ai-voice/clones/${ownerId}`);
+
 export const deleteMyVoice = () => request<void>('/v1/ai-voice/clones/me', { method: 'DELETE' });
 
 export async function registerMyVoice(b: RegisterVoiceBody) {

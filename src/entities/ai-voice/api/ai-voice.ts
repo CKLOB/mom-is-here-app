@@ -31,6 +31,14 @@ export async function synthesizeSpeech(text: string): Promise<Speech> {
   return toSpeech(await requestRaw('/v1/ai-voice/speech', { method: 'POST', body: { text } }));
 }
 
+export type AlarmVoice = { voiceOwnerId?: number; personaId?: number };
+
+export async function synthesizeAlarmSpeech(actionId: number, voice: AlarmVoice) {
+  return toSpeech(
+    await requestRaw(`/v1/ai-actions/${actionId}/voice`, { method: 'POST', body: voice }),
+  );
+}
+
 export async function synthesizeClonedSpeech(ownerId: number, aiMessageId: number) {
   return toSpeech(
     await requestRaw(`/v1/ai-voice/clones/${ownerId}/speech`, {

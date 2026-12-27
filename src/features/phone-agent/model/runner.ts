@@ -1,3 +1,4 @@
+import type { AlarmVoice } from '@/entities/ai-voice';
 import { useStore, type MapAppId, type PhoneAgentKey } from '@/entities/demo';
 import type { ChatAction, DeviceFailReason, DeviceReport } from '@/entities/ai-chat';
 
@@ -44,7 +45,7 @@ export type Prompter = {
 
 type Outcome = { report: DeviceReport; quiet?: boolean; copied?: boolean };
 
-type Job = { actionId: number; command: DeviceCommand };
+type Job = { actionId: number; command: DeviceCommand; voice?: AlarmVoice };
 
 const jobs: Job[] = [];
 let prompter: Prompter | null = null;
@@ -155,11 +156,11 @@ async function runCart(cmd: DeliveryCartCommand, p: Prompter): Promise<Outcome |
   return { ...failed(reason), quiet: true };
 }
 
-async function execute({ actionId, command }: Job, p: Prompter): Promise<Outcome | null> {
+async function execute({ actionId, command, voice }: Job, p: Prompter): Promise<Outcome | null> {
   if (isExpired(command)) return null;
   switch (command.kind) {
     case 'SET_ALARM': {
-      const r = await setAlarm(command, actionId, p.alarmTitle());
+      const r = await setAlarm(command, actionId, p.alarmTitle(), voice);
       if (r === 'SCHEDULED') return SUCCESS;
       if (r === 'FAILED') return failed();
       p.needAlarm();
@@ -207,21 +208,21 @@ export function setPrompter(next: Prompter | null) {
 
 export async function runDeviceAction(
   action: { actionId?: number | null; device?: unknown },
-  listener?: (actionId: number) => void,
+  { voice, onDone }: { voice?: AlarmVoice; onDone?: (actionId: number) => void } = {},
 ) {
   const { actionId, device } = action;
   if (actionId == null || device == null) return;
   await ledgerReady();
   if (!claim(actionId)) return;
-  if (listener) onReported(actionId, listener);
+  if (onDone) onReported(actionId, onDone);
   const command = parseDeviceCommand(device);
   if (!command) {
     await report(actionId, { result: 'FAILED' });
     return;
   }
-  jobs.push({ actionId, command });
+  jobs.push({ actionId, command, voice });
   void drain();
 }
 
-export const runDeviceActions = (actions?: ChatAction[]) =>
-  actions?.forEach((a) => a.status === 'WAITING_DEVICE' && void runDeviceAction(a));
+export const runDeviceActions = (actions?: ChatAction[], voice?: AlarmVoice) =>
+  actions?.forEach((a) => a.status === 'WAITING_DEVICE' && void runDeviceAction(a, { voice }));
