@@ -24,6 +24,7 @@ import {
 import { deviceCapabilities, runDeviceAction } from '@/features/phone-agent';
 import { checkInCallNative } from '@/shared/lib/check-in-call-native';
 import { tr, useT } from '@/shared/lib/i18n';
+import { openExternalUrl } from '@/shared/lib/open-external-url';
 import {
   AppBar,
   Avatar,
@@ -31,6 +32,7 @@ import {
   Cta,
   ErrorState,
   Field,
+  LinkRow,
   ListCard,
   MiniBtn,
   Note,
@@ -45,7 +47,14 @@ import {
 } from '@/shared/ui';
 
 import { messages } from './messages';
-import { PhoneBackdrop, PhoneButton, PhoneChip, PhoneTalkButton, PhoneText } from './phone-call';
+import {
+  PhoneBackdrop,
+  PhoneButton,
+  PhoneChip,
+  PhoneLink,
+  PhoneTalkButton,
+  PhoneText,
+} from './phone-call';
 
 const PERSONAS: readonly Persona[] = ['MOM', 'DAD'];
 
@@ -147,6 +156,8 @@ export function AiCallPage() {
       setSaving(false);
     }
   };
+  const openSource = (url: string) =>
+    openExternalUrl(url).catch(() => showToast(t.openSourceFailed));
   const { devices, deviceDone } = call;
   useEffect(() => {
     devices.forEach((d) => void runDeviceAction(d, deviceDone));
@@ -348,6 +359,21 @@ export function AiCallPage() {
         }>
         {call.endedByLimit && <Note className="mb-3">{t.endedByLimit}</Note>}
         <StepCard art="list" title={t.endedTitle} sub={call.summary || t.noSummary} />
+        {call.sources.length > 0 && (
+          <>
+            <SectionTitle>{t.webSources}</SectionTitle>
+            <ListCard>
+              {call.sources.map((x, i) => (
+                <LinkRow
+                  key={x.url}
+                  title={x.title || x.url}
+                  onPress={() => void openSource(x.url)}
+                  divider={i > 0}
+                />
+              ))}
+            </ListCard>
+          </>
+        )}
         {call.candidates.length > 0 && (
           <>
             <SectionTitle>{t.registerAsk}</SectionTitle>
@@ -469,6 +495,20 @@ export function AiCallPage() {
           <PhoneText size="sub" soft>
             {t.clonedVoice}
           </PhoneText>
+        )}
+        {call.sources.length > 0 && (
+          <View className="max-w-full items-center gap-2">
+            <PhoneText size="sub" soft>
+              {t.webSources}
+            </PhoneText>
+            {call.sources.map((x) => (
+              <PhoneLink
+                key={x.url}
+                label={x.title || x.url}
+                onPress={() => void openSource(x.url)}
+              />
+            ))}
+          </View>
         )}
         <PhoneChip
           label={t.pttToggle}
