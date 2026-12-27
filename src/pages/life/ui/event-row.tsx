@@ -2,11 +2,11 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
-import { useDeleteEvent, type CalendarEvent } from '@/entities/calendar';
+import { useCompleteEvent, useDeleteEvent, type ScheduleEvent } from '@/entities/calendar';
 import { useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
-import { Icon, Tag, Text } from '@/shared/ui';
+import { Check, Icon, Tag, Text } from '@/shared/ui';
 
 import { messages } from './messages';
 
@@ -18,7 +18,7 @@ export function useConfirmDeleteEvent() {
   const t = useT(messages);
   const del = useDeleteEvent();
   const showToast = useStore((s) => s.showToast);
-  return (e: CalendarEvent) =>
+  return (e: ScheduleEvent) =>
     Alert.alert(t.deleteEventTitle(e.title), t.deleteEventBody, [
       { text: t.cancel, style: 'cancel' },
       {
@@ -33,7 +33,7 @@ export function useConfirmDeleteEvent() {
     ]);
 }
 
-const editEvent = (e: CalendarEvent) =>
+const editEvent = (e: ScheduleEvent) =>
   router.push({
     pathname: '/event/new',
     params: {
@@ -51,7 +51,7 @@ export function EventRow({
   divider,
   onDelete,
 }: {
-  e: CalendarEvent;
+  e: ScheduleEvent;
   divider?: boolean;
   onDelete?: () => void;
 }) {
@@ -62,18 +62,31 @@ export function EventRow({
   const last = midnight(end) && end > start ? new Date(end.getTime() - 1) : end;
   const day = (d: Date) => t.dayTitle(d.getMonth() + 1, d.getDate());
   const phone = !!e.externalId;
+  const done = !!e.completedAt;
+  const complete = useCompleteEvent();
+  const showToast = useStore((s) => s.showToast);
   return (
     <View
       className={cn(
-        'flex-row gap-4 px-5 py-4',
+        'flex-row gap-3.5 px-5 py-4',
         // ds-ok: 리스트 행 구분선
         divider && 'border-t border-divider',
       )}>
-      <Text weight="semibold" className="w-11 shrink-0 tabular-nums">
+      <Check
+        on={done}
+        label={t.taskDone(e.title)}
+        onPress={() => {
+          if (!complete.isPending)
+            complete.mutate({ id: e.id, done: !done }, { onError: () => showToast(t.saveFailed) });
+        }}
+      />
+      <Text weight="semibold" className={cn('w-11 shrink-0 tabular-nums', done && 'opacity-40')}>
         {allDay ? t.allDay : `${pad(start.getHours())}:${pad(start.getMinutes())}`}
       </Text>
-      <View className="min-w-0 flex-1 gap-1">
-        <Text weight="medium">{e.title}</Text>
+      <View className={cn('min-w-0 flex-1 gap-1', done && 'opacity-40')}>
+        <Text weight="medium" className={cn(done && 'line-through')}>
+          {e.title}
+        </Text>
         {!sameDay(start, last) && (
           <Text variant="sub" tone="text2">
             {t.range(day(start), day(last))}

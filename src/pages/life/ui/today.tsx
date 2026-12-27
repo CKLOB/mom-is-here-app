@@ -9,7 +9,14 @@ import {
   useTodaySummary,
   type BriefingItem,
 } from '@/entities/briefing';
-import { useToday, weatherKind, type WeatherKind } from '@/entities/calendar';
+import {
+  dayKey,
+  schedulesOn,
+  useSchedules,
+  useToday,
+  weatherKind,
+  type WeatherKind,
+} from '@/entities/calendar';
 import { parentName, useClones } from '@/entities/clone';
 import { BasisTag, useStore, useStyles } from '@/entities/demo';
 import {
@@ -79,6 +86,8 @@ export function Today({ onListLayout, onScrollToList }: Props) {
   const editingItem = (briefing.data ?? []).find((b) => b.id === editingId);
   const { accept, exclude } = useBriefingActions();
   const snapshot = useToday();
+  const day = new Date();
+  const schedules = useSchedules(dayKey(day), dayKey(day));
   const confirmDelete = useConfirmDeleteEvent();
   const weather = snapshot.data?.weather;
   const weatherDetail = weather
@@ -94,9 +103,7 @@ export function Today({ onListLayout, onScrollToList }: Props) {
   const isDone = (b: BriefingItem) => b.status === 'ACCEPTED';
   const left = list.filter((b) => !isDone(b)).length;
   const failed = () => s.showToast(t.saveFailed);
-  const today = [...(snapshot.data?.events ?? [])].sort(
-    (a, b) => Date.parse(a.startAt) - Date.parse(b.startAt),
-  );
+  const today = schedulesOn(schedules.data?.schedules ?? [], day).filter((x) => x.kind === 'EVENT');
   const shopLeft = (shopping.data ?? []).filter((i) => !i.checked).length;
   const waitingClone = (useClones().data ?? []).find(
     (c) => c.status === 'INVITED' || c.status === 'CONSENTED' || c.status === 'INTERVIEWING',
@@ -180,13 +187,13 @@ export function Today({ onListLayout, onScrollToList }: Props) {
         }>
         {t.todayEvents}
       </SectionTitle>
-      {briefing.isPending || snapshot.isPending ? (
+      {briefing.isPending || schedules.isPending ? (
         <Skeleton variant="list" />
-      ) : briefing.isError || snapshot.isError ? (
+      ) : briefing.isError || schedules.isError ? (
         <ErrorState
           onRetry={() => {
             if (briefing.isError) void briefing.refetch();
-            if (snapshot.isError) void snapshot.refetch();
+            if (schedules.isError) void schedules.refetch();
           }}
         />
       ) : list.length + today.length === 0 ? (
