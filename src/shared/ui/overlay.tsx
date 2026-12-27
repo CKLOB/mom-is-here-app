@@ -1,13 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import {
   GestureDetector,
   GestureHandlerRootView,
@@ -31,6 +23,7 @@ import { motion, spring } from '@/shared/config';
 import { useT } from '@/shared/lib/i18n';
 import { useTheme } from '@/shared/lib/theme';
 
+import { useKeyboardLift } from './keyboard';
 import { uiMessages } from './messages';
 import { Text } from './text';
 
@@ -50,6 +43,8 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
   const insets = useSafeAreaInsets();
   const { height: screenH } = useWindowDimensions();
   const reduced = useReducedMotion();
+  const restInset = Math.max(insets.bottom, 12);
+  const lift = useKeyboardLift(restInset);
 
   const [mounted, setMounted] = useState(visible);
   const [shown, setShown] = useState(children);
@@ -156,9 +151,8 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
             onPress={onClose}
           />
         </Animated.View>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.sheetPosition}
+        <Animated.View
+          style={[styles.sheetPosition, Platform.OS === 'ios' && lift]}
           pointerEvents="box-none">
           <DragArea on={dragArea === 'all'} gesture={pan}>
             <Animated.View
@@ -167,7 +161,7 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
               accessibilityViewIsModal>
               <View
                 className="rounded-t-sheet bg-card px-5"
-                style={{ paddingBottom: Math.max(insets.bottom, 12) + 16 }}>
+                style={{ paddingBottom: restInset + 16 }}>
                 <DragArea on={dragArea === 'handle'} gesture={pan}>
                   {handle}
                 </DragArea>
@@ -176,7 +170,7 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
               <View className="absolute inset-x-0 top-full -mt-0.5 h-24 bg-card" />
             </Animated.View>
           </DragArea>
-        </KeyboardAvoidingView>
+        </Animated.View>
       </GestureHandlerRootView>
     </Modal>
   );

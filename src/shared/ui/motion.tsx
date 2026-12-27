@@ -1,16 +1,8 @@
-import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import {
-  Pressable,
-  useWindowDimensions,
-  View,
-  type PressableProps,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Pressable, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   FadeInLeft,
   FadeInRight,
-  useAnimatedKeyboard,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -64,35 +56,6 @@ export function usePressScale(scaleTo = 0.97) {
       scale.set(withSpring(1, spring.release));
     },
   };
-}
-
-export function useKeyboard() {
-  return useAnimatedKeyboard({
-    isStatusBarTranslucentAndroid: true,
-    isNavigationBarTranslucentAndroid: true,
-  });
-}
-
-export function KeyboardAvoid({ children }: { children: ReactNode }) {
-  const kb = useKeyboard();
-  const ref = useRef<ComponentRef<typeof View>>(null);
-  const gap = useSharedValue(0);
-  const { height } = useWindowDimensions();
-  const anim = useAnimatedStyle(() => ({
-    paddingBottom: Math.max(0, kb.height.get() - gap.get()),
-  }));
-  return (
-    <Animated.View
-      ref={ref}
-      onLayout={() =>
-        ref.current?.measureInWindow((_x, y, _w, h) => {
-          gap.set(Math.max(0, height - (y + h)));
-        })
-      }
-      style={[{ flex: 1 }, anim]}>
-      {children}
-    </Animated.View>
-  );
 }
 
 export function StepSwap({ step, children }: { step: number; children: ReactNode }) {
