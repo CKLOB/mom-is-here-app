@@ -363,6 +363,7 @@ export function EventNewPage() {
         visible={open === 'startDate' || open === 'endDate'}
         title={open === 'endDate' ? t.endDate : t.startDate}
         value={sheetDate}
+        min={open === 'endDate' ? form.startDate : undefined}
         onSave={(v) =>
           open === 'endDate' ? setForm((f) => ({ ...f, endDate: v })) : moveStart({ startDate: v })
         }
