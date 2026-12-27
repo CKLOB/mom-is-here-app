@@ -88,10 +88,10 @@ export function ParentsPage() {
   const openVoice = async () => {
     if (await hasMicPermission()) {
       useStore.getState().setPerm('mic', 'granted');
-      return setVoice(true);
+      return listenNow();
     }
     mic.request(async () => {
-      if (await requestMicPermission()) return setVoice(true);
+      if (await requestMicPermission()) return listenNow();
       setMicPerm('denied');
       showToast(t.micDenied);
     });
@@ -244,6 +244,10 @@ export function ParentsPage() {
       setListening(false);
       showToast(e instanceof VoiceMicDenied ? e.message : t.recordFailed);
     }
+  };
+  const listenNow = () => {
+    setVoice(true);
+    void startListening();
   };
   const closeVoice = () => {
     cancelVoice();
