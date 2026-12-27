@@ -36,7 +36,7 @@ export function resolveDeepLink(
   if (link === '/knowhow/mine') return '/knowhow?tab=tips&mine=1';
   // 가족 레시피 승인 요청·승인·거절. 승인 대기 목록과 내 레시피가 모두 레시피 탭에 있다.
   if (link === '/knowhow/recipes') return '/knowhow?tab=recipe';
-  if (link === '/my/phone-agent') return link;
+  if (link === '/my/phone-agent' || link === '/my/alarms') return link;
   const wakeUp = /^\/wake-up-proposals\/(\d+)$/.exec(link);
   if (wakeUp) return `/parents?proposal=${wakeUp[1]}`;
   if (link.startsWith('/family/questions/')) {
