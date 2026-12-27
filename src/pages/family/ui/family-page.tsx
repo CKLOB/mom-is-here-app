@@ -226,6 +226,10 @@ function Letters() {
         <Skeleton variant="list" />
       ) : isError ? (
         <ErrorState onRetry={() => refetch()} />
+      ) : list.length === 0 ? (
+        <Text variant="sub" tone="text3" className="py-6 text-center">
+          {box === 'got' ? t.noGot : t.noSent}
+        </Text>
       ) : (
         <TileGrid>
           {list.map((q) => (
