@@ -220,6 +220,7 @@ class AlarmRingService : Service() {
     private const val RING_LIMIT_MS = 10 * 60 * 1000L
 
     fun start(context: Context, id: String) {
+      if (!AlarmScheduler.canScheduleExact(context)) return
       val intent = Intent(context, AlarmRingService::class.java).putExtra(AlarmScheduler.EXTRA_ID, id)
       try {
         ContextCompat.startForegroundService(context, intent)
