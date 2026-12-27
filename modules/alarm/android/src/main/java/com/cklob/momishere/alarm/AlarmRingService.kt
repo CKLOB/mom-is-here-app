@@ -9,10 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
-import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
-import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -28,7 +26,6 @@ import androidx.core.content.ContextCompat
 
 class AlarmRingService : Service() {
   private var player: MediaPlayer? = null
-  private var tone: ToneGenerator? = null
   private var vibrator: Vibrator? = null
   private var wakeLock: PowerManager.WakeLock? = null
   private var currentId: String? = null
@@ -106,14 +103,14 @@ class AlarmRingService : Service() {
       .setUsage(AudioAttributes.USAGE_ALARM)
       .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
       .build()
-    if (soundUris(entry).none { tryPlay(it, attrs) }) playTone()
+    soundUris(entry).any { tryPlay(it, attrs) }
     vibrate()
   }
 
   private fun soundUris(entry: AlarmEntry): Sequence<Uri> = sequence {
     AlarmStore.soundFile(entry)?.let { yield(Uri.fromFile(it)) }
     RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)?.let { yield(it) }
-    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)?.let { yield(it) }
+    yield(Uri.parse("android.resource://$packageName/${R.raw.alarm_fallback}"))
   }
 
   private fun tryPlay(uri: Uri, attrs: AudioAttributes): Boolean {
@@ -129,16 +126,6 @@ class AlarmRingService : Service() {
     } catch (e: Exception) {
       p.release()
       false
-    }
-  }
-
-  private fun playTone() {
-    tone = try {
-      ToneGenerator(AudioManager.STREAM_ALARM, ToneGenerator.MAX_VOLUME).apply {
-        startTone(ToneGenerator.TONE_SUP_RINGTONE)
-      }
-    } catch (e: RuntimeException) {
-      null
     }
   }
 
@@ -176,8 +163,6 @@ class AlarmRingService : Service() {
       it.release()
     }
     player = null
-    tone?.release()
-    tone = null
     vibrator?.cancel()
     vibrator = null
   }
