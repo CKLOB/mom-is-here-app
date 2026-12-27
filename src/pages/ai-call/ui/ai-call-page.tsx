@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Vibration, View } from 'react-native';
 
 import { PersonaAvatar, usePersonas } from '@/entities/ai-persona';
+import type { AlarmVoice } from '@/entities/ai-voice';
 import { declineCheckInCall } from '@/entities/check-in-call';
 import { isUsableClone, parentName, useClones } from '@/entities/clone';
 import { useStore } from '@/entities/demo';
@@ -159,8 +160,13 @@ export function AiCallPage() {
   const openSource = (url: string) =>
     openExternalUrl(url).catch(() => showToast(t.openSourceFailed));
   const { devices, deviceDone } = call;
+  const voice = useRef<AlarmVoice>({});
+  const { voiceOwnerId, personaId } = target.body;
   useEffect(() => {
-    devices.forEach((d) => void runDeviceAction(d, deviceDone));
+    voice.current = { voiceOwnerId, personaId };
+  }, [voiceOwnerId, personaId]);
+  useEffect(() => {
+    devices.forEach((d) => void runDeviceAction(d, { voice: voice.current, onDone: deviceDone }));
   }, [devices, deviceDone]);
   const withCheckIn = (b: StartAiCallBody): StartAiCallBody => ({
     ...b,

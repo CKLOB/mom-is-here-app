@@ -6,6 +6,7 @@ import { Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react
 import { useConversation, useUpdateWebSearch, useWebSearch } from '@/entities/ai-chat';
 import { usePermInfo, useStore, useTerms, type PermKey } from '@/entities/demo';
 import { deleteAccount, signOut } from '@/features/auth';
+import { clearAlarmVoices } from '@/features/phone-agent';
 import { unregisterPushTokens } from '@/features/push-token';
 import { cn } from '@/shared/lib/cn';
 import { useLangStore, useT, type LangPreference } from '@/shared/lib/i18n';
@@ -299,6 +300,7 @@ export function SettingsPage() {
               close();
               // 서버가 토큰을 지우려면 로그인 상태여야 해서 로그아웃보다 먼저 한다
               await unregisterPushTokens();
+              await clearAlarmVoices();
               await signOut(s.loginProvider);
               queryClient.clear();
               useConversation.getState().clear();
@@ -342,6 +344,7 @@ export function SettingsPage() {
                 s.showToast(t.leaveFailed);
                 return;
               }
+              await clearAlarmVoices();
               close();
               queryClient.clear();
               useConversation.getState().clear();

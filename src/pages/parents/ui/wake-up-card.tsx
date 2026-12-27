@@ -7,6 +7,7 @@ import {
   useWakeUpProposal,
   type WakeUpProposal,
 } from '@/entities/ai-chat';
+import type { AlarmVoice } from '@/entities/ai-voice';
 import { useStore } from '@/entities/demo';
 import {
   alarmSupported,
@@ -27,7 +28,7 @@ const MINUTES = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '
 const kstTime = (iso: string) =>
   new Date(Date.parse(iso) + KST_OFFSET_MS).toISOString().slice(11, 16);
 
-export function WakeUpCard({ id }: { id: number }) {
+export function WakeUpCard({ id, voice }: { id: number; voice?: AlarmVoice }) {
   const t = useT(messages);
   const query = useWakeUpProposal(id);
   const accept = useAcceptWakeUp();
@@ -50,7 +51,7 @@ export function WakeUpCard({ id }: { id: number }) {
       {
         onSuccess: (action) =>
           action.status === 'WAITING_DEVICE' && action.device
-            ? void runDeviceAction(action)
+            ? void runDeviceAction(action, { voice })
             : showToast(action.text),
         onError,
       },

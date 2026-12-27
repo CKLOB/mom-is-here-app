@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { useChatAction, type ChatAction, type ChatActionCommand } from '@/entities/ai-chat';
+import type { AlarmVoice } from '@/entities/ai-voice';
 import { useStore } from '@/entities/demo';
 import { resolveDeepLink } from '@/entities/notification';
 import {
@@ -19,20 +20,20 @@ import { messages } from './messages';
 
 const CHANGES = /^(UPDATE|POSTPONE|COMPLETE|CHECK)_/;
 
-function RunHere({ action }: { action: ChatAction }) {
+function RunHere({ action, voice }: { action: ChatAction; voice?: AlarmVoice }) {
   const t = useT(messages);
   const ran = useDeviceRan(action.actionId);
   if (ran || action.status !== 'WAITING_DEVICE' || !action.device) return null;
   return (
     <View className="mt-2.5 flex-row pl-[22px]">
-      <MiniBtn active onPress={() => void runDeviceAction(action)}>
+      <MiniBtn active onPress={() => void runDeviceAction(action, { voice })}>
         {t.actionOnPhone}
       </MiniBtn>
     </View>
   );
 }
 
-export function ChatActions({ actions }: { actions: ChatAction[] }) {
+export function ChatActions({ actions, voice }: { actions: ChatAction[]; voice?: AlarmVoice }) {
   const t = useT(messages);
   const showToast = useStore((s) => s.showToast);
   const run = useChatAction();
@@ -50,7 +51,7 @@ export function ChatActions({ actions }: { actions: ChatAction[] }) {
       {
         onSuccess: (result) => {
           showToast(result.text);
-          if (result.status === 'WAITING_DEVICE') void runDeviceAction(result);
+          if (result.status === 'WAITING_DEVICE') void runDeviceAction(result, { voice });
         },
         onError: () => showToast(t.actionFailed),
       },
@@ -85,7 +86,7 @@ export function ChatActions({ actions }: { actions: ChatAction[] }) {
                 {a.candidates.join(' · ')}
               </Text>
             )}
-            <RunHere action={a} />
+            <RunHere action={a} voice={voice} />
             {(deepLink || allowAlarm) && (
               <View className="mt-2.5 flex-row gap-2 pl-[22px]">
                 {deepLink && (

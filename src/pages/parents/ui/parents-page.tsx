@@ -119,6 +119,10 @@ export function ParentsPage() {
     personaId: mine?.id,
     deviceCapabilities,
   });
+  const alarmVoice = {
+    voiceOwnerId: persona === 'mom' ? activeClone?.parentMemberId : undefined,
+    personaId: mine?.id,
+  };
   const chat = toChatViews(ai.messages, ai.pending);
   const typing = ai.sending;
   const params = useLocalSearchParams<{ proposal?: string }>();
@@ -131,7 +135,7 @@ export function ParentsPage() {
     proposalId != null && cardIndex == null && proposal?.status === 'OPEN' ? proposalId : undefined;
   const card = proposalId != null && (
     <Rise>
-      <WakeUpCard key={proposalId} id={proposalId} />
+      <WakeUpCard key={proposalId} id={proposalId} voice={alarmVoice} />
     </Rise>
   );
   const [text, setText] = useState('');
@@ -247,7 +251,7 @@ export function ParentsPage() {
   };
   const answered = (a: AiMessage | undefined, read = false) => {
     speak(a, read);
-    runDeviceActions(a?.actions);
+    runDeviceActions(a?.actions, alarmVoice);
     if (proposalId != null) void refreshProposal();
   };
   const send = (q: string) => {
@@ -412,6 +416,7 @@ export function ParentsPage() {
                 speakingLabel={speakingLabel}
                 onStopSpeaking={stopSpeaking}
                 aiAvatar={aiAvatar}
+                voice={alarmVoice}
                 onReport={() => setReport(m.key)}
                 onRetry={() => {
                   if (m.kind === 'failed') ai.retry(m.pendingKey)?.then((a) => answered(a));
