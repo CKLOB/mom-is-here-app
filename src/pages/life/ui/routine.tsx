@@ -9,6 +9,7 @@ import {
   cycleLabel,
   dueLabel,
   isCompletedToday,
+  isOverdue,
   isToday,
   postponedDueAt,
   useRoutineActions,
@@ -37,8 +38,7 @@ import { CalendarView } from './calendar-view';
 import { CycleSuggestionCard } from './cycle-suggestion-card';
 import { useLast } from './event-row';
 import { messages } from './messages';
-
-const doneKey = (id: number) => `routine-done:${id}`;
+import { routineDoneKey } from './routine-done-key';
 
 const AREA_ART: Record<RoutineCategory, IllustName> = {
   LAUNDRY: 'shirt',
@@ -57,7 +57,7 @@ export function Routine() {
   const onError = () => s.showToast(t.tempError);
   const held = useHeldKeys();
   const finish = (c: RoutineItem) =>
-    holdWithUndo(doneKey(c.id), t.completed(c.name), () =>
+    holdWithUndo(routineDoneKey(c.id), t.completed(c.name), () =>
       complete.mutateAsync(c.id).catch(onError),
     );
   const createGuide = useCreateGuide();
@@ -103,7 +103,7 @@ export function Routine() {
           ) : (
             <TileGrid>
               {list.map((c) => {
-                const done = isCompletedToday(c) || held.includes(doneKey(c.id));
+                const done = isCompletedToday(c) || held.includes(routineDoneKey(c.id));
                 const saving = isTempId(c.id);
                 return (
                   <Tile
@@ -116,9 +116,11 @@ export function Routine() {
                         ? t.creating
                         : done
                           ? t.doneTile
-                          : isToday(c.nextDueAt)
-                            ? t.dueToday
-                            : t.next(dueLabel(c.nextDueAt))
+                          : isOverdue(c.nextDueAt)
+                            ? t.overdue
+                            : isToday(c.nextDueAt)
+                              ? t.dueToday
+                              : t.next(dueLabel(c.nextDueAt))
                     }
                     badge={
                       done ? (
@@ -134,7 +136,7 @@ export function Routine() {
                     dim={done || saving}
                     onPress={() => {
                       if (saving) return;
-                      if (done) return undoHeld(doneKey(c.id));
+                      if (done) return undoHeld(routineDoneKey(c.id));
                       finish(c);
                     }}
                     moreLabel={t.more(c.name)}

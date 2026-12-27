@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
 import { useCompleteEvent, useDeleteEvent, type ScheduleEvent } from '@/entities/calendar';
 import { useStore } from '@/entities/demo';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
+import { useTheme } from '@/shared/lib/theme';
 import { Check, Icon, Tag, Text } from '@/shared/ui';
 
 import { messages } from './messages';
@@ -46,6 +47,30 @@ const editEvent = (e: ScheduleEvent) =>
     },
   });
 
+const TIME_WIDTH_EM = 3;
+
+export function TimeCell({
+  children,
+  dim,
+  muted,
+}: {
+  children: ReactNode;
+  dim?: boolean;
+  muted?: boolean;
+}) {
+  const { type } = useTheme();
+  return (
+    <Text
+      weight={muted ? 'medium' : 'semibold'}
+      tone={muted ? 'text3' : 'text1'}
+      numberOfLines={1}
+      className={cn('shrink-0 tabular-nums', dim && 'opacity-40')}
+      style={{ minWidth: type.body.fontSize * TIME_WIDTH_EM }}>
+      {children}
+    </Text>
+  );
+}
+
 export function EventRow({
   e,
   divider,
@@ -80,9 +105,9 @@ export function EventRow({
             complete.mutate({ id: e.id, done: !done }, { onError: () => showToast(t.saveFailed) });
         }}
       />
-      <Text weight="semibold" className={cn('w-11 shrink-0 tabular-nums', done && 'opacity-40')}>
+      <TimeCell dim={done}>
         {allDay ? t.allDay : `${pad(start.getHours())}:${pad(start.getMinutes())}`}
-      </Text>
+      </TimeCell>
       <View className={cn('min-w-0 flex-1 gap-1', done && 'opacity-40')}>
         <Text weight="medium" className={cn(done && 'line-through')}>
           {e.title}
@@ -105,7 +130,7 @@ export function EventRow({
           accessibilityLabel={t.editEventLabel(e.title)}
           hitSlop={8}
           onPress={() => editEvent(e)}
-          className="size-8 shrink-0 items-center justify-center rounded-inset active:bg-inset">
+          className="-mt-1 size-8 shrink-0 items-center justify-center rounded-inset active:bg-inset">
           <Icon name="pencil" size={18} className="text-text-off" />
         </Pressable>
       )}
@@ -115,7 +140,7 @@ export function EventRow({
           accessibilityLabel={t.deleteEventLabel(e.title)}
           hitSlop={8}
           onPress={onDelete}
-          className="size-8 shrink-0 items-center justify-center rounded-inset active:bg-inset">
+          className="-mt-1 size-8 shrink-0 items-center justify-center rounded-inset active:bg-inset">
           <Icon name="trash" size={18} className="text-text-off" />
         </Pressable>
       )}
