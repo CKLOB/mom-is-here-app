@@ -175,6 +175,7 @@ export function ParentsPage() {
 
   const scroll = useRef<ScrollViewInstance>(null);
   const stick = useRef(true);
+  const settledId = useRef<number | null>(null);
   const typingFocus = useRef(false);
   useEffect(() => {
     stick.current = true;
@@ -353,7 +354,9 @@ export function ParentsPage() {
           onContentSizeChange={() => {
             if (!stick.current) return;
             stick.current = false;
-            scroll.current?.scrollToEnd({ animated: true });
+            const settled = settledId.current === ai.conversationId || ai.messages.length <= 2;
+            scroll.current?.scrollToEnd({ animated: settled });
+            if (!ai.isLoading) settledId.current = ai.conversationId;
           }}>
           {persona === 'mom' && momOff && (
             <Rise className="flex-row items-center gap-3 rounded-card bg-card px-5 py-4">

@@ -60,10 +60,11 @@ const fromFamily = (list: FamilySource[]): SourceView[] => {
 export function toChatViews(messages: ChatMessage[], pending: PendingQuestion[]): ChatView[] {
   const views: ChatView[] = [];
   let lastQuestion = '';
+  let asked = 0;
   for (const m of messages) {
     if (m.role === 'USER') {
       lastQuestion = m.content;
-      views.push({ kind: 'me', key: `m${m.id}`, text: m.content });
+      views.push({ kind: 'me', key: `u${asked++}`, text: m.content });
       continue;
     }
     views.push({
@@ -79,7 +80,7 @@ export function toChatViews(messages: ChatMessage[], pending: PendingQuestion[])
     });
   }
   for (const p of pending) {
-    views.push({ kind: 'me', key: `${p.key}q`, text: p.question });
+    views.push({ kind: 'me', key: `u${asked++}`, text: p.question });
     if (p.error)
       views.push({ kind: 'failed', key: `${p.key}e`, pendingKey: p.key, reason: p.error });
   }
