@@ -56,6 +56,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     ['@react-native-seoul/kakao-login', { kakaoAppKey: KAKAO_NATIVE_APP_KEY ?? 'missing' }],
     './plugins/with-kakao-open-url',
+    './plugins/with-alarm-intents',
     [
       '@react-native-google-signin/google-signin',
       { iosUrlScheme: GOOGLE_IOS_URL_SCHEME ?? 'com.googleusercontent.apps.missing' },
