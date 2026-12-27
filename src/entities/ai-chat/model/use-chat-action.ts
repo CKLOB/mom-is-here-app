@@ -5,7 +5,7 @@ import { runChatAction, type ChatAction, type ChatActionCommand } from '../api/a
 
 const LIFE_KEYS = [
   ['routines'],
-  ['calendar-month'],
+  ['schedules'],
   ['calendar-today'],
   ['briefing-today'],
   ['shopping'],
