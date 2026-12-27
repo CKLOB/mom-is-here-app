@@ -7,7 +7,13 @@ import { endAiCall, registerAiCallTask, startAiCall, type StartAiCallBody } from
 import { createDeviceAudio, MicPermissionError, type DeviceAudio } from '../lib/device-audio';
 import { AiCallSession, type AudioPort, type CallStats } from './call-session';
 import { messages } from './messages';
-import { SAMPLE_RATE, type CallFailure, type DeviceMessage, type TaskCandidate } from './protocol';
+import {
+  SAMPLE_RATE,
+  type CallFailure,
+  type DeviceMessage,
+  type TaskCandidate,
+  type WebSource,
+} from './protocol';
 
 export type CallPhase = 'idle' | 'connecting' | 'live' | 'ending' | 'summary' | 'failed';
 
@@ -36,6 +42,7 @@ export type CallState = {
   retryable: boolean;
   registered: number[];
   devices: DeviceMessage[];
+  sources: WebSource[];
 };
 
 const INITIAL: CallState = {
@@ -56,6 +63,7 @@ const INITIAL: CallState = {
   retryable: false,
   registered: [],
   devices: [],
+  sources: [],
 };
 
 export type AiCallController = ReturnType<typeof createAiCall>;
@@ -237,6 +245,7 @@ export function createAiCall() {
           });
         },
         onDevice: (m) => patch({ devices: [...state.devices, m] }),
+        onSources: (sources) => patch({ sources }),
         onClosed: ({ clean, failure, stats }) => {
           void cleanup();
           void finish(res.callId, stats);
