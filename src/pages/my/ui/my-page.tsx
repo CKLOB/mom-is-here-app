@@ -84,6 +84,7 @@ export function MyPage() {
       <SectionTitle>{t.styleSection}</SectionTitle>
       <View className="rounded-card bg-card pb-5">
         <Chips
+          wrap
           items={styles.map((x) => [x.id, x.name] as const)}
           value={s.style}
           onChange={s.setStyle}

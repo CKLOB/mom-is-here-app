@@ -176,6 +176,7 @@ export function SettingsPage() {
           <Text weight="medium">{t.theme}</Text>
         </View>
         <Chips
+          wrap
           items={pairs(THEME_KEYS, t.themes)}
           value={s.theme}
           onChange={(v) => s.set({ theme: v })}
@@ -186,6 +187,7 @@ export function SettingsPage() {
             {t.fontSize}
           </Text>
           <Chips
+            wrap
             items={pairs(FONT_KEYS, t.fontScales)}
             value={s.fontScale}
             onChange={(v) => s.set({ fontScale: v })}
@@ -199,7 +201,7 @@ export function SettingsPage() {
           <Text weight="medium" className="px-5 pt-4">
             {t.language}
           </Text>
-          <Chips items={langItems} value={langPreference} onChange={setLangPreference} />
+          <Chips wrap items={langItems} value={langPreference} onChange={setLangPreference} />
         </View>
       </View>
 
@@ -251,6 +253,7 @@ export function SettingsPage() {
               {t.demoHint}
             </Text>
             <Chips
+              wrap
               items={pairs(DEMO_KEYS, t.demoStates)}
               value={s.demoState}
               onChange={(v) => {

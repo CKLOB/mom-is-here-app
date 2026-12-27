@@ -208,6 +208,7 @@ export function NagSettingsPage() {
           {t.intensity}
         </Text>
         <Chips
+          wrap
           items={LEVELS.map((l) => [String(l), t.levels[l - 1][0]] as const)}
           value={String(level)}
           onChange={(v) => {

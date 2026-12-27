@@ -177,7 +177,7 @@ function Letters() {
 
   return (
     <View>
-      <View className="gap-3 pt-4">
+      <View className="gap-3">
         {(received.length > 0 || iAmParent) && (
           <Banner
             icon="bubbleFill"
@@ -414,7 +414,7 @@ function Feed() {
     ));
 
   return (
-    <View className="gap-3 pt-4">
+    <View className="gap-3">
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
