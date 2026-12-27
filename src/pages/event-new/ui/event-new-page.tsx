@@ -44,6 +44,7 @@ type Picker = 'startDate' | 'startTime' | 'endDate' | 'endTime';
 const REPEATS = ['none', 'cycle', 'weekdays'] as const;
 type Repeat = (typeof REPEATS)[number];
 const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
 const PLACE_MAX = 100;
 const EVENT_TITLE_MAX = 100;
 const REPEAT_TITLE_MAX = 50;
@@ -89,7 +90,15 @@ function initial(p: EventParams) {
     };
   }
   const day = p.date && DAY_RE.test(p.date) ? p.date : dateKey(new Date());
-  return { allDay: false, startDate: day, startTime: '19:00', endDate: day, endTime: '20:00' };
+  const now = new Date();
+  const hour = day === dateKey(now) ? Math.min(now.getHours() + 1, 23) : 19;
+  return {
+    allDay: false,
+    startDate: day,
+    startTime: `${pad(hour)}:00`,
+    endDate: day,
+    endTime: hour === 23 ? '23:59' : `${pad(hour + 1)}:00`,
+  };
 }
 
 export function EventNewPage() {
@@ -130,8 +139,16 @@ export function EventNewPage() {
     setSheetKey((n) => n + 1);
     setOpen(p);
   };
-  const setStartDate = (v: string) =>
-    setForm((f) => ({ ...f, startDate: v, endDate: f.endDate < v ? v : f.endDate }));
+  const moveStart = (to: { startDate?: string; startTime?: string }) =>
+    setForm((f) => {
+      const next = { ...f, ...to };
+      const length =
+        parseDate(f.endDate, f.endTime).getTime() - parseDate(f.startDate, f.startTime).getTime();
+      const end = new Date(
+        parseDate(next.startDate, next.startTime).getTime() + (length > 0 ? length : HOUR_MS),
+      );
+      return { ...next, endDate: dateKey(end), endTime: hhmm(end) };
+    });
 
   const addRepeating = () => {
     const name = title.trim().slice(0, REPEAT_TITLE_MAX);
@@ -248,6 +265,7 @@ export function EventNewPage() {
               value={title}
               onChangeText={setTitle}
               placeholder={t.eventPlaceholder}
+              autoFocus={editId === null && !title}
               maxLength={repeating ? REPEAT_TITLE_MAX : EVENT_TITLE_MAX}
             />
             {editId === null && (
@@ -346,7 +364,7 @@ export function EventNewPage() {
         title={open === 'endDate' ? t.endDate : t.startDate}
         value={sheetDate}
         onSave={(v) =>
-          open === 'endDate' ? setForm((f) => ({ ...f, endDate: v })) : setStartDate(v)
+          open === 'endDate' ? setForm((f) => ({ ...f, endDate: v })) : moveStart({ startDate: v })
         }
         onClose={() => setOpen(null)}
       />
@@ -356,7 +374,7 @@ export function EventNewPage() {
         title={open === 'endTime' ? t.endTime : t.startTime}
         value={sheetTime}
         onSave={(v) =>
-          setForm((f) => (open === 'endTime' ? { ...f, endTime: v } : { ...f, startTime: v }))
+          open === 'endTime' ? setForm((f) => ({ ...f, endTime: v })) : moveStart({ startTime: v })
         }
         onClose={() => setOpen(null)}
       />
