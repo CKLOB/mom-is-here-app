@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
 import { usePersonas } from '@/entities/ai-persona';
-import { useRegionLabel, useStore, useStyles } from '@/entities/demo';
+import { useRegionLabel, useAppStore, useStyles } from '@/entities/demo';
 import { useMyProfile } from '@/entities/member';
 import { dailyLimit, useNotificationSetting } from '@/entities/notification';
 import { usePermission } from '@/features/permission';
@@ -29,7 +29,7 @@ import { RegionSheet } from './region-sheet';
 type SheetKind = 'region' | 'name';
 
 export function MyPage() {
-  const s = useStore();
+  const s = useAppStore();
   const t = useT(messages);
   const styles = useStyles();
   const regionLabel = useRegionLabel();

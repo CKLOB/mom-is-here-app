@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { BasisTag, useStore } from '@/entities/demo';
+import { BasisTag, useAppStore } from '@/entities/demo';
 import { useCreateGuide } from '@/entities/guide';
 import { holdWithUndo, undoHeld, useHeldKeys } from '@/features/undo';
 import {
@@ -48,7 +48,7 @@ const AREA_ART: Record<RoutineCategory, IllustName> = {
 };
 
 export function Routine() {
-  const s = useStore();
+  const s = useAppStore();
   const t = useT(messages);
   const routines = useRoutines();
   const { complete, postpone, remove } = useRoutineActions();

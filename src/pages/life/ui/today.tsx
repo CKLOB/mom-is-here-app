@@ -18,7 +18,7 @@ import {
   type WeatherKind,
 } from '@/entities/calendar';
 import { parentName, useClones } from '@/entities/clone';
-import { BasisTag, useStore, useStyles } from '@/entities/demo';
+import { BasisTag, useAppStore, useStyles } from '@/entities/demo';
 import {
   minutesUntilMidnight,
   useNotificationSetting,
@@ -71,7 +71,7 @@ const doneKey = (id: number) => `briefing-done:${id}`;
 const skipKey = (id: number) => `briefing-skip:${id}`;
 
 export function Today() {
-  const s = useStore();
+  const s = useAppStore();
   const t = useT(messages);
   const styles = useStyles();
   const [menu, setMenu] = useState<number | null>(null);
@@ -398,7 +398,7 @@ export function Today() {
 }
 
 function BriefEditBody({ item, onClose }: { item: BriefingItem; onClose: () => void }) {
-  const s = useStore();
+  const s = useAppStore();
   const t = useT(messages);
   const { modify } = useBriefingActions();
   const [note, setNote] = useState(item.note ?? '');

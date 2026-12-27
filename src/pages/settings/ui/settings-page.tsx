@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { useConversation, useUpdateWebSearch, useWebSearch } from '@/entities/ai-chat';
-import { usePermInfo, useStore, useTerms, type PermKey } from '@/entities/demo';
+import { usePermInfo, useAppStore, useTerms, type PermKey } from '@/entities/demo';
 import { deleteAccount, signOut } from '@/features/auth';
 import { clearAlarmVoices } from '@/features/phone-agent';
 import { unregisterPushTokens } from '@/features/push-token';
@@ -49,7 +49,7 @@ const pairs = <K extends string>(keys: readonly K[], labels: Record<K, string>) 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/my'));
 
 export function SettingsPage() {
-  const s = useStore();
+  const s = useAppStore();
   const t = useT(messages);
   const permInfo = usePermInfo();
   const terms = useTerms();

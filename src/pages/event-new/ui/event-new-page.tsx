@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useCreateEvent, useUpdateEvent } from '@/entities/calendar';
-import { useStore } from '@/entities/demo';
+import { useAppStore } from '@/entities/demo';
 import {
   CYCLE_DAYS,
   DEFAULT_CYCLE_DAYS,
@@ -102,7 +102,7 @@ function initial(p: EventParams) {
 }
 
 export function EventNewPage() {
-  const s = useStore();
+  const s = useAppStore();
   const t = useT(messages);
   const params = useLocalSearchParams<EventParams>();
   const editId = params.id ? Number(params.id) : null;
