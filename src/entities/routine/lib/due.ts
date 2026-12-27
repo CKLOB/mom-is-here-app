@@ -17,6 +17,10 @@ export function isToday(iso: string | undefined, now = new Date()) {
   return daysUntil(iso, now) === 0;
 }
 
+export function isOverdue(iso: string | undefined, now = new Date()) {
+  return (daysUntil(iso, now) ?? 0) < 0;
+}
+
 export function dueLabel(iso: string | undefined, now = new Date()): string {
   const t = tr(messages);
   const n = daysUntil(iso, now);
