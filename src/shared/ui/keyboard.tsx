@@ -40,9 +40,9 @@ export function useBottomGap() {
   const [gap, setGap] = useState(0);
   const { height } = useWindowDimensions();
   const onLayout = () =>
-    ref.current?.measureInWindow((_x, y, _w, h) =>
-      setGap(Math.max(0, Math.round(height - (y + h)))),
-    );
+    ref.current?.measureInWindow((_x, y, _w, h) => {
+      if (h > 0) setGap(Math.max(0, Math.round(height - (y + h))));
+    });
   return { ref, onLayout, gap };
 }
 

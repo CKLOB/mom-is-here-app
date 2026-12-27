@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  Keyboard,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import {
   GestureDetector,
   GestureHandlerRootView,
@@ -68,6 +76,7 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
     }
     if (!mounted) return;
     opened.current = false;
+    Keyboard.dismiss();
     const done = () => setMounted(false);
     y.set(
       withTiming(
