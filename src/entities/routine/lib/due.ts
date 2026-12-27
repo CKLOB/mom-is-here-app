@@ -27,6 +27,13 @@ export function dueLabel(iso: string | undefined, now = new Date()): string {
   return t.date(d.getMonth() + 1, d.getDate());
 }
 
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+export const dueDay = (routine: { nextDueAt?: string }, now = Date.now()) => {
+  const due = routine.nextDueAt ? Date.parse(routine.nextDueAt) : now;
+  return new Date(Math.max(due, now) + KST_OFFSET_MS).toISOString().slice(0, 10);
+};
+
 export const nextDueAt = (lastIso: string, cycleDays: number) =>
   new Date(new Date(lastIso).getTime() + cycleDays * DAY).toISOString();
 
