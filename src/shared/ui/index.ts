@@ -17,6 +17,7 @@ export {
   usePressScale,
 } from './motion';
 export { Sheet, Toast } from './overlay';
+export { MonthGrid } from './month-grid';
 export { ScreenPlaceholder } from './screen-placeholder';
 export { SOCIAL_PROVIDERS, SocialButton, useSocialLabel } from './social-button';
 export { EmptyState, ErrorState, Skeleton } from './states';

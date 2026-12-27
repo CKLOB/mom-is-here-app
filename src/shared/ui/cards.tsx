@@ -4,7 +4,6 @@ import Animated from 'react-native-reanimated';
 
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
-import { useTheme } from '@/shared/lib/theme';
 
 import { Cta } from './controls';
 import { Icon, type IconName } from './icon';
@@ -93,34 +92,28 @@ export function Tile({
   badge,
   dim,
 }: TileProps) {
-  const { type } = useTheme();
   const t = useT(uiMessages);
   const press = usePressScale(0.96);
   return (
-    <Animated.View style={press.style}>
-      <View className={cn('rounded-tile bg-card', dim && 'opacity-50')}>
+    <Animated.View style={[press.style, { flexGrow: 1 }]}>
+      <View className={cn('grow rounded-tile bg-card', dim && 'opacity-50')}>
         <Pressable
           accessibilityRole="button"
           onPress={onPress}
           onPressIn={press.onPressIn}
           onPressOut={press.onPressOut}
-          className="px-4 pb-4 pt-5">
+          className="grow px-4 pb-4 pt-5">
           <View className="h-24 items-center justify-center">{art}</View>
           {!!label && (
             <Text variant="meta" tone="text3" className="mt-3">
               {label}
             </Text>
           )}
-          <Text
-            variant="sub"
-            weight="medium"
-            numberOfLines={2}
-            className="mt-0.5"
-            style={{ minHeight: type.sub.lineHeight * 2 }}>
+          <Text variant="sub" weight="medium" numberOfLines={2} className="mt-0.5">
             {title}
           </Text>
           {!!date && (
-            <Text variant="meta" tone="text3" className="mt-3">
+            <Text variant="meta" tone="text3" className="mt-1.5">
               {date}
             </Text>
           )}

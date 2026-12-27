@@ -132,20 +132,23 @@ type ChipsProps<T extends string> = {
   items: readonly Option<T>[];
   value: T;
   onChange: (v: T) => void;
+  wrap?: boolean;
 };
 
-export function Chips<T extends string>({ items, value, onChange }: ChipsProps<T>) {
+export function Chips<T extends string>({ items, value, onChange, wrap }: ChipsProps<T>) {
+  const pills = items.map(([k, l]) => (
+    <Pill key={k} on={value === k} onPress={() => onChange(k)}>
+      {l}
+    </Pill>
+  ));
+  if (wrap) return <View className="flex-row flex-wrap gap-2 px-5 py-4">{pills}</View>;
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       className="grow-0"
       contentContainerClassName="gap-2 px-5 py-4">
-      {items.map(([k, l]) => (
-        <Pill key={k} on={value === k} onPress={() => onChange(k)}>
-          {l}
-        </Pill>
-      ))}
+      {pills}
     </ScrollView>
   );
 }
