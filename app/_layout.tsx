@@ -16,6 +16,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { useStore } from '@/entities/demo';
 import '@/features/incoming-call';
@@ -66,6 +67,7 @@ function Navigation() {
   const onboarded = useStore((s) => s.onboarded);
   const pendingInvite = useStore((s) => s.pendingInvite);
   const toast = useStore((s) => s.toast);
+  const toastAction = useStore((s) => s.toastAction);
   const forceLight = useForcedLightStatusBar();
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {
@@ -115,7 +117,7 @@ function Navigation() {
           <Stack.Screen name="auth" />
         </Stack.Protected>
       </Stack>
-      {!!toast && <Toast message={toast} />}
+      {!!toast && <Toast message={toast} action={toastAction} />}
       <StatusBar style={scheme === 'dark' || forceLight ? 'light' : 'dark'} />
     </NavThemeProvider>
   );
@@ -144,11 +146,13 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemeProvider preference={theme} fontScale={fontScale} fontsLoaded={loaded}>
-        <QueryClientProvider client={queryClient}>
-          <Navigation />
-        </QueryClientProvider>
-      </ThemeProvider>
+      <KeyboardProvider>
+        <ThemeProvider preference={theme} fontScale={fontScale} fontsLoaded={loaded}>
+          <QueryClientProvider client={queryClient}>
+            <Navigation />
+          </QueryClientProvider>
+        </ThemeProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }

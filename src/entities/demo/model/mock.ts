@@ -2,7 +2,11 @@ export type StyleId = 'gentle' | 'careful' | 'cheerful' | 'practical';
 
 export type Basis = 'observed' | 'estimated';
 
-export type Source = { type: 'common' | 'family' | 'community'; label: string; checked?: string };
+export type Source = {
+  type: 'common' | 'family' | 'community' | 'web';
+  label: string;
+  checked?: string;
+};
 
 export type Recipe = {
   id: string;

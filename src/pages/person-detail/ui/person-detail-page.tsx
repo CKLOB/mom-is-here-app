@@ -4,7 +4,7 @@ import { Alert, Pressable, View } from 'react-native';
 
 import { useClones } from '@/entities/clone';
 import { useConnectionActions, type RelationType } from '@/entities/connection';
-import { useStore } from '@/entities/demo';
+import { useAppStore } from '@/entities/demo';
 import { InviteSheet } from '@/features/invite';
 import { usePerson } from '@/features/family';
 import { cn } from '@/shared/lib/cn';
@@ -41,7 +41,7 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 export function PersonDetailPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useT(messages);
-  const s = useStore();
+  const s = useAppStore();
   const { person: p, isPending } = usePerson(id);
   const { remove, setShare } = useConnectionActions();
   const clones = useClones();

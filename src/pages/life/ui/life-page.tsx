@@ -1,19 +1,29 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, type ComponentRef } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useQueryClient } from '@tanstack/react-query';
+import { Pressable, View } from 'react-native';
 
 import { StateGate } from '@/entities/demo';
 import { MainHeader } from '@/features/main-header';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
 import { todayLabel } from '@/shared/lib/today-label';
-import { Cta, EmptyState, Icon, Illust, ListCard, SectionTitle, Text, TopTabs } from '@/shared/ui';
+import {
+  Cta,
+  EmptyState,
+  Icon,
+  Illust,
+  ListCard,
+  Screen,
+  SectionTitle,
+  Text,
+  TopTabs,
+} from '@/shared/ui';
 
 import { messages } from './messages';
 import { PushPrompt } from './push-prompt';
 import { Routine } from './routine';
 import { Today } from './today';
+import { useConnectCalendar } from './use-connect-calendar';
 
 const TAB_KEYS = ['today', 'routine'] as const;
 
@@ -24,55 +34,50 @@ export function LifePage() {
   const t = useT(messages);
   const params = useLocalSearchParams<{ tab?: string }>();
   const tab = params.tab === 'routine' ? 'routine' : 'today';
-  const insets = useSafeAreaInsets();
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const listY = useRef(0);
+  const qc = useQueryClient();
 
   return (
-    <View className="flex-1 bg-page" style={{ paddingTop: insets.top }}>
-      <MainHeader />
-      <TopTabs
-        items={pairs(TAB_KEYS, t.tabs)}
-        value={tab}
-        onChange={(k) =>
-          router.setParams(k === 'routine' ? { tab: 'routine' } : { tab: undefined })
-        }
-      />
-      <ScrollView
-        ref={scrollRef}
-        className="flex-1"
-        contentContainerClassName="px-4 pb-10 pt-4"
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled">
-        {tab === 'today' ? (
-          <StateGate className="" empty={<FirstDay />}>
-            <Today
-              onListLayout={(y) => (listY.current = y)}
-              onScrollToList={() =>
-                scrollRef.current?.scrollTo({ y: Math.max(0, listY.current - 12), animated: true })
+    <>
+      <Screen
+        onRefresh={() => qc.refetchQueries({ type: 'active' })}
+        header={
+          <>
+            <MainHeader />
+            <TopTabs
+              items={pairs(TAB_KEYS, t.tabs)}
+              value={tab}
+              onChange={(k) =>
+                router.setParams(k === 'routine' ? { tab: 'routine' } : { tab: undefined })
               }
             />
+          </>
+        }
+        contentClassName="pt-4">
+        {tab === 'today' ? (
+          <StateGate className="" empty={<FirstDay />}>
+            <Today />
           </StateGate>
         ) : (
           <StateGate className="" skeleton="tiles" empty={<NoRoutine />}>
             <Routine />
           </StateGate>
         )}
-      </ScrollView>
+      </Screen>
       <PushPrompt />
-    </View>
+    </>
   );
 }
 
 const STEP_GO: (() => void)[] = [
   () => router.push({ pathname: '/event/new', params: { repeat: 'cycle' } }),
-  () => router.push('/my'),
   () => router.push('/parents'),
   () => router.push({ pathname: '/family', params: { tab: 'feed' } }),
 ];
 
 function FirstDay() {
   const m = useT(messages);
+  const calendar = useConnectCalendar();
+  const go = [STEP_GO[0], calendar.connect, ...STEP_GO.slice(1)];
   return (
     <View className="gap-3">
       <View className="rounded-card bg-card px-5 pb-5 pt-6">
@@ -101,7 +106,7 @@ function FirstDay() {
           <Pressable
             key={t}
             accessibilityRole="button"
-            onPress={STEP_GO[i]}
+            onPress={go[i]}
             className={cn(
               'flex-row items-center gap-3.5 px-5 py-4 active:bg-inset',
               // ds-ok: 리스트 행 구분선
@@ -122,6 +127,7 @@ function FirstDay() {
           </Pressable>
         ))}
       </ListCard>
+      {calendar.sheet}
     </View>
   );
 }

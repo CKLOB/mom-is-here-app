@@ -53,7 +53,6 @@ export function Cta({ children, icon, onPress, disabled, tone = 'accent', classN
       wrapStyle={grow ? { flex: 1, minWidth: 0 } : { alignSelf: 'stretch' }}
       className={cn(
         'h-[52px] flex-row items-center justify-center gap-1.5 rounded-cta',
-        !grow && 'w-full',
         CTA_BG[tone],
         disabled && 'opacity-35',
         face,
@@ -133,20 +132,23 @@ type ChipsProps<T extends string> = {
   items: readonly Option<T>[];
   value: T;
   onChange: (v: T) => void;
+  wrap?: boolean;
 };
 
-export function Chips<T extends string>({ items, value, onChange }: ChipsProps<T>) {
+export function Chips<T extends string>({ items, value, onChange, wrap }: ChipsProps<T>) {
+  const pills = items.map(([k, l]) => (
+    <Pill key={k} on={value === k} onPress={() => onChange(k)}>
+      {l}
+    </Pill>
+  ));
+  if (wrap) return <View className="flex-row flex-wrap gap-2 px-5 py-4">{pills}</View>;
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       className="grow-0"
       contentContainerClassName="gap-2 px-5 py-4">
-      {items.map(([k, l]) => (
-        <Pill key={k} on={value === k} onPress={() => onChange(k)}>
-          {l}
-        </Pill>
-      ))}
+      {pills}
     </ScrollView>
   );
 }
@@ -202,7 +204,14 @@ type ProgressProps = {
 export function Progress({ value, className }: ProgressProps) {
   const pct = Math.min(100, Math.max(0, value * 100));
   const bar = useAnimatedStyle(() => ({
-    width: withTiming(`${pct}%`, { duration: 360, easing: Easing.out(Easing.cubic) }),
+    transform: [
+      {
+        translateX: withTiming(`${pct - 100}%`, {
+          duration: 360,
+          easing: Easing.out(Easing.cubic),
+        }),
+      },
+    ],
   }));
   return (
     <View

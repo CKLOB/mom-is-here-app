@@ -1,3 +1,4 @@
+import type { AlarmVoice } from '@/entities/ai-voice';
 import { useStore, type MapAppId, type PhoneAgentKey } from '@/entities/demo';
 import type { ChatAction, DeviceFailReason, DeviceReport } from '@/entities/ai-chat';
 
@@ -8,7 +9,7 @@ import {
   type CartReadiness,
   type CartResult,
 } from '../lib/delivery-cart';
-import { openApp } from '../lib/open-app';
+import { namedMapApp, openApp } from '../lib/open-app';
 import { sendSms, type SmsResult } from '../lib/send-sms';
 import { removeAlarms, setAlarm, type CancelAlarmResult } from './alarm';
 import { hasContactsPermission, isPhoneAgentOn } from './capabilities';
@@ -44,7 +45,7 @@ export type Prompter = {
 
 type Outcome = { report: DeviceReport; quiet?: boolean; copied?: boolean };
 
-type Job = { actionId: number; command: DeviceCommand };
+type Job = { actionId: number; command: DeviceCommand; voice?: AlarmVoice; said?: string };
 
 const jobs: Job[] = [];
 let prompter: Prompter | null = null;
@@ -111,13 +112,17 @@ async function runContact(
   return SUCCESS;
 }
 
-async function runOpenApp(cmd: OpenAppCommand, p: Prompter): Promise<Outcome | null> {
+async function runOpenApp(
+  cmd: OpenAppCommand,
+  p: Prompter,
+  said?: string,
+): Promise<Outcome | null> {
   if (!isPhoneAgentOn('openApp')) {
     p.needSetting('openApp');
     return denied;
   }
   const isMap = cmd.app === 'MAP_ROUTE' || cmd.app === 'MAP_SEARCH';
-  let map = useStore.getState().mapApp;
+  let map = namedMapApp(said) ?? useStore.getState().mapApp;
   if (isMap && !map) {
     map = await p.pickMap();
     if (!map) return REJECTED;
@@ -155,11 +160,14 @@ async function runCart(cmd: DeliveryCartCommand, p: Prompter): Promise<Outcome |
   return { ...failed(reason), quiet: true };
 }
 
-async function execute({ actionId, command }: Job, p: Prompter): Promise<Outcome | null> {
+async function execute(
+  { actionId, command, voice, said }: Job,
+  p: Prompter,
+): Promise<Outcome | null> {
   if (isExpired(command)) return null;
   switch (command.kind) {
     case 'SET_ALARM': {
-      const r = await setAlarm(command, actionId, p.alarmTitle());
+      const r = await setAlarm(command, actionId, p.alarmTitle(), voice);
       if (r === 'SCHEDULED') return SUCCESS;
       if (r === 'FAILED') return failed();
       p.needAlarm();
@@ -173,7 +181,7 @@ async function execute({ actionId, command }: Job, p: Prompter): Promise<Outcome
     case 'CALL_CONTACT':
       return runContact(command, p);
     case 'OPEN_APP':
-      return runOpenApp(command, p);
+      return runOpenApp(command, p, said);
     case 'FILL_DELIVERY_CART':
       return runCart(command, p);
   }
@@ -207,21 +215,27 @@ export function setPrompter(next: Prompter | null) {
 
 export async function runDeviceAction(
   action: { actionId?: number | null; device?: unknown },
-  listener?: (actionId: number) => void,
+  {
+    voice,
+    said,
+    onDone,
+  }: { voice?: AlarmVoice; said?: string; onDone?: (actionId: number) => void } = {},
 ) {
   const { actionId, device } = action;
   if (actionId == null || device == null) return;
   await ledgerReady();
   if (!claim(actionId)) return;
-  if (listener) onReported(actionId, listener);
+  if (onDone) onReported(actionId, onDone);
   const command = parseDeviceCommand(device);
   if (!command) {
     await report(actionId, { result: 'FAILED' });
     return;
   }
-  jobs.push({ actionId, command });
+  jobs.push({ actionId, command, voice, said });
   void drain();
 }
 
-export const runDeviceActions = (actions?: ChatAction[]) =>
-  actions?.forEach((a) => a.status === 'WAITING_DEVICE' && void runDeviceAction(a));
+export const runDeviceActions = (actions?: ChatAction[], voice?: AlarmVoice, said?: string) =>
+  actions?.forEach(
+    (a) => a.status === 'WAITING_DEVICE' && void runDeviceAction(a, { voice, said }),
+  );

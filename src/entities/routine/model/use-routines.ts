@@ -6,13 +6,16 @@ import { tempId } from '@/shared/lib/temp-id';
 import {
   acceptCycleSuggestion,
   completeRoutine,
+  createRepeat,
   createRoutine,
   deleteRoutine,
   fetchRoutines,
   postponeRoutine,
   rejectCycleSuggestion,
+  updateRepeat,
   updateRoutine,
   type CreateRoutineBody,
+  type RepeatBody,
   type Routine,
   type UpdateRoutineBody,
 } from '../api/routine';
@@ -23,6 +26,8 @@ const CREATE_KEY = ['routines', 'create'] as const;
 const DAY = 86_400_000;
 
 type CreateInput = CreateRoutineBody & { lastDoneAt?: string; notificationEnabled?: boolean };
+
+type UpdateInput = { id: number; body: UpdateRoutineBody; repeat?: RepeatBody };
 
 export const useRoutines = () => useQuery({ queryKey: KEY, queryFn: fetchRoutines });
 
@@ -36,7 +41,7 @@ export function useRoutineActions() {
   const refresh = () =>
     Promise.all([
       qc.invalidateQueries({ queryKey: KEY }),
-      qc.invalidateQueries({ queryKey: ['calendar-month'] }),
+      qc.invalidateQueries({ queryKey: ['schedules'] }),
       qc.invalidateQueries({ queryKey: ['briefing-today'] }),
     ]);
 
@@ -55,7 +60,9 @@ export function useRoutineActions() {
   const create = useMutation({
     mutationKey: CREATE_KEY,
     mutationFn: async ({ lastDoneAt, notificationEnabled, ...body }: CreateInput) => {
-      let routine = await createRoutine(body);
+      let routine = await (body.repeatTime || body.location
+        ? createRepeat(body)
+        : createRoutine(body));
       try {
         if (lastDoneAt) routine = await completeRoutine(routine.id, lastDoneAt);
         if (notificationEnabled === false)
@@ -96,12 +103,18 @@ export function useRoutineActions() {
   });
 
   const update = useMutation({
-    mutationFn: ({ id, body }: { id: number; body: UpdateRoutineBody }) => updateRoutine(id, body),
-    onMutate: ({ id, body }) =>
+    mutationFn: async ({ id, body, repeat }: UpdateInput) => {
+      if (Object.keys(body).length) await updateRoutine(id, body);
+      if (repeat) await updateRepeat(id, repeat);
+    },
+    onMutate: ({ id, body, repeat }) =>
       optimistic(
         patch(id, (r) => ({
           ...r,
           ...body,
+          ...(repeat ? { name: repeat.title } : {}),
+          ...(repeat?.repeat === 'WEEKDAYS' ? { weekdays: repeat.weekdays, cycleDays: null } : {}),
+          ...(repeat?.repeat === 'CYCLE' ? { cycleDays: repeat.cycleDays, weekdays: [] } : {}),
           ...(body.weekdays ? { cycleDays: null } : {}),
           ...(body.cycleDays ? { weekdays: [] } : {}),
         })),

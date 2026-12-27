@@ -33,6 +33,24 @@ export type CreateRoutineBody = {
   initialCycleDays?: number;
   weekdays?: Weekday[];
   dueOn?: string;
+  repeatTime?: string;
+  location?: string;
+};
+
+export type RepeatBody = {
+  title: string;
+  repeatTime?: string;
+  location?: string;
+} & ({ repeat: 'CYCLE'; cycleDays: number } | { repeat: 'WEEKDAYS'; weekdays: Weekday[] });
+
+type SavedRepeat = {
+  id: number;
+  title: string;
+  date: string;
+  cycleDays: number | null;
+  weekdays: Weekday[] | null;
+  category: RoutineCategory | null;
+  repeatTime: string | null;
 };
 
 export type UpdateRoutineBody = {
@@ -46,6 +64,34 @@ export const fetchRoutines = () => request<Routine[]>('/v1/routines');
 
 export const createRoutine = (body: CreateRoutineBody) =>
   request<Routine>('/v1/routines', { method: 'POST', body });
+
+const repeatOf = (body: CreateRoutineBody): RepeatBody => {
+  const common = { title: body.name, repeatTime: body.repeatTime, location: body.location };
+  return body.weekdays
+    ? { ...common, repeat: 'WEEKDAYS', weekdays: body.weekdays }
+    : { ...common, repeat: 'CYCLE', cycleDays: body.initialCycleDays ?? 1 };
+};
+
+export async function createRepeat(body: CreateRoutineBody): Promise<Routine> {
+  const saved = await request<SavedRepeat>('/v1/schedules', {
+    method: 'POST',
+    body: { ...repeatOf(body), category: body.category },
+  });
+  return {
+    id: saved.id,
+    name: saved.title,
+    category: saved.category ?? body.category,
+    cycleDays: saved.cycleDays,
+    weekdays: saved.weekdays ?? [],
+    source: 'ESTIMATED',
+    nextDueAt: new Date(`${saved.date}T${saved.repeatTime ?? '18:00'}:00+09:00`).toISOString(),
+    createdAt: new Date().toISOString(),
+    notificationEnabled: true,
+  };
+}
+
+export const updateRepeat = (id: number, body: RepeatBody) =>
+  request<SavedRepeat>(`/v1/schedules/REPEAT/${id}`, { method: 'PUT', body });
 
 export const updateRoutine = (id: number, body: UpdateRoutineBody) =>
   request<Routine>(`/v1/routines/${id}`, { method: 'PATCH', body });

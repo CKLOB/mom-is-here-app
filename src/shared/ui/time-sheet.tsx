@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useT } from '@/shared/lib/i18n';
-import { Cta, Pill, Sheet, Text } from '@/shared/ui';
 
-import { messages } from './messages';
+import { Cta, Pill } from './controls';
+import { uiMessages } from './messages';
+import { Sheet } from './overlay';
+import { Text } from './text';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
 const MINUTES = ['00', '10', '20', '30', '40', '50'];
@@ -18,7 +20,7 @@ type Props = {
 };
 
 export function TimeSheet({ visible, title, value, onSave, onClose }: Props) {
-  const t = useT(messages);
+  const t = useT(uiMessages);
   const [h0, m0] = value.split(':');
   const [h, setH] = useState(h0 ?? '00');
   const [m, setM] = useState(m0 ?? '00');

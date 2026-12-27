@@ -26,7 +26,7 @@ export function useLifePatternActions() {
   const refreshRoutines = () =>
     Promise.all([
       qc.invalidateQueries({ queryKey: ['routines'] }),
-      qc.invalidateQueries({ queryKey: ['calendar-month'] }),
+      qc.invalidateQueries({ queryKey: ['schedules'] }),
       qc.invalidateQueries({ queryKey: ['briefing-today'] }),
     ]);
 

@@ -3,9 +3,10 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
-import { useConversation } from '@/entities/ai-chat';
-import { usePermInfo, useStore, useTerms, type PermKey } from '@/entities/demo';
+import { useConversation, useUpdateWebSearch, useWebSearch } from '@/entities/ai-chat';
+import { usePermInfo, useAppStore, useTerms, type PermKey } from '@/entities/demo';
 import { deleteAccount, signOut } from '@/features/auth';
+import { clearAlarmVoices } from '@/features/phone-agent';
 import { unregisterPushTokens } from '@/features/push-token';
 import { cn } from '@/shared/lib/cn';
 import { useLangStore, useT, type LangPreference } from '@/shared/lib/i18n';
@@ -48,7 +49,7 @@ const pairs = <K extends string>(keys: readonly K[], labels: Record<K, string>) 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/my'));
 
 export function SettingsPage() {
-  const s = useStore();
+  const s = useAppStore();
   const t = useT(messages);
   const permInfo = usePermInfo();
   const terms = useTerms();
@@ -60,6 +61,8 @@ export function SettingsPage() {
     ...LANG_NAMES,
   ];
   const queryClient = useQueryClient();
+  const webSearch = useWebSearch().data;
+  const updateWebSearch = useUpdateWebSearch();
   const [sheet, setSheet] = useState<SheetKind | null>(null);
   const { height } = useWindowDimensions();
   const [leaveText, setLeaveText] = useState('');
@@ -96,6 +99,26 @@ export function SettingsPage() {
             <Toggle label={t.consents[k][0]} on={s.consents[k]} onChange={() => toggleConsent(k)} />
           </View>
         ))}
+        {webSearch?.available && (
+          // ds-ok: 리스트 행 구분선
+          <View className="flex-row items-center gap-3 border-t border-divider px-5 py-4">
+            <View className="flex-1">
+              <Text weight="medium">{t.webSearch}</Text>
+              <Text variant="sub" tone="text3">
+                {t.webSearchSub}
+              </Text>
+            </View>
+            <Toggle
+              label={t.webSearch}
+              on={webSearch.enabled}
+              onChange={() =>
+                updateWebSearch.mutate(!webSearch.enabled, {
+                  onError: () => s.showToast(t.webSearchFailed),
+                })
+              }
+            />
+          </View>
+        )}
         <LinkRow title={t.voiceData} sub={t.voiceDataSub} onPress={() => go('/my/voice')} divider />
         <LinkRow title={t.cloneVoice} onPress={() => go('/family/clone')} divider />
         <LinkRow
@@ -153,6 +176,7 @@ export function SettingsPage() {
           <Text weight="medium">{t.theme}</Text>
         </View>
         <Chips
+          wrap
           items={pairs(THEME_KEYS, t.themes)}
           value={s.theme}
           onChange={(v) => s.set({ theme: v })}
@@ -163,6 +187,7 @@ export function SettingsPage() {
             {t.fontSize}
           </Text>
           <Chips
+            wrap
             items={pairs(FONT_KEYS, t.fontScales)}
             value={s.fontScale}
             onChange={(v) => s.set({ fontScale: v })}
@@ -176,7 +201,7 @@ export function SettingsPage() {
           <Text weight="medium" className="px-5 pt-4">
             {t.language}
           </Text>
-          <Chips items={langItems} value={langPreference} onChange={setLangPreference} />
+          <Chips wrap items={langItems} value={langPreference} onChange={setLangPreference} />
         </View>
       </View>
 
@@ -228,6 +253,7 @@ export function SettingsPage() {
               {t.demoHint}
             </Text>
             <Chips
+              wrap
               items={pairs(DEMO_KEYS, t.demoStates)}
               value={s.demoState}
               onChange={(v) => {
@@ -277,6 +303,7 @@ export function SettingsPage() {
               close();
               // 서버가 토큰을 지우려면 로그인 상태여야 해서 로그아웃보다 먼저 한다
               await unregisterPushTokens();
+              await clearAlarmVoices();
               await signOut(s.loginProvider);
               queryClient.clear();
               useConversation.getState().clear();
@@ -320,6 +347,7 @@ export function SettingsPage() {
                 s.showToast(t.leaveFailed);
                 return;
               }
+              await clearAlarmVoices();
               close();
               queryClient.clear();
               useConversation.getState().clear();

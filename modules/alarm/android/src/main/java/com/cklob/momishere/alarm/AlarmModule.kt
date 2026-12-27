@@ -16,6 +16,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
 import expo.modules.interfaces.permissions.PermissionsResponseListener
+import java.io.File
 
 class ScheduleOptions : Record {
   @Field
@@ -62,14 +63,20 @@ class AlarmModule : Module() {
       if (options.id.isBlank() || options.at <= System.currentTimeMillis()) {
         throw CodedException("FAILED", "Invalid alarm", null)
       }
+      val sound = options.soundPath
+        ?.let { Uri.parse(it).path }
+        ?.let { AlarmStore.importSound(ctx, File(it)) }
       val entry = AlarmEntry(
         id = options.id,
         at = options.at.toLong(),
         title = options.title,
         snoozeMinutes = options.snoozeMinutes.coerceIn(1, 60),
-        soundPath = options.soundPath
+        soundPath = sound
       )
-      if (!AlarmScheduler.schedule(ctx, entry)) throw CodedException("FAILED", "Could not schedule alarm", null)
+      if (!AlarmScheduler.schedule(ctx, entry)) {
+        sound?.let { File(it).delete() }
+        throw CodedException("FAILED", "Could not schedule alarm", null)
+      }
       Unit
     }
 
@@ -81,7 +88,15 @@ class AlarmModule : Module() {
       val now = System.currentTimeMillis()
       AlarmStore.all(context)
         .filter { it.at > now }
-        .map { mapOf("id" to it.id, "at" to it.at.toDouble(), "title" to it.title) }
+        .map { mapOf("id" to it.id, "at" to it.at.toDouble(), "title" to it.title, "voice" to (AlarmStore.soundFile(it) != null)) }
+    }
+
+    AsyncFunction("clearSound") { id: String ->
+      AlarmStore.clearSound(context, id)
+    }
+
+    AsyncFunction("clearSounds") {
+      AlarmStore.clearSounds(context)
     }
   }
 

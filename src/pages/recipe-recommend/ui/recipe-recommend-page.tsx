@@ -317,6 +317,7 @@ export function RecipeRecommendPage() {
             {t.timeTitle}
           </Text>
           <Chips
+            wrap
             items={TIMES.map((k) => [k, k === 'any' ? t.anyTime : t.within(Number(k))] as const)}
             value={time}
             onChange={setTime}

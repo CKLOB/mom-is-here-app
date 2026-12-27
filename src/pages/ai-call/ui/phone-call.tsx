@@ -183,6 +183,31 @@ export function PhoneTalkButton({
   );
 }
 
+export function PhoneLink({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <PressableScale
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      onPress={onPress}
+      scaleTo={0.95}
+      className="max-w-full rounded-chip">
+      <View
+        className="h-10 flex-row items-center gap-2 rounded-chip px-4"
+        style={{ backgroundColor: GLASS }}>
+        <Text
+          variant="sub"
+          weight="medium"
+          numberOfLines={1}
+          className="shrink"
+          style={{ color: FG }}>
+          {label}
+        </Text>
+        <Icon name="chevronRight" size={18} color={FG} />
+      </View>
+    </PressableScale>
+  );
+}
+
 export function PhoneChip({
   label,
   on,

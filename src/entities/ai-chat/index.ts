@@ -26,3 +26,4 @@ export {
 } from './model/use-wake-up-proposal';
 export { useConversations, useDeleteConversation } from './model/use-conversations';
 export { type ConversationSummary } from './api/ai-chat';
+export { useUpdateWebSearch, useWebSearch } from './model/use-web-search';

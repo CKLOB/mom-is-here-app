@@ -105,7 +105,7 @@ function TipForm({ tip }: { tip?: MyTipItem }) {
             <Text variant="meta" tone="text3" className="px-5 pt-5">
               {t.category}
             </Text>
-            <Chips items={categories} value={cat} onChange={setCat} />
+            <Chips wrap items={categories} value={cat} onChange={setCat} />
           </View>
           <View className="rounded-card bg-card p-2">
             <TextInput
@@ -132,7 +132,7 @@ function TipForm({ tip }: { tip?: MyTipItem }) {
             <Text variant="meta" tone="text3" className="px-5 pt-5">
               {t.source}
             </Text>
-            <Chips items={sources} value={src} onChange={setSrc} />
+            <Chips wrap items={sources} value={src} onChange={setSrc} />
           </View>
           <Text variant="meta" tone="text3" className="px-1">
             {t.note}

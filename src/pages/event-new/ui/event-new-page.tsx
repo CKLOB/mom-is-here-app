@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useCreateEvent, useUpdateEvent } from '@/entities/calendar';
-import { useStore } from '@/entities/demo';
+import { useAppStore } from '@/entities/demo';
 import {
   CYCLE_DAYS,
   DEFAULT_CYCLE_DAYS,
+  RepeatTimeField,
   WEEKDAYS,
   cycleLabel,
   useRoutineActions,
@@ -17,12 +18,22 @@ import {
 } from '@/entities/routine';
 import { ApiError } from '@/shared/api';
 import { useT } from '@/shared/lib/i18n';
-import { AppBar, BottomCTA, Cta, Field, Note, Pill, Screen, Text, Toggle } from '@/shared/ui';
+import {
+  AppBar,
+  BottomCTA,
+  Cta,
+  Field,
+  Note,
+  Pill,
+  Screen,
+  Text,
+  TimeSheet,
+  Toggle,
+} from '@/shared/ui';
 
 import { dateKey, parseDate } from './date';
 import { DateSheet } from './date-sheet';
 import { messages } from './messages';
-import { TimeSheet } from './time-sheet';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -33,6 +44,10 @@ type Picker = 'startDate' | 'startTime' | 'endDate' | 'endTime';
 const REPEATS = ['none', 'cycle', 'weekdays'] as const;
 type Repeat = (typeof REPEATS)[number];
 const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+const PLACE_MAX = 100;
+const EVENT_TITLE_MAX = 100;
+const REPEAT_TITLE_MAX = 50;
 
 const CATEGORY_HINTS: [RegExp, RoutineCategory][] = [
   [/빨래|세탁|수건|이불|laundry|wash|洗濯/i, 'LAUNDRY'],
@@ -75,11 +90,19 @@ function initial(p: EventParams) {
     };
   }
   const day = p.date && DAY_RE.test(p.date) ? p.date : dateKey(new Date());
-  return { allDay: false, startDate: day, startTime: '19:00', endDate: day, endTime: '20:00' };
+  const now = new Date();
+  const hour = day === dateKey(now) ? Math.min(now.getHours() + 1, 23) : 19;
+  return {
+    allDay: false,
+    startDate: day,
+    startTime: `${pad(hour)}:00`,
+    endDate: day,
+    endTime: hour === 23 ? '23:59' : `${pad(hour + 1)}:00`,
+  };
 }
 
 export function EventNewPage() {
-  const s = useStore();
+  const s = useAppStore();
   const t = useT(messages);
   const params = useLocalSearchParams<EventParams>();
   const editId = params.id ? Number(params.id) : null;
@@ -100,6 +123,7 @@ export function EventNewPage() {
   const fromChat = params.from === 'chat';
   const toggleDay = (d: Weekday) =>
     setDays((list) => (list.includes(d) ? list.filter((x) => x !== d) : [...list, d]));
+  const [repeatTime, setRepeatTime] = useState<string | null>(null);
   const [place, setPlace] = useState(params.location ?? '');
   const [open, setOpen] = useState<Picker | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
@@ -115,16 +139,25 @@ export function EventNewPage() {
     setSheetKey((n) => n + 1);
     setOpen(p);
   };
-  const setStartDate = (v: string) =>
-    setForm((f) => ({ ...f, startDate: v, endDate: f.endDate < v ? v : f.endDate }));
+  const moveStart = (to: { startDate?: string; startTime?: string }) =>
+    setForm((f) => {
+      const next = { ...f, ...to };
+      const length =
+        parseDate(f.endDate, f.endTime).getTime() - parseDate(f.startDate, f.startTime).getTime();
+      const end = new Date(
+        parseDate(next.startDate, next.startTime).getTime() + (length > 0 ? length : HOUR_MS),
+      );
+      return { ...next, endDate: dateKey(end), endTime: hhmm(end) };
+    });
 
   const addRepeating = () => {
-    const name = title.trim();
+    const name = title.trim().slice(0, REPEAT_TITLE_MAX);
     const category = guessCategory(name);
     const first = parseDate(form.startDate);
+    const detail = { repeatTime: repeatTime ?? undefined, location: place.trim() || undefined };
     if (repeat === 'weekdays') {
       createRoutine
-        .mutateAsync({ name, category, weekdays: days })
+        .mutateAsync({ name, category, weekdays: days, ...detail })
         .catch(() => s.showToast(t.addFailed));
       s.showToast(t.addedWeekly(weekdaysLabel(days)));
     } else {
@@ -132,7 +165,7 @@ export function EventNewPage() {
         Math.min(Date.now(), first.getTime() - cycle * DAY_MS + 12 * 3_600_000),
       ).toISOString();
       createRoutine
-        .mutateAsync({ name, category, initialCycleDays: cycle, lastDoneAt })
+        .mutateAsync({ name, category, initialCycleDays: cycle, lastDoneAt, ...detail })
         .catch(() => s.showToast(t.addFailed));
       s.showToast(t.addedCycle(cycleLabel(cycle)));
     }
@@ -232,6 +265,8 @@ export function EventNewPage() {
               value={title}
               onChangeText={setTitle}
               placeholder={t.eventPlaceholder}
+              autoFocus={editId === null && !title}
+              maxLength={repeating ? REPEAT_TITLE_MAX : EVENT_TITLE_MAX}
             />
             {editId === null && (
               <>
@@ -281,9 +316,14 @@ export function EventNewPage() {
               </>
             )}
             {repeating && (
-              <Text variant="sub" tone="text3" className="mt-3">
-                {t.repeatNote}
-              </Text>
+              <>
+                <View className="mt-5">
+                  <RepeatTimeField value={repeatTime} onChange={setRepeatTime} />
+                </View>
+                <Text variant="sub" tone="text3" className="mt-3">
+                  {t.repeatNote}
+                </Text>
+              </>
             )}
             {!repeating && (
               <>
@@ -304,16 +344,17 @@ export function EventNewPage() {
                     {t.endBeforeStart}
                   </Text>
                 )}
-                <View className="mt-5">
-                  <Field
-                    label={t.place}
-                    value={place}
-                    onChangeText={setPlace}
-                    placeholder={t.placePlaceholder}
-                  />
-                </View>
               </>
             )}
+            <View className="mt-5">
+              <Field
+                label={t.place}
+                value={place}
+                onChangeText={setPlace}
+                placeholder={t.placePlaceholder}
+                maxLength={PLACE_MAX}
+              />
+            </View>
           </View>
         </View>
       </Screen>
@@ -322,8 +363,9 @@ export function EventNewPage() {
         visible={open === 'startDate' || open === 'endDate'}
         title={open === 'endDate' ? t.endDate : t.startDate}
         value={sheetDate}
+        min={open === 'endDate' ? form.startDate : undefined}
         onSave={(v) =>
-          open === 'endDate' ? setForm((f) => ({ ...f, endDate: v })) : setStartDate(v)
+          open === 'endDate' ? setForm((f) => ({ ...f, endDate: v })) : moveStart({ startDate: v })
         }
         onClose={() => setOpen(null)}
       />
@@ -333,7 +375,7 @@ export function EventNewPage() {
         title={open === 'endTime' ? t.endTime : t.startTime}
         value={sheetTime}
         onSave={(v) =>
-          setForm((f) => (open === 'endTime' ? { ...f, endTime: v } : { ...f, startTime: v }))
+          open === 'endTime' ? setForm((f) => ({ ...f, endTime: v })) : moveStart({ startTime: v })
         }
         onClose={() => setOpen(null)}
       />

@@ -13,6 +13,7 @@ import { openDeliveryCartSettings } from '../lib/delivery-cart';
 import { deviceMessages } from '../lib/messages';
 import { MAP_APPS } from '../lib/open-app';
 import { sendsDirectly } from '../lib/send-sms';
+import { checkAlarmVoices } from '../model/alarm-voice';
 import type { DeliveryCartCommand } from '../model/commands';
 import { flushReports } from '../model/report';
 import { setPrompter, type Prompter } from '../model/runner';
@@ -116,7 +117,10 @@ export function DeviceRunnerHost() {
       },
     };
 
-    const flush = () => void flushReports().then((sent) => sent && refresh());
+    const flush = () => {
+      void flushReports().then((sent) => sent && refresh());
+      void checkAlarmVoices();
+    };
     setPrompter(prompter);
     flush();
     const sub = AppState.addEventListener('change', (s) => s === 'active' && flush());

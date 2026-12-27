@@ -6,6 +6,8 @@ struct ScheduleAlarmOptions: Record {
   @Field var title: String = ""
   @Field var snoozeMinutes: Int = 5
   @Field var soundPath: String? = nil
+  @Field var stopLabel: String? = nil
+  @Field var snoozeLabel: String? = nil
 }
 
 final class AlarmNoPermissionException: Exception {
@@ -40,6 +42,14 @@ public class AlarmModule: Module {
 
     AsyncFunction("cancel") { (id: String) async throws in
       try AlarmBridge.cancel(id)
+    }
+
+    AsyncFunction("clearSound") { (id: String) -> Void in
+      AlarmStore.clearSound(id)
+    }
+
+    AsyncFunction("clearSounds") { () -> Void in
+      AlarmStore.clearSounds()
     }
 
     AsyncFunction("list") { () async -> [[String: Any]] in

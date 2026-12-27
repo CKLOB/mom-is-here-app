@@ -83,6 +83,7 @@ export function CheckInSettingsPage() {
           {t.howOften}
         </Text>
         <Chips
+          wrap
           items={CYCLES.map((k) => [k, t.cycles[k]] as const)}
           value={checkIn.cycle}
           onChange={(v) => checkIn.enabled && change({ cycle: v })}
@@ -91,6 +92,7 @@ export function CheckInSettingsPage() {
           {t.when}
         </Text>
         <Chips
+          wrap
           items={SLOTS.map((k) => [k, t.slots[k]] as const)}
           value={checkIn.slot}
           onChange={(v) => checkIn.enabled && change({ slot: v })}

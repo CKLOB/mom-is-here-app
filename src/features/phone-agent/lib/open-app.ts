@@ -18,9 +18,31 @@ const TAXI_INSTALL =
 export const MAP_APPS: readonly MapAppId[] =
   Platform.OS === 'ios' ? ['naver', 'kakao', 'google', 'apple'] : ['naver', 'kakao', 'google'];
 
+const MAP_NAMES: Record<MapAppId, RegExp> = {
+  naver: /네이버|naver|ネイバー/i,
+  kakao: /카카오|kakao|カカオ/i,
+  google: /구글|google|グーグル/i,
+  apple: /애플|apple|アップル/i,
+};
+const MAP_WORD = /지도|맵|map|地図|マップ/i;
+
+export const namedMapApp = (said?: string): MapAppId | null => {
+  if (!said || !MAP_WORD.test(said)) return null;
+  const named = MAP_APPS.filter((id) => MAP_NAMES[id].test(said));
+  return named.length === 1 ? named[0] : null;
+};
+
+const MAP_HOME: Record<MapAppId, string[]> = {
+  naver: [`nmap://map?appname=${APP_NAME}`, 'https://map.naver.com/'],
+  kakao: ['kakaomap://open', 'https://map.kakao.com/'],
+  google: ['https://www.google.com/maps/@?api=1&map_action=map'],
+  apple: ['maps://'],
+};
+
 const mapLinks = (app: MapAppId, cmd: OpenAppCommand): string[] => {
   const route = cmd.app === 'MAP_ROUTE';
-  const q = (route ? cmd.destination : cmd.query) ?? cmd.query ?? cmd.destination ?? '';
+  const q = (route ? cmd.destination : cmd.query) ?? cmd.query ?? cmd.destination;
+  if (!q) return MAP_HOME[app];
   switch (app) {
     case 'naver':
       return [
@@ -55,7 +77,7 @@ export async function openApp(
   mapApp: MapAppId,
   formatTrain: (t: TrainQuery) => string,
 ): Promise<OpenResult> {
-  const q = cmd.query ?? cmd.destination ?? '';
+  const q = cmd.query ?? cmd.destination;
   switch (cmd.app) {
     case 'MAP_ROUTE':
     case 'MAP_SEARCH':
@@ -66,9 +88,13 @@ export async function openApp(
       return res;
     }
     case 'VIDEO':
-      return tryOpen([`https://www.youtube.com/results?search_query=${enc(q)}`]);
+      return tryOpen([
+        q ? `https://www.youtube.com/results?search_query=${enc(q)}` : 'https://www.youtube.com/',
+      ]);
     case 'SHOPPING':
-      return tryOpen([`https://www.coupang.com/np/search?q=${enc(q)}`]);
+      return tryOpen([
+        q ? `https://www.coupang.com/np/search?q=${enc(q)}` : 'https://www.coupang.com/',
+      ]);
     case 'TRAIN': {
       const summary = cmd.train ? formatTrain(cmd.train) : '';
       const copied =

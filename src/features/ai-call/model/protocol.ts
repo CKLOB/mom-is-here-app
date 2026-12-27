@@ -15,12 +15,22 @@ export type Problem = {
 
 export type DeviceMessage = { actionId: number; device: unknown };
 
+export type WebSource = { title: string; url: string };
+
+const MAX_SOURCES = 3;
+
+const isWebSource = (s: unknown): s is WebSource => {
+  const { title, url } = (s ?? {}) as Partial<WebSource>;
+  return typeof title === 'string' && typeof url === 'string' && /^https?:\/\//i.test(url);
+};
+
 export type ServerMessage =
   | { type: 'listening' }
   | { type: 'interrupt' }
   | { type: 'latency'; sttFinalToFirstAudioMs: number }
   | { type: 'summary'; summary: string; taskCandidates: TaskCandidate[] }
   | ({ type: 'device' } & DeviceMessage)
+  | { type: 'sources'; sources: WebSource[] }
   | { type: 'error'; problem: Problem };
 
 export function parseServerMessage(text: string): ServerMessage | null {
@@ -52,6 +62,13 @@ export function parseServerMessage(text: string): ServerMessage | null {
       return typeof m.actionId === 'number' && m.device
         ? { type: 'device', actionId: m.actionId, device: m.device }
         : null;
+    case 'sources':
+      return {
+        type: 'sources',
+        sources: Array.isArray(m.sources)
+          ? m.sources.filter(isWebSource).slice(0, MAX_SOURCES)
+          : [],
+      };
     case 'error': {
       const p = m.problem as Problem | undefined;
       return p && typeof p.status === 'number' ? { type: 'error', problem: p } : null;

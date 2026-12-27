@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
-import { Icon, Sheet, Text } from '@/shared/ui';
+import { Icon, MonthGrid, Sheet, Text } from '@/shared/ui';
 
 import { dateKey, parseDate } from './date';
 import { dateSheetMessages } from './messages';
@@ -14,22 +14,22 @@ type Props = {
   visible: boolean;
   title: string;
   value: string;
+  min?: string;
   onSave: (v: string) => void;
   onClose: () => void;
 };
 
-export function DateSheet({ visible, title, value, onSave, onClose }: Props) {
+export function DateSheet({ visible, title, value, min, onSave, onClose }: Props) {
   const t = useT(dateSheetMessages);
   const init = parseDate(value);
   const [ym, setYm] = useState({ year: init.getFullYear(), month: init.getMonth() });
   const now = new Date();
   const offset = (ym.year - now.getFullYear()) * 12 + ym.month - now.getMonth();
-  const firstDow = new Date(ym.year, ym.month, 1).getDay();
-  const lastDay = new Date(ym.year, ym.month + 1, 0).getDate();
-  const cells = [
-    ...Array.from({ length: firstDow }, () => null),
-    ...Array.from({ length: lastDay }, (_, i) => i + 1),
-  ];
+  const keyOf = (d: number) => dateKey(new Date(ym.year, ym.month, d));
+  const dayIn = (key: string) => {
+    const d = parseDate(key);
+    return d.getFullYear() === ym.year && d.getMonth() === ym.month ? d.getDate() : undefined;
+  };
   const move = (delta: number) => {
     const d = new Date(ym.year, ym.month + delta, 1);
     setYm({ year: d.getFullYear(), month: d.getMonth() });
@@ -68,39 +68,20 @@ export function DateSheet({ visible, title, value, onSave, onClose }: Props) {
           })}
         </View>
       </View>
-      <View className="mt-4 flex-row">
-        {t.week.map((w) => (
-          <Text key={w} variant="meta" tone="text3" className="flex-1 pb-2 text-center">
-            {w}
-          </Text>
-        ))}
-      </View>
-      <View className="flex-row flex-wrap gap-y-1">
-        {cells.map((d, i) => {
-          const key = d === null ? '' : dateKey(new Date(ym.year, ym.month, d));
-          const on = key === value;
-          return (
-            <View key={d === null ? 'x' + i : d} className="w-[14.2857%] items-center">
-              {d !== null && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => {
-                    onSave(key);
-                    onClose();
-                  }}
-                  className={cn(
-                    'h-11 w-10 items-center justify-center rounded-inset active:bg-inset',
-                    on && 'bg-toast',
-                  )}>
-                  <Text weight={on ? 'semibold' : undefined} tone={on ? 'onAccent' : 'text1'}>
-                    {d}
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-          );
-        })}
+      <View className="mt-3">
+        <MonthGrid
+          year={ym.year}
+          month={ym.month + 1}
+          week={t.week}
+          selected={dayIn(value)}
+          today={dayIn(dateKey(now))}
+          disabled={(d) => !!min && keyOf(d) < min}
+          dayLabel={(d) => `${t.monthTitle(ym.year, ym.month + 1)} ${d}`}
+          onSelect={(d) => {
+            onSave(keyOf(d));
+            onClose();
+          }}
+        />
       </View>
     </Sheet>
   );

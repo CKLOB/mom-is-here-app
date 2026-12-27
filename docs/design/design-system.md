@@ -60,28 +60,32 @@
 
 ## 4. 화면 골격
 
-| 필요한 것                           | 쓸 것                                                                               |
-| ----------------------------------- | ----------------------------------------------------------------------------------- |
-| 화면 바탕                           | `Screen` (page 면, 안전 영역, `header`/`footer` 고정)                               |
-| 메인 탭 골격                        | `BrandHeader` → `TopTabs` → `Chips` → `Banner` → `Hero` → `TileGrid` + `Tile`       |
-| 상세 화면 골격                      | `AppBar` → `StepCard` 또는 `Hero` → `SectionTitle` + `ListCard`/`Row` → `BottomCTA` |
-| 단계형 흐름 (가입·인터뷰·촬영·완료) | `StepCard` (일러스트 96 → Title → 설명 → 카드 안 조작)                              |
-| 입력                                | `Field`, `TextArea` (inset 면, 포커스 외곽선 없음, 오류일 때만 빨간 외곽선)         |
-| 선택 칩                             | `Pill`, `Chips` (선택 = 진한 채움, 나머지 = 1px 외곽선)                             |
-| 주 행동 / 보조 버튼                 | `Cta` (전체 폭) · `Cta tone="fill"` · `MiniBtn` (카드 안)                           |
-| 체크·스위치·진행률                  | `Check`, `Toggle`, `Progress`                                                       |
-| 리스트 아이콘 / 사람                | `IconDot` (무채색 원), `Avatar` (엄빠 AI만 캐릭터)                                  |
-| 안내 상자 / 태그                    | `Note`, `Tag`                                                                       |
-| 바텀시트 / 토스트                   | `Sheet`, `Toast`                                                                    |
-| 누를 수 있는 면 (직접 만들 때)      | `PressableScale` (눌리면 살짝 작아지고 튕기며 돌아온다)                             |
-| 단계 바꾸기 / 단계 진행 막대        | `StepSwap`, `StepBar`                                                               |
-| 키보드 피하기 (Screen 밖에서)       | `KeyboardAvoid` (Screen은 이미 피한다)                                              |
-| 빈·오류·로딩                        | `EmptyState`, `ErrorState`, `Skeleton`                                              |
+| 필요한 것                           | 쓸 것                                                                                          |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 화면 바탕                           | `Screen` (page 면, 안전 영역, `header`/`footer` 고정)                                          |
+| 메인 탭 골격                        | `BrandHeader` → `TopTabs` → `Chips` → `Banner` → `Hero` → `TileGrid` + `Tile`                  |
+| 상세 화면 골격                      | `AppBar` → `StepCard` 또는 `Hero` → `SectionTitle` + `ListCard`/`Row` → `BottomCTA`            |
+| 단계형 흐름 (가입·인터뷰·촬영·완료) | `StepCard` (일러스트 96 → Title → 설명 → 카드 안 조작)                                         |
+| 입력                                | `Field`, `TextArea` (inset 면, 포커스 외곽선 없음, 오류일 때만 빨간 외곽선)                    |
+| 선택 칩                             | `Pill`, `Chips` (선택 = 진한 채움, 나머지 = 1px 외곽선)                                        |
+| 주 행동 / 보조 버튼                 | `Cta` (전체 폭) · `Cta tone="fill"` · `MiniBtn` (카드 안)                                      |
+| 달력                                | `MonthGrid` (선택한 날 = 진한 원, 오늘 = 강조색 글자, 일정 있는 날 = 아래 점)                  |
+| 체크·스위치·진행률                  | `Check`, `Toggle`, `Progress`                                                                  |
+| 리스트 아이콘 / 사람                | `IconDot` (무채색 원), `Avatar` (엄빠 AI만 캐릭터)                                             |
+| 안내 상자 / 태그                    | `Note`, `Tag`                                                                                  |
+| 바텀시트 / 토스트                   | `Sheet`, `Toast`                                                                               |
+| 누를 수 있는 면 (직접 만들 때)      | `PressableScale` (눌리면 살짝 작아지고 튕기며 돌아온다)                                        |
+| 단계 바꾸기 / 단계 진행 막대        | `StepSwap`, `StepBar`                                                                          |
+| 키보드 피하기 (Screen 밖에서)       | `KeyboardFooter` + `useBottomGap`, 대화 목록은 `KeyboardChatScrollView` (Screen은 이미 피한다) |
+| 빈·오류·로딩                        | `EmptyState`, `ErrorState`, `Skeleton`                                                         |
 
 - 헤더: 왼쪽 워드마크(`Logo`), 오른쪽 알림 벨. 메인 탭에는 페이지 제목이 없다.
 - `BrandHeader`·`TopTabs`·`Chips`는 좌우 여백이 화면 폭 기준(20)이라 `Screen`의 `header`에 둔다. 본문(여백 16) 안에 넣으면 줄이 어긋난다.
 - `Cta`·`MiniBtn` 라벨은 문자열만 받는다. 아이콘은 `icon` prop으로 넘긴다. `Hero` 제목도 문자열이다(줄바꿈은 `
 `).
+- 매일 보는 목록이 있는 화면(생활 > 오늘)은 `Hero` 대신 한 줄 카드(일러스트 56 + 제목 + 설명)를 써서 목록이 첫 화면에 보이게 한다.
+- 서버에서 취소할 수 없는 완료·빼기·삭제는 `@/features/undo`의 `holdWithUndo`로 보낸다. 토스트에 "되돌리기"가 나오고, 시간이 지나거나 앱을 벗어나면 저장한다.
+- 카드 안의 `Chips`에는 `wrap`을 준다. 넘치면 잘리지 않고 다음 줄로 내려간다. 헤더와 필터 줄은 옆으로 넘기는 기본값을 쓴다.
 - `Tile`은 `TileGrid` 안에 둔다. 칸 폭은 `TileGrid`가 정한다.
 - 하단 탭: 선택은 채움 아이콘(`homeFill`), 나머지는 외곽선 아이콘 + 흐린 글자. 강조색은 쓰지 않는다.
 - 히어로: 작은 흐린 날짜 → 2~3줄 제목 → 가운데 큰 일러스트 + 은은한 원형 빛 → 카드 안 전체 폭 CTA.
@@ -92,7 +96,7 @@
 - 스프링 값은 `spring`(`src/shared/config/metrics.ts`)만 쓴다: `press`·`release`(누름), `sheet`(시트 등장), `snap`(드래그를 놓았을 때·토글). 화면마다 새 숫자를 만들지 않는다.
 - 누를 수 있는 면은 투명도(`active:opacity`) 대신 크기로 반응한다. `Cta`·`MiniBtn`·`Pill`·`Check`·`Banner`·`Tile`은 이미 `PressableScale`이다. 넓은 면일수록 `scaleTo`를 1에 가깝게 (버튼 0.97, 카드 0.98, 칩 0.93).
 - 리스트 행(`Row`)은 크기 대신 배경(`active:bg-inset`)으로 반응한다.
-- 키보드: `Screen`이 키보드 높이를 프레임마다 받아 본문과 `footer`를 같이 올리고, `BottomCTA`는 홈 인디케이터 여백을 줄여 버튼이 키보드 바로 위(12)에 붙는다. 화면에서 `KeyboardAvoidingView`로 다시 감싸지 않는다 (두 번 올라간다).
+- 키보드: `react-native-keyboard-controller`로 키보드와 같은 애니메이션에 맞춰 움직인다. `Screen`의 `footer`와 `BottomCTA`는 여백이 아니라 위치 이동(`translateY`)으로 키보드와 함께 출발하고 함께 멈춘다. 키보드에 맞춰 `padding`·`height`를 바꾸지 않는다 (iOS에서 어긋난다). 화면에서 `KeyboardAvoidingView`로 다시 감싸지 않는다 (두 번 올라간다). 하단 탭은 키보드 뒤에 그대로 두고 숨기지 않는다.
 - 바텀시트: 스프링으로 올라오고, 아래로 끌면 따라오다 놓으면 닫히거나 제자리로 튕긴다. 위로 끌면 고무줄처럼 조금만 늘어난다. 시트 안에 세로 스크롤이 있으면 `dragArea="handle"`.
 - 작은 아이콘 버튼(44 미만)은 `hitSlop`으로 터치 영역을 44 이상으로 맞춘다.
 - OS의 '동작 줄이기'가 켜져 있으면 누름·시트 스프링을 건너뛴다.

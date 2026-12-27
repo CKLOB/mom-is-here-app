@@ -389,7 +389,7 @@ type Props = {
 export function Illust({ name, size = 96, glow }: Props) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const colors = useThemeColors();
-  const width = size * 1.5;
+  const width = glow ? size * 1.5 : size;
   const height = size * 1.15;
 
   return (
@@ -414,7 +414,7 @@ export function Illust({ name, size = 96, glow }: Props) {
           />
         </Svg>
       )}
-      <Svg viewBox="0 0 120 120" width={size} height={size}>
+      <Svg viewBox="0 0 120 120" width={size} height={size} style={{ position: 'relative' }}>
         <Defs id={id} />
         <Ellipse cx="60" cy="108" rx="36" ry="6" fill={`url(#${id}s)`} />
         {body(name, id)}

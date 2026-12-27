@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
-import { useStore } from '@/entities/demo';
+import { useAppStore, useStore } from '@/entities/demo';
 import {
   dailyLimit,
   intensityToLevel,
@@ -27,11 +27,11 @@ import {
   Screen,
   SectionTitle,
   Text,
+  TimeSheet,
   Toggle,
 } from '@/shared/ui';
 
 import { messages } from './messages';
-import { TimeSheet } from './time-sheet';
 
 const LEVELS = [1, 2, 3] as const;
 
@@ -46,7 +46,7 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export function NagSettingsPage() {
   const t = useT(messages);
-  const s = useStore();
+  const s = useAppStore();
   const push = usePermission('push');
   const { data: server } = useNotificationSetting();
   const update = useUpdateNotificationSetting();
@@ -208,6 +208,7 @@ export function NagSettingsPage() {
           {t.intensity}
         </Text>
         <Chips
+          wrap
           items={LEVELS.map((l) => [String(l), t.levels[l - 1][0]] as const)}
           value={String(level)}
           onChange={(v) => {

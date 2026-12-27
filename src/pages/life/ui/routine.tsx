@@ -2,12 +2,14 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { BasisTag, useStore } from '@/entities/demo';
+import { BasisTag, useAppStore } from '@/entities/demo';
 import { useCreateGuide } from '@/entities/guide';
+import { holdWithUndo, undoHeld, useHeldKeys } from '@/features/undo';
 import {
   cycleLabel,
   dueLabel,
   isCompletedToday,
+  isOverdue,
   isToday,
   postponedDueAt,
   useRoutineActions,
@@ -36,6 +38,7 @@ import { CalendarView } from './calendar-view';
 import { CycleSuggestionCard } from './cycle-suggestion-card';
 import { useLast } from './event-row';
 import { messages } from './messages';
+import { routineDoneKey } from './routine-done-key';
 
 const AREA_ART: Record<RoutineCategory, IllustName> = {
   LAUNDRY: 'shirt',
@@ -45,13 +48,18 @@ const AREA_ART: Record<RoutineCategory, IllustName> = {
 };
 
 export function Routine() {
-  const s = useStore();
+  const s = useAppStore();
   const t = useT(messages);
   const routines = useRoutines();
   const { complete, postpone, remove } = useRoutineActions();
   const [act, setAct] = useState<RoutineItem | null>(null);
   const [confirming, setConfirming] = useState(false);
   const onError = () => s.showToast(t.tempError);
+  const held = useHeldKeys();
+  const finish = (c: RoutineItem) =>
+    holdWithUndo(routineDoneKey(c.id), t.completed(c.name), () =>
+      complete.mutateAsync(c.id).catch(onError),
+    );
   const createGuide = useCreateGuide();
   const askGuide = (routineId: number) =>
     createGuide.mutate(
@@ -95,7 +103,7 @@ export function Routine() {
           ) : (
             <TileGrid>
               {list.map((c) => {
-                const done = isCompletedToday(c);
+                const done = isCompletedToday(c) || held.includes(routineDoneKey(c.id));
                 const saving = isTempId(c.id);
                 return (
                   <Tile
@@ -108,9 +116,11 @@ export function Routine() {
                         ? t.creating
                         : done
                           ? t.doneTile
-                          : isToday(c.nextDueAt)
-                            ? t.dueToday
-                            : t.next(dueLabel(c.nextDueAt))
+                          : isOverdue(c.nextDueAt)
+                            ? t.overdue
+                            : isToday(c.nextDueAt)
+                              ? t.dueToday
+                              : t.next(dueLabel(c.nextDueAt))
                     }
                     badge={
                       done ? (
@@ -125,9 +135,9 @@ export function Routine() {
                     }
                     dim={done || saving}
                     onPress={() => {
-                      if (done || saving) return;
-                      s.showToast(t.completed(c.name));
-                      complete.mutate(c.id, { onError });
+                      if (saving) return;
+                      if (done) return undoHeld(routineDoneKey(c.id));
+                      finish(c);
                     }}
                     moreLabel={t.more(c.name)}
                     onMore={
@@ -177,9 +187,7 @@ export function Routine() {
             <View className="mt-5 gap-2">
               <Cta
                 onPress={() => {
-                  const c = actShown;
-                  s.showToast(t.completed(c.name));
-                  complete.mutate(c.id, { onError });
+                  finish(actShown);
                   setAct(null);
                 }}>
                 {t.didNow}

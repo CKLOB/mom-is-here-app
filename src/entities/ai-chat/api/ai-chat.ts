@@ -7,7 +7,7 @@ export type ChatSource = {
   name: string;
   url: string;
   lastVerifiedAt?: string | null;
-  origin: 'COMMON' | 'FAMILY';
+  origin: 'COMMON' | 'FAMILY' | 'WEB';
 };
 
 export type FamilySourceCategory = 'LIFESTYLE' | 'ADVICE' | 'EXPRESSION';

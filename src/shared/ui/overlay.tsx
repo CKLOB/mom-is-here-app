@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  KeyboardAvoidingView,
+  Keyboard,
   Modal,
   Platform,
   Pressable,
@@ -31,6 +31,7 @@ import { motion, spring } from '@/shared/config';
 import { useT } from '@/shared/lib/i18n';
 import { useTheme } from '@/shared/lib/theme';
 
+import { useKeyboardLift } from './keyboard';
 import { uiMessages } from './messages';
 import { Text } from './text';
 
@@ -50,6 +51,8 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
   const insets = useSafeAreaInsets();
   const { height: screenH } = useWindowDimensions();
   const reduced = useReducedMotion();
+  const restInset = Math.max(insets.bottom, 12);
+  const lift = useKeyboardLift(restInset);
 
   const [mounted, setMounted] = useState(visible);
   const [shown, setShown] = useState(children);
@@ -73,6 +76,7 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
     }
     if (!mounted) return;
     opened.current = false;
+    Keyboard.dismiss();
     const done = () => setMounted(false);
     y.set(
       withTiming(
@@ -156,9 +160,8 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
             onPress={onClose}
           />
         </Animated.View>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.sheetPosition}
+        <Animated.View
+          style={[styles.sheetPosition, Platform.OS === 'ios' && lift]}
           pointerEvents="box-none">
           <DragArea on={dragArea === 'all'} gesture={pan}>
             <Animated.View
@@ -167,7 +170,7 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
               accessibilityViewIsModal>
               <View
                 className="rounded-t-sheet bg-card px-5"
-                style={{ paddingBottom: Math.max(insets.bottom, 12) + 16 }}>
+                style={{ paddingBottom: restInset + 16 }}>
                 <DragArea on={dragArea === 'handle'} gesture={pan}>
                   {handle}
                 </DragArea>
@@ -176,7 +179,7 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
               <View className="absolute inset-x-0 top-full -mt-0.5 h-24 bg-card" />
             </Animated.View>
           </DragArea>
-        </KeyboardAvoidingView>
+        </Animated.View>
       </GestureHandlerRootView>
     </Modal>
   );
@@ -195,7 +198,13 @@ function DragArea({
   return <GestureDetector gesture={gesture}>{children}</GestureDetector>;
 }
 
-export function Toast({ message, bottom = 112 }: { message: string; bottom?: number }) {
+type ToastProps = {
+  message: string;
+  bottom?: number;
+  action?: { label: string; onPress: () => void } | null;
+};
+
+export function Toast({ message, bottom = 112, action }: ToastProps) {
   return (
     <Animated.View
       key={message}
@@ -203,10 +212,21 @@ export function Toast({ message, bottom = 112 }: { message: string; bottom?: num
       exiting={FadeOutDown.duration(motion.fall)}
       style={[styles.toastPosition, { bottom }]}
       accessibilityLiveRegion="polite">
-      <View className="rounded-cta bg-toast px-4 py-3">
-        <Text variant="sub" weight="medium" tone="onAccent">
+      <View className="flex-row items-center gap-4 rounded-cta bg-toast px-4 py-3">
+        <Text variant="sub" weight="medium" tone="onAccent" className="shrink">
           {message}
         </Text>
+        {action && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={action.onPress}
+            hitSlop={14}
+            className="active:opacity-60">
+            <Text variant="sub" weight="bold" tone="onAccent" className="underline">
+              {action.label}
+            </Text>
+          </Pressable>
+        )}
       </View>
     </Animated.View>
   );
@@ -221,6 +241,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 24,
     zIndex: 50,
-    pointerEvents: 'none',
+    pointerEvents: 'box-none',
   },
 });

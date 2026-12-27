@@ -17,6 +17,10 @@ export function isToday(iso: string | undefined, now = new Date()) {
   return daysUntil(iso, now) === 0;
 }
 
+export function isOverdue(iso: string | undefined, now = new Date()) {
+  return (daysUntil(iso, now) ?? 0) < 0;
+}
+
 export function dueLabel(iso: string | undefined, now = new Date()): string {
   const t = tr(messages);
   const n = daysUntil(iso, now);
@@ -26,6 +30,13 @@ export function dueLabel(iso: string | undefined, now = new Date()): string {
   const d = new Date(iso as string);
   return t.date(d.getMonth() + 1, d.getDate());
 }
+
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+export const dueDay = (routine: { nextDueAt?: string }, now = Date.now()) => {
+  const due = routine.nextDueAt ? Date.parse(routine.nextDueAt) : now;
+  return new Date(Math.max(due, now) + KST_OFFSET_MS).toISOString().slice(0, 10);
+};
 
 export const nextDueAt = (lastIso: string, cycleDays: number) =>
   new Date(new Date(lastIso).getTime() + cycleDays * DAY).toISOString();

@@ -3,11 +3,13 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { useChatAction, type ChatAction, type ChatActionCommand } from '@/entities/ai-chat';
+import type { AlarmVoice } from '@/entities/ai-voice';
 import { useStore } from '@/entities/demo';
 import { resolveDeepLink } from '@/entities/notification';
 import {
   alarmSupported,
   refreshAlarmReady,
+  reminderSupported,
   runDeviceAction,
   useAlarmReady,
   useDeviceRan,
@@ -19,20 +21,20 @@ import { messages } from './messages';
 
 const CHANGES = /^(UPDATE|POSTPONE|COMPLETE|CHECK)_/;
 
-function RunHere({ action }: { action: ChatAction }) {
+function RunHere({ action, voice }: { action: ChatAction; voice?: AlarmVoice }) {
   const t = useT(messages);
   const ran = useDeviceRan(action.actionId);
   if (ran || action.status !== 'WAITING_DEVICE' || !action.device) return null;
   return (
     <View className="mt-2.5 flex-row pl-[22px]">
-      <MiniBtn active onPress={() => void runDeviceAction(action)}>
+      <MiniBtn active onPress={() => void runDeviceAction(action, { voice })}>
         {t.actionOnPhone}
       </MiniBtn>
     </View>
   );
 }
 
-export function ChatActions({ actions }: { actions: ChatAction[] }) {
+export function ChatActions({ actions, voice }: { actions: ChatAction[]; voice?: AlarmVoice }) {
   const t = useT(messages);
   const showToast = useStore((s) => s.showToast);
   const run = useChatAction();
@@ -50,7 +52,7 @@ export function ChatActions({ actions }: { actions: ChatAction[] }) {
       {
         onSuccess: (result) => {
           showToast(result.text);
-          if (result.status === 'WAITING_DEVICE') void runDeviceAction(result);
+          if (result.status === 'WAITING_DEVICE') void runDeviceAction(result, { voice });
         },
         onError: () => showToast(t.actionFailed),
       },
@@ -66,6 +68,7 @@ export function ChatActions({ actions }: { actions: ChatAction[] }) {
         const undo = a.undoable === true && id != null;
         const remove = a.kind.startsWith('DELETE') || a.kind === 'CANCEL_ALARM';
         const deepLink = a.deepLink;
+        const remind = a.kind === 'SET_ALARM' && a.status === 'NOT_ALLOWED' && reminderSupported();
         const allowAlarm =
           a.kind === 'SET_ALARM' && a.status === 'NOT_ALLOWED' && alarmSupported() && !alarmReady;
         return (
@@ -85,8 +88,8 @@ export function ChatActions({ actions }: { actions: ChatAction[] }) {
                 {a.candidates.join(' · ')}
               </Text>
             )}
-            <RunHere action={a} />
-            {(deepLink || allowAlarm) && (
+            <RunHere action={a} voice={voice} />
+            {(deepLink || allowAlarm || remind) && (
               <View className="mt-2.5 flex-row gap-2 pl-[22px]">
                 {deepLink && (
                   <MiniBtn active onPress={() => router.push(resolveDeepLink(deepLink) as Href)}>
@@ -96,6 +99,11 @@ export function ChatActions({ actions }: { actions: ChatAction[] }) {
                 {allowAlarm && (
                   <MiniBtn icon="clock" active onPress={() => router.push('/my/alarms')}>
                     {t.actionAllowAlarm}
+                  </MiniBtn>
+                )}
+                {remind && (
+                  <MiniBtn icon="clock" active onPress={() => router.push('/my/alarms')}>
+                    {t.actionRemind}
                   </MiniBtn>
                 )}
               </View>

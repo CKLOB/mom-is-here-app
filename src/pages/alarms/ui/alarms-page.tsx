@@ -1,6 +1,6 @@
 import { useFocusEffect, router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import {
@@ -10,6 +10,7 @@ import {
   cancelAlarm,
   listAlarms,
   refreshAlarmReady,
+  reminderSupported,
   useAlarmReady,
 } from '@/features/phone-agent';
 import type { NativeAlarm } from '@/shared/lib/alarm-native';
@@ -25,14 +26,26 @@ import {
   Row,
   Screen,
   SectionTitle,
+  Tag,
   Text,
 } from '@/shared/ui';
 
 import { messages } from './messages';
+import { Reminders } from './reminders';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/my'));
 
 export function AlarmsPage() {
+  const t = useT(messages);
+  if (!reminderSupported()) return <Alarms />;
+  return (
+    <Screen header={<AppBar title={t.reminderTitle} onBack={goBack} />} contentClassName="pt-1">
+      <Reminders />
+    </Screen>
+  );
+}
+
+function Alarms() {
   const t = useT(messages);
   const showToast = useStore((s) => s.showToast);
   const ready = useAlarmReady((s) => s.ready);
@@ -75,7 +88,10 @@ export function AlarmsPage() {
       ) : (
         !ready && (
           <ListCard className="mt-4">
-            <Row title={t.needPermission} sub={t.needPermissionSub} />
+            <Row
+              title={t.needPermission}
+              sub={Platform.OS === 'ios' ? t.needPermissionSubIos : t.needPermissionSub}
+            />
             <Cta className="mx-5 mb-5" onPress={() => void allow()}>
               {t.allow}
             </Cta>
@@ -94,7 +110,20 @@ export function AlarmsPage() {
                   key={a.id}
                   left={<IconDot name="clock" />}
                   title={alarmTimeLabel(a.at)}
-                  sub={a.title || undefined}
+                  sub={
+                    a.voice ? (
+                      <View className="mt-1 gap-1">
+                        {!!a.title && (
+                          <Text variant="sub" tone="text2">
+                            {a.title}
+                          </Text>
+                        )}
+                        <Tag>{t.syntheticVoice}</Tag>
+                      </View>
+                    ) : (
+                      a.title || undefined
+                    )
+                  }
                   right={<MiniBtn onPress={() => remove(a)}>{t.remove}</MiniBtn>}
                   divider={i > 0}
                 />
