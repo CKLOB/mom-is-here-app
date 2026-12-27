@@ -195,7 +195,13 @@ function DragArea({
   return <GestureDetector gesture={gesture}>{children}</GestureDetector>;
 }
 
-export function Toast({ message, bottom = 112 }: { message: string; bottom?: number }) {
+type ToastProps = {
+  message: string;
+  bottom?: number;
+  action?: { label: string; onPress: () => void } | null;
+};
+
+export function Toast({ message, bottom = 112, action }: ToastProps) {
   return (
     <Animated.View
       key={message}
@@ -203,10 +209,21 @@ export function Toast({ message, bottom = 112 }: { message: string; bottom?: num
       exiting={FadeOutDown.duration(motion.fall)}
       style={[styles.toastPosition, { bottom }]}
       accessibilityLiveRegion="polite">
-      <View className="rounded-cta bg-toast px-4 py-3">
-        <Text variant="sub" weight="medium" tone="onAccent">
+      <View className="flex-row items-center gap-4 rounded-cta bg-toast px-4 py-3">
+        <Text variant="sub" weight="medium" tone="onAccent" className="shrink">
           {message}
         </Text>
+        {action && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={action.onPress}
+            hitSlop={14}
+            className="active:opacity-60">
+            <Text variant="sub" weight="bold" tone="onAccent" className="underline">
+              {action.label}
+            </Text>
+          </Pressable>
+        )}
       </View>
     </Animated.View>
   );
@@ -221,6 +238,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 24,
     zIndex: 50,
-    pointerEvents: 'none',
+    pointerEvents: 'box-none',
   },
 });
