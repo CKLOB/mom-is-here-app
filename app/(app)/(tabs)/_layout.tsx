@@ -33,7 +33,6 @@ export default function TabLayout() {
         screenOptions={({ route }) => ({
           headerShown: false,
           animation: 'shift',
-          tabBarHideOnKeyboard: true,
           tabBarActiveTintColor: colors.text1,
           tabBarInactiveTintColor: colors.textOff,
           tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.hairline },
