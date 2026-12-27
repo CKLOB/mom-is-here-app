@@ -4,6 +4,7 @@ import { Pressable, TextInput, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import { usePantrySuggestions, useShoppingActions, useShoppingItems } from '@/entities/shopping';
+import { holdWithUndo, useHeldKeys } from '@/features/undo';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
 import { isTempId } from '@/shared/lib/temp-id';
@@ -33,6 +34,8 @@ const DIVIDER = 'border-t border-divider'; // ds-ok: 리스트 행 구분선
 const norm = (n: string) => n.trim().toLowerCase();
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+const removeKey = (id: number) => `shopping-remove:${id}`;
 
 const GROUPS = ['RECIPE', 'MANUAL'] as const;
 
@@ -68,7 +71,8 @@ export function ShoppingPage() {
   const showToast = useStore((s) => s.showToast);
   const list = useShoppingItems();
   const { add, remove, check, owned } = useShoppingActions();
-  const shopping = list.data ?? [];
+  const held = useHeldKeys();
+  const shopping = (list.data ?? []).filter((i) => !held.includes(removeKey(i.id)));
   const { type, font, colors } = useTheme();
   const [name, setName] = useState('');
   const [skipped, setSkipped] = useState<string[]>([]);
@@ -139,67 +143,6 @@ export function ShoppingPage() {
               </Pressable>
             </View>
 
-            <ListCard className="mt-3">
-              <LinkRow title={t.owned} onPress={() => router.push('/pantry')} />
-            </ListCard>
-
-            {pantry.length > 0 && (
-              <>
-                <SectionTitle>{t.pantryTitle}</SectionTitle>
-                <ListCard>
-                  {pantry.map((p, i) => (
-                    <View
-                      key={p.name}
-                      className={cn('flex-row items-center gap-2 px-5 py-3.5', i > 0 && DIVIDER)}>
-                      <View className="min-w-0 flex-1">
-                        <Text weight="medium">{p.name}</Text>
-                        <Text variant="meta" tone="text3">
-                          {p.reason}
-                        </Text>
-                      </View>
-                      {(['have', 'need'] as const).map((v) => (
-                        <Pressable
-                          key={v}
-                          accessibilityRole="button"
-                          disabled={owned.isPending || remove.isPending}
-                          onPress={() => {
-                            if (v === 'need') {
-                              if (!listed(p.name)) addShop(p.name);
-                              return setSkipped([...skipped, norm(p.name)]);
-                            }
-                            owned.mutate(
-                              { name: p.name },
-                              {
-                                onSuccess: () => {
-                                  const item = inList(p.name);
-                                  if (item) remove.mutate(item.id, { onError });
-                                },
-                                onError,
-                              },
-                            );
-                          }}
-                          className="h-8 items-center justify-center rounded-chip border border-hairline px-3" // ds-ok: 선택 칩 외곽선
-                        >
-                          <Text variant="sub" weight="medium" tone="text2">
-                            {v === 'have' ? t.have : t.need}
-                          </Text>
-                        </Pressable>
-                      ))}
-                    </View>
-                  ))}
-                </ListCard>
-              </>
-            )}
-            {pantry.length === 0 && suggestions.isSuccess && (
-              <>
-                <SectionTitle>{t.pantryTitle}</SectionTitle>
-                <Note>{t.pantryEmpty}</Note>
-                <ListCard className="mt-2">
-                  <LinkRow title={t.recommend} onPress={() => router.push('/knowhow/recommend')} />
-                </ListCard>
-              </>
-            )}
-
             {GROUPS.map((g) => {
               const items = shopping.filter((i) => i.source === g);
               if (!items.length) return null;
@@ -266,7 +209,11 @@ export function ShoppingPage() {
                             accessibilityLabel={t.remove}
                             accessibilityState={{ disabled: saving }}
                             disabled={saving}
-                            onPress={() => remove.mutate(i.id, { onError })}
+                            onPress={() =>
+                              holdWithUndo(removeKey(i.id), t.removed(i.name), () =>
+                                remove.mutateAsync(i.id).catch(onError),
+                              )
+                            }
                             hitSlop={6}
                             className={cn(
                               'size-10 items-center justify-center active:opacity-70',
@@ -281,6 +228,67 @@ export function ShoppingPage() {
                 </View>
               );
             })}
+
+            <ListCard className="mt-3">
+              <LinkRow title={t.owned} onPress={() => router.push('/pantry')} />
+            </ListCard>
+
+            {pantry.length > 0 && (
+              <>
+                <SectionTitle>{t.pantryTitle}</SectionTitle>
+                <ListCard>
+                  {pantry.map((p, i) => (
+                    <View
+                      key={p.name}
+                      className={cn('flex-row items-center gap-2 px-5 py-3.5', i > 0 && DIVIDER)}>
+                      <View className="min-w-0 flex-1">
+                        <Text weight="medium">{p.name}</Text>
+                        <Text variant="meta" tone="text3">
+                          {p.reason}
+                        </Text>
+                      </View>
+                      {(['have', 'need'] as const).map((v) => (
+                        <Pressable
+                          key={v}
+                          accessibilityRole="button"
+                          disabled={owned.isPending || remove.isPending}
+                          onPress={() => {
+                            if (v === 'need') {
+                              if (!listed(p.name)) addShop(p.name);
+                              return setSkipped([...skipped, norm(p.name)]);
+                            }
+                            owned.mutate(
+                              { name: p.name },
+                              {
+                                onSuccess: () => {
+                                  const item = inList(p.name);
+                                  if (item) remove.mutate(item.id, { onError });
+                                },
+                                onError,
+                              },
+                            );
+                          }}
+                          className="h-8 items-center justify-center rounded-chip border border-hairline px-3" // ds-ok: 선택 칩 외곽선
+                        >
+                          <Text variant="sub" weight="medium" tone="text2">
+                            {v === 'have' ? t.have : t.need}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  ))}
+                </ListCard>
+              </>
+            )}
+            {pantry.length === 0 && suggestions.isSuccess && (
+              <>
+                <SectionTitle>{t.pantryTitle}</SectionTitle>
+                <Note>{t.pantryEmpty}</Note>
+                <ListCard className="mt-2">
+                  <LinkRow title={t.recommend} onPress={() => router.push('/knowhow/recommend')} />
+                </ListCard>
+              </>
+            )}
           </>
         )}
       </Screen>
