@@ -25,7 +25,7 @@ import {
   useSnoozeNotifications,
 } from '@/entities/notification';
 import { useShoppingItems } from '@/entities/shopping';
-import { usePermission } from '@/features/permission';
+import { holdWithUndo, undoHeld, useHeldKeys } from '@/features/undo';
 import { cn } from '@/shared/lib/cn';
 import { useT } from '@/shared/lib/i18n';
 import { todayLabel } from '@/shared/lib/today-label';
@@ -37,7 +37,6 @@ import {
   EmptyState,
   ErrorState,
   Field,
-  Hero,
   Icon,
   Illust,
   ListCard,
@@ -53,6 +52,7 @@ import {
 
 import { EventRow, useConfirmDeleteEvent, useLast } from './event-row';
 import { messages } from './messages';
+import { useConnectCalendar } from './use-connect-calendar';
 
 const WEATHER_ILLUST: Record<WeatherKind | 'none', IllustName> = {
   rain: 'umbrella',
@@ -67,19 +67,18 @@ const hm = (iso: string) => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
-type Props = {
-  onListLayout: (y: number) => void;
-  onScrollToList: () => void;
-};
+const doneKey = (id: number) => `briefing-done:${id}`;
+const skipKey = (id: number) => `briefing-skip:${id}`;
 
-export function Today({ onListLayout, onScrollToList }: Props) {
+export function Today() {
   const s = useStore();
   const t = useT(messages);
   const styles = useStyles();
   const [menu, setMenu] = useState<number | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
   const editingId = useLast(editing);
-  const calendar = usePermission('calendar');
+  const calendar = useConnectCalendar();
+  const held = useHeldKeys();
   const shopping = useShoppingItems();
   const briefing = useTodayBriefing();
   const summary = useTodaySummary().data;
@@ -99,8 +98,10 @@ export function Today({ onListLayout, onScrollToList }: Props) {
         .filter(Boolean)
         .join(' · ')
     : '';
-  const list = (briefing.data ?? []).filter((b) => b.status !== 'EXCLUDED');
-  const isDone = (b: BriefingItem) => b.status === 'ACCEPTED';
+  const list = (briefing.data ?? []).filter(
+    (b) => b.status !== 'EXCLUDED' && !held.includes(skipKey(b.id)),
+  );
+  const isDone = (b: BriefingItem) => b.status === 'ACCEPTED' || held.includes(doneKey(b.id));
   const left = list.filter((b) => !isDone(b)).length;
   const failed = () => s.showToast(t.saveFailed);
   const today = schedulesOn(schedules.data?.schedules ?? [], day).filter((x) => x.kind === 'EVENT');
@@ -145,33 +146,31 @@ export function Today({ onListLayout, onScrollToList }: Props) {
             onPress={() => router.push('/family/clone')}
           />
         )}
-        <Hero
-          date={todayLabel()}
-          title={
-            weather
-              ? t.heroWeather(weather.summary, Math.round(weather.temperatureCelsius))
-              : snapshot.isPending
-                ? t.heroDefault
-                : t.heroNoWeather
-          }
-          art={
-            <Illust
-              name={WEATHER_ILLUST[(weather && weatherKind(weather.summary)) || 'none']}
-              size={112}
-              glow
-            />
-          }
-          cta={left || list.length === 0 ? t.heroCta(left) : t.heroAllDone}
-          onCta={onScrollToList}>
-          {!!weatherDetail && (
-            <Text variant="sub" tone="text2" className="text-center">
-              {weatherDetail}
+        <View className="flex-row items-center gap-4 rounded-card bg-card px-5 py-4">
+          <Illust
+            name={WEATHER_ILLUST[(weather && weatherKind(weather.summary)) || 'none']}
+            size={56}
+          />
+          <View className="min-w-0 flex-1">
+            <Text variant="meta" tone="text3">
+              {todayLabel()}
             </Text>
-          )}
-        </Hero>
+            <Text variant="head" className="mt-0.5">
+              {weather
+                ? t.weatherNow(weather.summary, Math.round(weather.temperatureCelsius))
+                : snapshot.isPending
+                  ? t.weatherLoading
+                  : t.weatherFailed}
+            </Text>
+            {!!weatherDetail && (
+              <Text variant="sub" tone="text2" className="mt-0.5">
+                {weatherDetail}
+              </Text>
+            )}
+          </View>
+        </View>
       </View>
 
-      <View onLayout={(e) => onListLayout(e.nativeEvent.layout.y)} />
       <SectionTitle
         action={
           <Pressable
@@ -197,7 +196,11 @@ export function Today({ onListLayout, onScrollToList }: Props) {
           }}
         />
       ) : list.length + today.length === 0 ? (
-        <EmptyState art="calendar" title={t.noTasksTitle} sub={t.noTasksSub} />
+        <EmptyState art="calendar" title={t.noTasksTitle} sub={t.noTasksSub}>
+          <Cta tone="fill" icon="plus" onPress={() => router.push('/event/new')}>
+            {t.addEvent}
+          </Cta>
+        </EmptyState>
       ) : (
         <ListCard>
           {today.map((e, i) => (
@@ -223,7 +226,10 @@ export function Today({ onListLayout, onScrollToList }: Props) {
                   <Check
                     on={done}
                     onPress={() => {
-                      if (!done) accept.mutate(b.id, { onError: failed });
+                      if (done) return undoHeld(doneKey(b.id));
+                      holdWithUndo(doneKey(b.id), t.taskDone(b.title), () =>
+                        accept.mutateAsync(b.id).catch(failed),
+                      );
                     }}
                     label={t.taskDone(b.title)}
                   />
@@ -263,7 +269,9 @@ export function Today({ onListLayout, onScrollToList }: Props) {
                       <MiniBtn
                         icon="close"
                         onPress={() => {
-                          exclude.mutate(b.id, { onError: failed });
+                          holdWithUndo(skipKey(b.id), t.skipped(b.title), () =>
+                            exclude.mutateAsync(b.id).catch(failed),
+                          );
                           setMenu(null);
                         }}>
                         {t.skipToday}
@@ -293,15 +301,7 @@ export function Today({ onListLayout, onScrollToList }: Props) {
           </View>
           <Pressable
             accessibilityRole="button"
-            onPress={() =>
-              calendar.request(
-                () => {
-                  s.set({ calendarLinked: true });
-                  s.showToast(t.calendarLinked);
-                },
-                () => router.push('/event/new'),
-              )
-            }
+            onPress={calendar.connect}
             className="h-9 shrink-0 items-center justify-center rounded-chip bg-accent-soft px-3.5 active:opacity-70">
             <Text variant="sub" weight="semibold" tone="accentInk">
               {t.connect}
@@ -366,6 +366,20 @@ export function Today({ onListLayout, onScrollToList }: Props) {
           onPress={() => router.push('/shopping')}
         />
         <Tile
+          art={<Illust name="pot" size={84} />}
+          label={t.cook}
+          title={t.cookTile}
+          date={t.cookSub}
+          onPress={() => router.push('/knowhow/recommend')}
+        />
+        <Tile
+          art={<Illust name="house" size={84} />}
+          label={t.bills}
+          title={t.billsTile}
+          date={t.billsSub}
+          onPress={() => router.push('/bills')}
+        />
+        <Tile
           art={<Illust name="letter" size={84} />}
           label="To."
           title={t.askTile}
@@ -404,14 +418,18 @@ function BriefEditBody({ item, onClose }: { item: BriefingItem; onClose: () => v
       </Text>
       <Cta
         className="mt-5"
-        disabled={!note.trim()}
+        disabled={!note.trim() || modify.isPending}
         onPress={() => {
           modify.mutate(
             { id: item.id, note: note.trim() },
-            { onError: () => s.showToast(t.saveFailed) },
+            {
+              onSuccess: () => {
+                s.showToast(t.edited);
+                onClose();
+              },
+              onError: () => s.showToast(t.saveFailed),
+            },
           );
-          s.showToast(t.edited);
-          onClose();
         }}>
         {t.save}
       </Cta>

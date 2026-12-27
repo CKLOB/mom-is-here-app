@@ -18,6 +18,7 @@ import {
 
 import { EventRow, useConfirmDeleteEvent } from './event-row';
 import { messages } from './messages';
+import { useConnectCalendar } from './use-connect-calendar';
 
 const dateKey = (y: number, m: number, d: number) => dayKey(new Date(y, m - 1, d));
 
@@ -27,6 +28,7 @@ export function CalendarView({ onChore }: { onChore: (routineId: number) => void
   const [ym, setYm] = useState({ year: now.getFullYear(), month: now.getMonth() + 1 });
   const [sel, setSel] = useState(now.getDate());
   const confirmDelete = useConfirmDeleteEvent();
+  const calendar = useConnectCalendar();
 
   const todayKey = dateKey(now.getFullYear(), now.getMonth() + 1, now.getDate());
   const firstDow = new Date(ym.year, ym.month - 1, 1).getDay();
@@ -139,7 +141,7 @@ export function CalendarView({ onChore }: { onChore: (routineId: number) => void
             {query.data?.calendarIntegrated === false ? t.calendarOffHint : t.emptyDay}
           </Text>
           {query.data?.calendarIntegrated === false ? (
-            <MiniBtn onPress={() => router.push('/my')}>{t.calendarConnect}</MiniBtn>
+            <MiniBtn onPress={calendar.connect}>{t.calendarConnect}</MiniBtn>
           ) : (
             <MiniBtn icon="plus" onPress={addEvent}>
               {t.addEvent}
@@ -161,6 +163,7 @@ export function CalendarView({ onChore }: { onChore: (routineId: number) => void
           )}
         </ListCard>
       )}
+      {calendar.sheet}
     </View>
   );
 }

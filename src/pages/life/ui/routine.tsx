@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { BasisTag, useStore } from '@/entities/demo';
 import { useCreateGuide } from '@/entities/guide';
+import { holdWithUndo, undoHeld, useHeldKeys } from '@/features/undo';
 import {
   cycleLabel,
   dueLabel,
@@ -37,6 +38,8 @@ import { CycleSuggestionCard } from './cycle-suggestion-card';
 import { useLast } from './event-row';
 import { messages } from './messages';
 
+const doneKey = (id: number) => `routine-done:${id}`;
+
 const AREA_ART: Record<RoutineCategory, IllustName> = {
   LAUNDRY: 'shirt',
   CLEANING: 'spray',
@@ -52,6 +55,11 @@ export function Routine() {
   const [act, setAct] = useState<RoutineItem | null>(null);
   const [confirming, setConfirming] = useState(false);
   const onError = () => s.showToast(t.tempError);
+  const held = useHeldKeys();
+  const finish = (c: RoutineItem) =>
+    holdWithUndo(doneKey(c.id), t.completed(c.name), () =>
+      complete.mutateAsync(c.id).catch(onError),
+    );
   const createGuide = useCreateGuide();
   const askGuide = (routineId: number) =>
     createGuide.mutate(
@@ -95,7 +103,7 @@ export function Routine() {
           ) : (
             <TileGrid>
               {list.map((c) => {
-                const done = isCompletedToday(c);
+                const done = isCompletedToday(c) || held.includes(doneKey(c.id));
                 const saving = isTempId(c.id);
                 return (
                   <Tile
@@ -125,9 +133,9 @@ export function Routine() {
                     }
                     dim={done || saving}
                     onPress={() => {
-                      if (done || saving) return;
-                      s.showToast(t.completed(c.name));
-                      complete.mutate(c.id, { onError });
+                      if (saving) return;
+                      if (done) return undoHeld(doneKey(c.id));
+                      finish(c);
                     }}
                     moreLabel={t.more(c.name)}
                     onMore={
@@ -177,9 +185,7 @@ export function Routine() {
             <View className="mt-5 gap-2">
               <Cta
                 onPress={() => {
-                  const c = actShown;
-                  s.showToast(t.completed(c.name));
-                  complete.mutate(c.id, { onError });
+                  finish(actShown);
                   setAct(null);
                 }}>
                 {t.didNow}
