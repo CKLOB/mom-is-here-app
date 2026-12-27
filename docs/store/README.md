@@ -1,6 +1,6 @@
 # 스토어 출시 준비
 
-App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상태 표기: ✅ 끝남 · ⬜ 해야 함 · ❓ 확인 필요. 콘솔에 붙여 넣을 값은 [console-input.md](console-input.md)에 화면 순서대로 있다.
+App Store(iOS)와 Google Play(Android) 제출에 필요한 것을 모았다. 상태 표기: ✅ 끝남 · ⬜ 해야 함 · ❓ 확인 필요. 콘솔에 붙여 넣을 값은 [console-input.md](console-input.md)에 화면 순서대로 있다. 버전별 릴리즈 노트는 [release-notes/](release-notes/)에 있다.
 
 **출시 상태 (2026-12-24)**
 
