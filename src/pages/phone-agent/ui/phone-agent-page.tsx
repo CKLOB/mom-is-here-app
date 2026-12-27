@@ -33,10 +33,17 @@ export function PhoneAgentPage() {
   useFocusEffect(
     useCallback(() => {
       const current = useStore.getState().phoneAgent;
-      if (!current.sms && !current.call) return;
+      if (!PHONE_AGENT_KEYS.some((k) => needsContacts(k) && current[k])) return;
       void hasContactsPermission().then((granted) => {
         if (granted) return;
-        set({ phoneAgent: { ...useStore.getState().phoneAgent, sms: false, call: false } });
+        set({
+          phoneAgent: {
+            ...useStore.getState().phoneAgent,
+            sms: false,
+            call: false,
+            aiCall: false,
+          },
+        });
       });
     }, [set]),
   );
@@ -75,7 +82,9 @@ export function PhoneAgentPage() {
   };
 
   const allOff = () => {
-    set({ phoneAgent: { sms: false, call: false, openApp: false, deliveryCart: false } });
+    set({
+      phoneAgent: { sms: false, call: false, aiCall: false, openApp: false, deliveryCart: false },
+    });
     showToast(t.allOffDone);
   };
 

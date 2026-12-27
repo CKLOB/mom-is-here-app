@@ -11,7 +11,7 @@ export type DemoState = 'normal' | 'empty' | 'loading' | 'error';
 export type Theme = 'system' | 'light' | 'dark';
 export type FontScale = 'md' | 'lg' | 'xl';
 
-export type PhoneAgentKey = 'sms' | 'call' | 'openApp' | 'deliveryCart';
+export type PhoneAgentKey = 'sms' | 'call' | 'aiCall' | 'openApp' | 'deliveryCart';
 export type MapAppId = 'naver' | 'kakao' | 'google' | 'apple';
 
 export type ToastAction = { label: string; onPress: () => void };
@@ -105,10 +105,13 @@ const seed = () => ({
   pushAsked: false,
   pushToTalk: false,
   mapApp: null as MapAppId | null,
-  phoneAgent: { sms: false, call: false, openApp: false, deliveryCart: false } as Record<
-    PhoneAgentKey,
-    boolean
-  >,
+  phoneAgent: {
+    sms: false,
+    call: false,
+    aiCall: false,
+    openApp: false,
+    deliveryCart: false,
+  } as Record<PhoneAgentKey, boolean>,
   pendingInvite: null as string | null,
 });
 
@@ -181,7 +184,7 @@ export const useStore = create<Store>()(
     {
       name: 'ummawatda-demo',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 16,
+      version: 17,
       partialize: ({ toast: _t, toastAction: _a, demoState: _d, ...rest }) => rest,
       migrate: (old, version) => {
         const s = seed();
@@ -195,6 +198,7 @@ export const useStore = create<Store>()(
           ...o,
           perms,
           consents: { ...s.consents, ...(o.consents ?? {}) },
+          phoneAgent: { ...s.phoneAgent, ...(o.phoneAgent ?? {}) },
           loginProvider: o.loginProvider ?? null,
         } as Store;
       },

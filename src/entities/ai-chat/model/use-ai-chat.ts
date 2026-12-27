@@ -15,6 +15,13 @@ import { resolvePartner, useConversation, type ChatPartner } from './conversatio
 import { hasDoneAction, useRefreshLifeData } from './use-chat-action';
 import { CONVERSATIONS_KEY } from './use-conversations';
 
+const CALLING_REFRESH_MS = 5000;
+
+const isAiCalling = (list?: ChatMessage[]) =>
+  !!list?.some((m) =>
+    m.actions?.some((a) => a.status === 'WAITING_DEVICE' && a.actionId != null && !a.device),
+  );
+
 const messagesKey = (conversationId: number | null) =>
   ['ai-chat', conversationId, 'messages'] as const;
 
@@ -60,6 +67,7 @@ export function useAiChat({
     queryKey: messagesKey(conversationId),
     queryFn: () => fetchMessages(conversationId!),
     enabled: conversationId != null,
+    refetchInterval: (q) => (isAiCalling(q.state.data) ? CALLING_REFRESH_MS : false),
   });
 
   const gone =

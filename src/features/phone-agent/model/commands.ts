@@ -30,6 +30,8 @@ export type OpenAppCommand = Expiring & {
 
 export type CallContactCommand = Expiring & { kind: 'CALL_CONTACT'; name: string };
 
+export type AiCallCommand = Expiring & { kind: 'AI_CALL'; name: string; body: string };
+
 export type SendSmsCommand = Expiring & { kind: 'SEND_SMS'; name: string; body: string };
 
 export type CartItem = { name: string; quantity: number; options: string[] };
@@ -45,6 +47,7 @@ export type DeviceCommand =
   | CancelAlarmCommand
   | OpenAppCommand
   | CallContactCommand
+  | AiCallCommand
   | SendSmsCommand
   | DeliveryCartCommand;
 
@@ -99,10 +102,11 @@ export function parseDeviceCommand(raw: unknown): DeviceCommand | null {
         time: text(raw.time)?.slice(0, 5) ?? null,
         all: raw.all === true,
       };
-    case 'SEND_SMS': {
+    case 'SEND_SMS':
+    case 'AI_CALL': {
       const name = text(raw.name);
       const body = text(raw.body);
-      return name && body ? { kind: 'SEND_SMS', expiresAt, name, body } : null;
+      return name && body ? { kind: raw.kind, expiresAt, name, body } : null;
     }
     case 'CALL_CONTACT': {
       const name = text(raw.name);

@@ -14,6 +14,7 @@ import { deviceMessages } from '../lib/messages';
 import { MAP_APPS } from '../lib/open-app';
 import { sendsDirectly } from '../lib/send-sms';
 import { checkAlarmVoices } from '../model/alarm-voice';
+import type { ContactKey } from '../model/capabilities';
 import type { DeliveryCartCommand } from '../model/commands';
 import { flushReports } from '../model/report';
 import { setPrompter, type Prompter } from '../model/runner';
@@ -24,7 +25,7 @@ const SHEET_GONE_MS = motion.fall + 200;
 type Ask<K extends string, D, R> = { kind: K; answer: (r: R | null) => void } & D;
 
 type Prompt =
-  | Ask<'people', { people: ContactMatch[]; purpose: 'sms' | 'call' }, ContactMatch>
+  | Ask<'people', { people: ContactMatch[]; purpose: ContactKey }, ContactMatch>
   | Ask<'sms', { to: ContactMatch; body: string }, string>
   | Ask<'call', { to: ContactMatch }, true>
   | Ask<'map', object, MapAppId>
@@ -71,6 +72,7 @@ export function DeviceRunnerHost() {
         const label: Record<PhoneAgentKey, string> = {
           sms: t.smsLabel,
           call: t.callLabel,
+          aiCall: t.aiCallLabel,
           openApp: t.openAppLabel,
           deliveryCart: t.cartLabel,
         };
@@ -108,10 +110,11 @@ export function DeviceRunnerHost() {
       },
       formatTrain: (train) => tr(deviceMessages).train(train),
       alarmTitle: () => tr(deviceMessages).alarmDefault,
-      finished: ({ expired, copied, quiet, action }) => {
+      finished: ({ expired, copied, quiet, numberUnsent, action }) => {
         const t = tr(deviceMessages);
         if (expired) say(t.expired);
         else if (copied) say(t.copied);
+        else if (numberUnsent) say(t.numberUnsent);
         else if (!quiet) say(action?.text ?? t.notReported);
         refresh();
       },
@@ -181,9 +184,15 @@ function Buttons({
 
 function PeoplePrompt({ people, purpose, answer }: Of<'people'>) {
   const t = useT(deviceMessages);
+  const title = { sms: t.pickSms, call: t.pickPerson, aiCall: t.pickAiCall }[purpose];
   return (
     <>
-      <Text variant="head">{purpose === 'sms' ? t.pickSms : t.pickPerson}</Text>
+      <Text variant="head">{title}</Text>
+      {purpose === 'aiCall' && (
+        <Text variant="sub" tone="text2" className="mt-1">
+          {t.pickAiCallSub}
+        </Text>
+      )}
       <View className="mt-4 gap-2">
         {people.map((p) => (
           <Pressable
