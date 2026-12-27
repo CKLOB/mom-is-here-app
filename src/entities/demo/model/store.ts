@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useShallow } from 'zustand/react/shallow';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { SocialProvider } from '@/shared/ui';
@@ -200,3 +201,6 @@ export const useStore = create<Store>()(
     },
   ),
 );
+
+export const useAppStore = () =>
+  useStore(useShallow(({ toast: _t, toastAction: _a, ...rest }: Store) => rest));
