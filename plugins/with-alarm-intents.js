@@ -3,7 +3,7 @@ const { withAppDelegate, IOSConfig } = require('@expo/config-plugins');
 const INSTALL = 'MomAlarmIntents.install()';
 const LAUNCH = /(didFinishLaunchingWithOptions[^{]*->\s*Bool\s*\{\n)/;
 
-const SOURCE = `import Alarm
+const SOURCE = `internal import Alarm
 import AppIntents
 import Foundation
 
