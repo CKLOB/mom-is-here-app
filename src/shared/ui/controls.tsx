@@ -53,7 +53,6 @@ export function Cta({ children, icon, onPress, disabled, tone = 'accent', classN
       wrapStyle={grow ? { flex: 1, minWidth: 0 } : { alignSelf: 'stretch' }}
       className={cn(
         'h-[52px] flex-row items-center justify-center gap-1.5 rounded-cta',
-        !grow && 'w-full',
         CTA_BG[tone],
         disabled && 'opacity-35',
         face,
