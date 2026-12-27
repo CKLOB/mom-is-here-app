@@ -66,6 +66,7 @@ function Navigation() {
   const onboarded = useStore((s) => s.onboarded);
   const pendingInvite = useStore((s) => s.pendingInvite);
   const toast = useStore((s) => s.toast);
+  const toastAction = useStore((s) => s.toastAction);
   const forceLight = useForcedLightStatusBar();
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {
@@ -115,7 +116,7 @@ function Navigation() {
           <Stack.Screen name="auth" />
         </Stack.Protected>
       </Stack>
-      {!!toast && <Toast message={toast} />}
+      {!!toast && <Toast message={toast} action={toastAction} />}
       <StatusBar style={scheme === 'dark' || forceLight ? 'light' : 'dark'} />
     </NavThemeProvider>
   );
