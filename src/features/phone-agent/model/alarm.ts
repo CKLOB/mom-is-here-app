@@ -1,18 +1,20 @@
 import { create } from 'zustand';
 
+import type { AlarmVoice } from '@/entities/ai-voice';
 import {
   alarmSupported,
-  cancelAlarm,
+  cancelAlarm as cancelNativeAlarm,
   getAlarmPermission,
   listAlarms,
   requestAlarmPermission,
   scheduleAlarm,
   type NativeAlarm,
+  type ScheduleAlarmInput,
 } from '@/shared/lib/alarm-native';
 
+import { addAlarmVoice, forgetAlarmVoice, SNOOZE_MINUTES } from './alarm-voice';
 import type { CancelAlarmCommand, SetAlarmCommand } from './commands';
 
-const SNOOZE_MINUTES = 5;
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
 const alarmIdOf = (actionId: number) => `a${actionId}`;
@@ -25,18 +27,27 @@ export async function setAlarm(
   cmd: SetAlarmCommand,
   actionId: number,
   defaultTitle: string,
+  voice?: AlarmVoice,
 ): Promise<SetAlarmResult> {
   if (!alarmSupported() || cmd.at <= Date.now()) return 'FAILED';
   const permission = await getAlarmPermission();
   if (permission !== 'granted' && (await askAlarmPermission()) !== 'granted')
     return 'NO_PERMISSION';
-  const result = await scheduleAlarm({
+  const input: ScheduleAlarmInput = {
     id: alarmIdOf(actionId),
     at: cmd.at,
     title: cmd.label ?? defaultTitle,
     snoozeMinutes: SNOOZE_MINUTES,
-  });
+  };
+  const result = await scheduleAlarm(input);
+  if (result === 'SCHEDULED') void addAlarmVoice(input, actionId, voice);
   return result === 'UNSUPPORTED' ? 'FAILED' : result;
+}
+
+export async function cancelAlarm(id: string) {
+  const done = await cancelNativeAlarm(id);
+  if (done) forgetAlarmVoice(id);
+  return done;
 }
 
 export type CancelAlarmResult = 'CANCELLED' | 'NOT_FOUND' | 'MANY' | 'FAILED';
@@ -74,4 +85,4 @@ export async function askAlarmPermission() {
   return (await refreshAlarmReady()) ? ('granted' as const) : ('denied' as const);
 }
 
-export { alarmSupported, cancelAlarm, listAlarms };
+export { alarmSupported, listAlarms };

@@ -12,6 +12,7 @@ import {
 import { useStore } from '@/entities/demo';
 import { tr } from '@/shared/lib/i18n';
 
+import { assignExternalIds } from '../lib/external-id';
 import { messages } from './messages';
 
 const WINDOW_DAYS = 30;
@@ -20,9 +21,13 @@ const MIN_GAP_MS = 60_000;
 
 const TITLE_MAX = 100;
 
-type DeviceEvent = { externalId: string; title: string; startAt: string; endAt: string };
-
-const toExternalId = (id: string, start: Date) => `${id}@${start.getTime()}`;
+type DeviceEvent = {
+  id: string;
+  recurring: boolean;
+  title: string;
+  startAt: string;
+  endAt: string;
+};
 
 async function readDeviceEvents(from: Date, to: Date): Promise<DeviceEvent[]> {
   const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
@@ -37,9 +42,9 @@ async function readDeviceEvents(from: Date, to: Date): Promise<DeviceEvent[]> {
     const start = new Date(e.startDate);
     const end = new Date(e.endDate);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) continue;
-    const externalId = toExternalId(e.id, start);
-    seen.set(externalId, {
-      externalId,
+    seen.set(`${e.id}@${start.getTime()}`, {
+      id: e.id,
+      recurring: !!e.recurrenceRule || !!e.originalId || !!e.isDetached,
       title: (e.title?.trim() || tr(messages).untitled).slice(0, TITLE_MAX),
       startAt: start.toISOString(),
       endAt: end.toISOString(),
@@ -63,12 +68,17 @@ async function syncOnce(alive: () => boolean): Promise<boolean> {
   from.setHours(0, 0, 0, 0);
   const to = new Date(from.getTime() + WINDOW_DAYS * 24 * 60 * 60 * 1000);
 
-  const [device, server] = await Promise.all([
+  const [read, server] = await Promise.all([
     readDeviceEvents(from, to),
     readServerEvents(from, to),
   ]);
-  const onDevice = new Map(device.map((e) => [e.externalId, e]));
   const synced = server.filter((e) => !!e.externalId);
+  const device = assignExternalIds(
+    read,
+    synced.map((e) => e.externalId as string),
+    from,
+  );
+  const onDevice = new Map(device.map((e) => [e.externalId, e]));
   const onServer = new Map(synced.map((e) => [e.externalId as string, e]));
 
   const upserts = device.filter((e) => {
@@ -97,7 +107,8 @@ async function syncOnce(alive: () => boolean): Promise<boolean> {
   }
   for (const e of upserts) {
     if (ops++ >= MAX_OPS || !alive()) break;
-    await createCalendarEvent(e)
+    const { externalId, title, startAt, endAt } = e;
+    await createCalendarEvent({ externalId, title, startAt, endAt })
       .then(() => (changed = true))
       .catch(() => undefined);
   }

@@ -2,7 +2,7 @@ import { requireOptionalNativeModule } from 'expo';
 
 export type AlarmPermission = 'granted' | 'denied' | 'undetermined';
 
-export type NativeAlarm = { id: string; at: number; title: string };
+export type NativeAlarm = { id: string; at: number; title: string; voice?: boolean };
 
 export type ScheduleAlarmInput = {
   id: string;
@@ -21,6 +21,8 @@ type Native = {
   schedule(input: ScheduleAlarmInput): Promise<void>;
   cancel(id: string): Promise<void>;
   list(): Promise<NativeAlarm[]>;
+  clearSound?(id: string): Promise<void>;
+  clearSounds?(): Promise<void>;
 };
 
 const native = requireOptionalNativeModule<Native>('Alarm');
@@ -72,12 +74,26 @@ export async function cancelAlarm(id: string): Promise<boolean> {
   }
 }
 
-export async function listAlarms(): Promise<NativeAlarm[]> {
-  if (!native) return [];
+export async function clearAlarmSound(id: string): Promise<void> {
+  try {
+    await native?.clearSound?.(id);
+  } catch {}
+}
+
+export async function clearAlarmSounds(): Promise<void> {
+  try {
+    await native?.clearSounds?.();
+  } catch {}
+}
+
+export const listAlarms = async () => (await readAlarms()) ?? [];
+
+export async function readAlarms(): Promise<NativeAlarm[] | null> {
+  if (!native) return null;
   try {
     const all = await native.list();
     return [...all].sort((a, b) => a.at - b.at);
   } catch {
-    return [];
+    return null;
   }
 }

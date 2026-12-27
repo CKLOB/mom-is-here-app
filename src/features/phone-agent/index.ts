@@ -17,6 +17,7 @@ export {
   requestContactsPermission,
   type DeviceCapability,
 } from './model/capabilities';
+export { clearAlarmVoices } from './model/alarm-voice';
 export { useDeviceRan } from './model/ledger';
 export { runDeviceAction, runDeviceActions } from './model/runner';
 export { DeviceRunnerHost } from './ui/device-runner-host';

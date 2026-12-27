@@ -42,6 +42,14 @@ public class AlarmModule: Module {
       try AlarmBridge.cancel(id)
     }
 
+    AsyncFunction("clearSound") { (id: String) -> Void in
+      AlarmStore.clearSound(id)
+    }
+
+    AsyncFunction("clearSounds") { () -> Void in
+      AlarmStore.clearSounds()
+    }
+
     AsyncFunction("list") { () async -> [[String: Any]] in
       AlarmBridge.list()
     }

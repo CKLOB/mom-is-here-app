@@ -8,6 +8,7 @@ import {
   type DeviceMessage,
   type ServerMessage,
   type TaskCandidate,
+  type WebSource,
 } from './protocol';
 
 export type AudioPort = {
@@ -21,6 +22,7 @@ export type CallEvents = {
   onListening?: () => void;
   onSummary?: (s: { summary: string; taskCandidates: TaskCandidate[] }) => void;
   onDevice?: (m: DeviceMessage) => void;
+  onSources?: (sources: WebSource[]) => void;
   onClosed?: (r: {
     code: number;
     clean: boolean;
@@ -134,6 +136,9 @@ export class AiCallSession {
         break;
       case 'device':
         this.events.onDevice?.({ actionId: msg.actionId, device: msg.device });
+        break;
+      case 'sources':
+        if (msg.sources.length) this.events.onSources?.(msg.sources);
         break;
       case 'error':
         break;

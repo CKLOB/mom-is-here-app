@@ -1,6 +1,7 @@
 export {
   type CreateRoutineBody,
   type CycleSuggestion,
+  type RepeatBody,
   type Routine,
   type RoutineCategory,
   type UpdateRoutineBody,
@@ -10,6 +11,7 @@ export {
   cycleLabel,
   daysUntil,
   dueLabel,
+  dueDay,
   isCompletedToday,
   isToday,
   nextDueAt,
@@ -24,5 +26,6 @@ export {
   useRoutineCategories,
   WEEKDAYS,
 } from './lib/options';
+export { RepeatTimeField } from './ui/repeat-time-field';
 export { useRefreshRoutines, useRoutineActions, useRoutines } from './model/use-routines';
 export { createStarterRoutines, type StarterRoutine } from './api/starter-routines';

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import type { AlarmVoice } from '@/entities/ai-voice';
 import { SourceTag, useStore } from '@/entities/demo';
 import { useT } from '@/shared/lib/i18n';
 import { openExternalUrl } from '@/shared/lib/open-external-url';
@@ -29,6 +30,7 @@ type Props = {
   onRetry: () => void;
   onDiscard: () => void;
   aiAvatar?: ReactNode;
+  voice?: AlarmVoice;
 };
 
 export function ChatMessage({
@@ -40,6 +42,7 @@ export function ChatMessage({
   onRetry,
   onDiscard,
   aiAvatar,
+  voice,
 }: Props) {
   const t = useT(messages);
   const feedback = useStore((s) => s.feedback[m.key]);
@@ -133,7 +136,7 @@ export function ChatMessage({
             </View>
           )}
         </View>
-        {m.actions.length > 0 && <ChatActions actions={m.actions} />}
+        {m.actions.length > 0 && <ChatActions actions={m.actions} voice={voice} />}
         {m.safety && (
           <View className="mt-2 rounded-card bg-card px-4 pb-4 pt-3.5">
             <View className="flex-row items-center gap-1.5">

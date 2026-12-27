@@ -27,11 +27,11 @@ import {
   Screen,
   SectionTitle,
   Text,
+  TimeSheet,
   Toggle,
 } from '@/shared/ui';
 
 import { messages } from './messages';
-import { TimeSheet } from './time-sheet';
 
 const LEVELS = [1, 2, 3] as const;
 

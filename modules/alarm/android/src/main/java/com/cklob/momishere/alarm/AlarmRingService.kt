@@ -23,7 +23,6 @@ import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import java.io.File
 
 class AlarmRingService : Service() {
   private var player: MediaPlayer? = null
@@ -109,15 +108,7 @@ class AlarmRingService : Service() {
     vibrate()
   }
 
-  private fun soundUri(entry: AlarmEntry): Uri? {
-    val path = entry.soundPath ?: return null
-    if (path.startsWith("file://")) {
-      val file = Uri.parse(path).path?.let { File(it) } ?: return null
-      return if (file.exists()) Uri.fromFile(file) else null
-    }
-    val file = File(path)
-    return if (file.exists()) Uri.fromFile(file) else null
-  }
+  private fun soundUri(entry: AlarmEntry): Uri? = AlarmStore.soundFile(entry)?.let { Uri.fromFile(it) }
 
   private fun defaultUri(): Uri? =
     RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)

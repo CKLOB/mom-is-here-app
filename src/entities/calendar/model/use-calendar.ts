@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createCalendarEvent,
   deleteCalendarEvent,
-  fetchMonth,
   fetchToday,
   updateCalendarEvent,
   type CalendarEventBody,
@@ -11,16 +10,13 @@ import {
 
 const KEY = ['calendar-today'] as const;
 
-export const useMonth = (year: number, month: number) =>
-  useQuery({ queryKey: ['calendar-month', year, month], queryFn: () => fetchMonth(year, month) });
-
 export const useToday = () => useQuery({ queryKey: KEY, queryFn: fetchToday });
 
 export function useRefreshCalendar() {
   const qc = useQueryClient();
   return () => {
     qc.invalidateQueries({ queryKey: KEY });
-    qc.invalidateQueries({ queryKey: ['calendar-month'] });
+    qc.invalidateQueries({ queryKey: ['schedules'] });
     qc.invalidateQueries({ queryKey: ['briefing-today'] });
   };
 }

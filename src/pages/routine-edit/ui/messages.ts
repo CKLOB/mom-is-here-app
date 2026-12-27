@@ -23,6 +23,8 @@ export const messages = defineMessages({
     nameLabel: '무엇을 할까요?',
     namePlaceholder: '예: 빨래, 화장실 청소, 화분 물 주기',
     category: '분야',
+    place: '장소 (선택)',
+    placePlaceholder: '1층 수거장',
     cycle: '얼마나 자주?',
     lastDone: '마지막으로 한 날',
     unknownNote:
@@ -59,6 +61,8 @@ export const messages = defineMessages({
     nameLabel: 'What do you want to do?',
     namePlaceholder: 'e.g. Laundry, clean the bathroom, water plants',
     category: 'Category',
+    place: 'Place (optional)',
+    placePlaceholder: 'Ground-floor bins',
     cycle: 'How often?',
     lastDone: 'Last done',
     unknownNote:
@@ -91,6 +95,8 @@ export const messages = defineMessages({
     nameLabel: '何をしますか？',
     namePlaceholder: '例: 洗濯、トイレ掃除、植木の水やり',
     category: '分野',
+    place: '場所（任意）',
+    placePlaceholder: '1階のゴミ置き場',
     cycle: 'どのくらいの頻度？',
     lastDone: '最後にした日',
     unknownNote:

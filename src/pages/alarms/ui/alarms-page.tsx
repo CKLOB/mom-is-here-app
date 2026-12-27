@@ -1,6 +1,6 @@
 import { useFocusEffect, router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { useStore } from '@/entities/demo';
 import {
@@ -25,6 +25,7 @@ import {
   Row,
   Screen,
   SectionTitle,
+  Tag,
   Text,
 } from '@/shared/ui';
 
@@ -94,7 +95,20 @@ export function AlarmsPage() {
                   key={a.id}
                   left={<IconDot name="clock" />}
                   title={alarmTimeLabel(a.at)}
-                  sub={a.title || undefined}
+                  sub={
+                    a.voice ? (
+                      <View className="mt-1 gap-1">
+                        {!!a.title && (
+                          <Text variant="sub" tone="text2">
+                            {a.title}
+                          </Text>
+                        )}
+                        <Tag>{t.syntheticVoice}</Tag>
+                      </View>
+                    ) : (
+                      a.title || undefined
+                    )
+                  }
                   right={<MiniBtn onPress={() => remove(a)}>{t.remove}</MiniBtn>}
                   divider={i > 0}
                 />

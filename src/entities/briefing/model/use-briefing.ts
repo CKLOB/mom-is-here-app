@@ -39,7 +39,7 @@ export function useBriefingActions() {
       Promise.all([
         refresh(),
         qc.invalidateQueries({ queryKey: ['routines'] }),
-        qc.invalidateQueries({ queryKey: ['calendar-month'] }),
+        qc.invalidateQueries({ queryKey: ['schedules'] }),
       ]),
   });
   const exclude = useMutation({

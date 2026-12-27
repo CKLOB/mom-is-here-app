@@ -3,12 +3,15 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { useSchedules } from '@/entities/calendar';
 import { useStore } from '@/entities/demo';
 import {
   CYCLE_DAYS,
   DEFAULT_CYCLE_DAYS,
+  RepeatTimeField,
   WEEKDAYS,
   cycleLabel,
+  dueDay,
   dueLabel,
   nextDueAt,
   useRoutineActions,
@@ -16,11 +19,13 @@ import {
   useRoutines,
   weekdayLabel,
   weekdaysLabel,
+  type RepeatBody,
   type Routine,
   type RoutineCategory,
   type UpdateRoutineBody,
   type Weekday,
 } from '@/entities/routine';
+import { ApiError } from '@/shared/api';
 import { motion } from '@/shared/config';
 import { useT } from '@/shared/lib/i18n';
 import {
@@ -43,6 +48,12 @@ const LAST = ['0', '1', '3', '7', '?'] as const;
 const REPEATS = ['once', 'cycle', 'weekdays'] as const;
 const DUE_IN = [0, 1, 2, 7] as const;
 const DAY = 86_400_000;
+const NAME_MAX = 50;
+const PLACE_MAX = 100;
+
+type Detail = { repeatTime: string | null; location: string | null };
+
+const NO_DETAIL: Detail = { repeatTime: null, location: null };
 
 const localDate = (offset: number) => {
   const d = new Date(Date.now() + offset * DAY);
@@ -62,7 +73,8 @@ export function RoutineEditPage() {
   const routines = useRoutines();
   if (!id) return <RoutineForm />;
   const routine = routines.data?.find((r) => r.id === Number(id));
-  if (routine) return <RoutineForm routine={routine} />;
+  if (routine?.oneTime) return <RoutineForm routine={routine} />;
+  if (routine) return <RepeatEditor routine={routine} />;
   return (
     <Screen header={<AppBar title={t.editTitle} onBack={back} />}>
       {routines.isPending ? (
@@ -74,7 +86,35 @@ export function RoutineEditPage() {
   );
 }
 
-function RoutineForm({ routine }: { routine?: Routine }) {
+function RepeatEditor({ routine }: { routine: Routine }) {
+  const t = useT(messages);
+  const [day] = useState(() => dueDay(routine));
+  const query = useSchedules(day, day);
+  if (query.isFetchedAfterMount && query.data) {
+    const found = query.data.schedules.find((s) => s.kind === 'REPEAT' && s.id === routine.id);
+    const detail = found?.kind === 'REPEAT' ? found : null;
+    return <RoutineForm routine={routine} detail={detail} />;
+  }
+  if (query.error instanceof ApiError && query.error.status === 400)
+    return <RoutineForm routine={routine} detail={null} />;
+  return (
+    <Screen header={<AppBar title={t.editTitle} onBack={back} />}>
+      {query.isError && !query.isFetching ? (
+        <ErrorState onRetry={() => query.refetch()} />
+      ) : (
+        <Skeleton variant="list" />
+      )}
+    </Screen>
+  );
+}
+
+function RoutineForm({
+  routine,
+  detail = NO_DETAIL,
+}: {
+  routine?: Routine;
+  detail?: Detail | null;
+}) {
   const params = useLocalSearchParams<{ name?: string; hint?: string; from?: string }>();
   const t = useT(messages);
   const categories = useRoutineCategories();
@@ -93,6 +133,9 @@ function RoutineForm({ routine }: { routine?: Routine }) {
   const [days, setDays] = useState<Weekday[]>(initialDays);
   const [last, setLast] = useState<string>('0');
   const [remind, setRemind] = useState(routine?.notificationEnabled ?? true);
+  const [time, setTime] = useState(detail?.repeatTime ?? null);
+  const [place, setPlace] = useState(detail?.location ?? '');
+  const extra = { repeatTime: time ?? undefined, location: place.trim() || undefined };
   const cycles = [...new Set<number>([...CYCLE_DAYS, cycle])].sort((a, b) => a - b);
   const weekly = repeat === 'weekdays';
   const once = repeat === 'once';
@@ -109,7 +152,13 @@ function RoutineForm({ routine }: { routine?: Routine }) {
       showToast(t.createdOnce(n, dueLabel(new Date(`${dueOn}T18:00:00`).toISOString())));
     } else if (weekly) {
       create
-        .mutateAsync({ name: n, category: area, weekdays: days, notificationEnabled: remind })
+        .mutateAsync({
+          name: n,
+          category: area,
+          weekdays: days,
+          notificationEnabled: remind,
+          ...extra,
+        })
         .catch(() => showToast(t.createFailed(n)));
       showToast(t.createdWeekly(n, weekdaysLabel(days)));
     } else {
@@ -123,6 +172,7 @@ function RoutineForm({ routine }: { routine?: Routine }) {
           initialCycleDays: cycle,
           lastDoneAt,
           notificationEnabled: remind,
+          ...extra,
         })
         .catch(() => showToast(t.createFailed(n)));
       showToast(t.created(n, dueLabel(nextDueAt(lastDoneAt ?? now, cycle))));
@@ -134,13 +184,28 @@ function RoutineForm({ routine }: { routine?: Routine }) {
   const saveRoutine = (r: Routine) => {
     const n = name.trim();
     const body: UpdateRoutineBody = {};
+    const detailChanged =
+      !once &&
+      !!detail &&
+      (time !== detail.repeatTime || place.trim() !== (detail.location ?? '').trim());
+    const title = { title: n, ...extra };
+    const put: RepeatBody | undefined = !detailChanged
+      ? undefined
+      : weekly
+        ? { ...title, repeat: 'WEEKDAYS', weekdays: days }
+        : { ...title, repeat: 'CYCLE', cycleDays: cycle };
     if (n !== r.name) body.name = n;
     if (weekly && !sameDays(days, r.weekdays ?? [])) body.weekdays = days;
     if (repeat === 'cycle' && (r.oneTime || r.weekdays?.length || cycle !== r.cycleDays))
       body.cycleDays = cycle;
     if (remind !== (r.notificationEnabled ?? true)) body.notificationEnabled = remind;
-    if (Object.keys(body).length) {
-      update.mutate({ id: r.id, body }, { onError: () => showToast(t.saveFailed) });
+    if (put && !r.oneTime) {
+      delete body.name;
+      delete body.weekdays;
+      delete body.cycleDays;
+    }
+    if (put || Object.keys(body).length) {
+      update.mutate({ id: r.id, body, repeat: put }, { onError: () => showToast(t.saveFailed) });
       showToast(t.saved(n));
     }
     back();
@@ -167,6 +232,7 @@ function RoutineForm({ routine }: { routine?: Routine }) {
             value={name}
             onChangeText={setName}
             placeholder={t.namePlaceholder}
+            maxLength={NAME_MAX}
           />
           {!routine && (
             <>
@@ -225,7 +291,7 @@ function RoutineForm({ routine }: { routine?: Routine }) {
               ))}
             </View>
           )}
-          {weekly && (
+          {weekly && !time && (
             <Text variant="sub" tone="text3" className="mt-3">
               {t.weekdaysNote}
             </Text>
@@ -250,6 +316,20 @@ function RoutineForm({ routine }: { routine?: Routine }) {
             </>
           )}
         </View>
+        {!once && detail && (
+          <View className="rounded-card bg-card p-5">
+            <RepeatTimeField value={time} onChange={setTime} notify={remind} />
+            <View className="mt-5">
+              <Field
+                label={t.place}
+                value={place}
+                onChangeText={setPlace}
+                placeholder={t.placePlaceholder}
+                maxLength={PLACE_MAX}
+              />
+            </View>
+          </View>
+        )}
         <View className="flex-row items-center gap-3 rounded-card bg-card px-5 py-4">
           <View className="flex-1">
             <Text weight="medium">{t.remind}</Text>

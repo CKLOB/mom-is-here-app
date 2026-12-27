@@ -47,3 +47,5 @@ example
 # Firebase 설정 파일 (EAS 파일 환경변수 GOOGLE_SERVICES_JSON으로 관리)
 /google-services.json
 /GoogleService-Info.plist
+
+**/android/.gradle/

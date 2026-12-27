@@ -110,12 +110,6 @@ export const messages = defineMessages({
   },
 });
 
-export const timeSheetMessages = defineMessages({
-  ko: { hour: '시', minute: '분', save: '저장' },
-  en: { hour: 'Hour', minute: 'Minute', save: 'Save' },
-  ja: { hour: '時', minute: '分', save: '保存' },
-});
-
 export const dateSheetMessages = defineMessages({
   ko: {
     week: ['일', '월', '화', '수', '목', '금', '토'],
