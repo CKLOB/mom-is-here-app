@@ -18,6 +18,12 @@ export function BasisTag({ basis }: { basis: Basis }) {
 export function SourceTag({ source }: { source: Source }) {
   const t = useDemoText();
   const fam = source.type === 'family';
+  const origin = {
+    family: t.sourceFamily,
+    common: t.sourceCommon,
+    community: t.sourceCommunity,
+    web: t.sourceWeb,
+  }[source.type];
   const tone = fam ? 'accentInk' : 'text2';
   return (
     <View
@@ -27,7 +33,7 @@ export function SourceTag({ source }: { source: Source }) {
         fam ? 'border border-accent-line' : 'bg-fill',
       )}>
       <Text variant="tiny" weight="medium" tone={tone} className="opacity-60">
-        {fam ? t.sourceFamily : source.type === 'common' ? t.sourceCommon : t.sourceCommunity}
+        {origin}
       </Text>
       <Text variant="tiny" weight="medium" tone={tone} numberOfLines={1} className="shrink">
         {source.label}

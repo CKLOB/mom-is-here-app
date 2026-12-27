@@ -100,6 +100,7 @@ const m = defineMessages({
     sourceFamily: '가족',
     sourceCommon: '공통',
     sourceCommunity: '사용자',
+    sourceWeb: '웹',
     checked: (d: string) => `· ${d} 확인`,
   },
   en: {
@@ -186,6 +187,7 @@ const m = defineMessages({
     sourceFamily: 'Family',
     sourceCommon: 'General',
     sourceCommunity: 'Community',
+    sourceWeb: 'Web',
     checked: (d: string) => `· checked ${d}`,
   },
   ja: {
@@ -268,6 +270,7 @@ const m = defineMessages({
     sourceFamily: '家族',
     sourceCommon: '共通',
     sourceCommunity: 'ユーザー',
+    sourceWeb: 'ウェブ',
     checked: (d: string) => `· ${d} 確認`,
   },
 });
