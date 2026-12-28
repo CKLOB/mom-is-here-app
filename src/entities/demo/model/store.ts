@@ -49,7 +49,6 @@ export type Store = {
   blockedTipAuthors: number[];
   perms: Record<PermKey, Perm>;
   pushAsked: boolean;
-  pushToTalk: boolean;
   phoneAgent: Record<PhoneAgentKey, boolean>;
   mapApp: MapAppId | null;
   /** 로그인 전에 연 초대 링크의 앱 경로. 로그인을 마치면 이 화면으로 돌아간다 */
@@ -103,7 +102,6 @@ const seed = () => ({
   blockedTipAuthors: [] as number[],
   perms: { mic: 'ask', calendar: 'granted', push: 'ask' } as Record<PermKey, Perm>,
   pushAsked: false,
-  pushToTalk: false,
   mapApp: null as MapAppId | null,
   phoneAgent: { sms: false, call: false, openApp: false, deliveryCart: false } as Record<
     PhoneAgentKey,
@@ -113,6 +111,7 @@ const seed = () => ({
 });
 
 const REMOVED = [
+  'pushToTalk',
   'voiceLogs',
   'voiceKeep',
   'ttsVoice',

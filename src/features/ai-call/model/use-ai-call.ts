@@ -42,9 +42,6 @@ export function useAiCall(checkInCallId = 0) {
     interrupt,
     deviceDone,
     reset,
-    setPushToTalk,
-    pressTalk,
-    releaseTalk,
   } = call;
   return {
     ...state,
@@ -56,8 +53,5 @@ export function useAiCall(checkInCallId = 0) {
     deviceDone,
     reset,
     registerTask,
-    setPushToTalk,
-    pressTalk,
-    releaseTalk,
   };
 }
