@@ -48,14 +48,7 @@ import {
 } from '@/shared/ui';
 
 import { messages } from './messages';
-import {
-  PhoneBackdrop,
-  PhoneButton,
-  PhoneChip,
-  PhoneLink,
-  PhoneTalkButton,
-  PhoneText,
-} from './phone-call';
+import { PhoneBackdrop, PhoneButton, PhoneLink, PhoneText } from './phone-call';
 
 const PERSONAS: readonly Persona[] = ['MOM', 'DAD'];
 
@@ -106,11 +99,6 @@ export function AiCallPage() {
   const parsedCheckIn = Number(params.checkInCallId);
   const checkInCallId = Number.isInteger(parsedCheckIn) && parsedCheckIn > 0 ? parsedCheckIn : 0;
   const call = useAiCall(checkInCallId);
-  const savedPtt = useStore((s) => s.pushToTalk);
-  const setStore = useStore((s) => s.set);
-  const applyPtt = call.setPushToTalk;
-  useEffect(() => applyPtt(savedPtt), [applyPtt, savedPtt]);
-  const setPushToTalk = (on: boolean) => setStore({ pushToTalk: on });
   const showToast = useStore((s) => s.showToast);
   const voiceOn = useStore((s) => s.consents.voice);
   const toggleConsent = useStore((s) => s.toggleConsent);
@@ -466,15 +454,9 @@ export function AiCallPage() {
       ? t.connecting
       : call.muted
         ? t.mutedStatus
-        : !call.pushToTalk
-          ? t.listening
-          : call.talking
-            ? t.listening
-            : call.aiSpeaking
-              ? t.aiSpeaking
-              : call.thinking
-                ? t.thinking
-                : t.pressToTalk;
+        : call.aiSpeaking
+          ? t.aiSpeaking
+          : t.listening;
 
   return (
     <PhoneBackdrop>
@@ -515,22 +497,6 @@ export function AiCallPage() {
               />
             ))}
           </View>
-        )}
-        <PhoneChip
-          label={t.pttToggle}
-          on={call.pushToTalk}
-          disabled={!live}
-          onPress={() => setPushToTalk(!call.pushToTalk)}
-        />
-        {call.pushToTalk && (
-          <PhoneTalkButton
-            label={call.talking ? t.talkingRelease : t.holdToTalk}
-            hint={t.talkHint}
-            talking={call.talking}
-            disabled={!live || call.muted}
-            onStart={call.pressTalk}
-            onStop={call.releaseTalk}
-          />
         )}
       </View>
       <View className="gap-7 px-6">
