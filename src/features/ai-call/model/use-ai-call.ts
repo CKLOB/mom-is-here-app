@@ -34,15 +34,7 @@ export function useAiCall(checkInCallId = 0) {
     [call],
   );
 
-  const {
-    start,
-    end,
-    toggleMute,
-    toggleSpeaker,
-    interrupt,
-    deviceDone,
-    reset,
-  } = call;
+  const { start, end, toggleMute, toggleSpeaker, interrupt, deviceDone, reset } = call;
   return {
     ...state,
     start,
