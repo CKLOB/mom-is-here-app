@@ -34,7 +34,7 @@ export function PhoneBackdrop({ children }: { children: ReactNode }) {
         <Rect width="100%" height="100%" fill="url(#call-bg)" />
       </Svg>
       <View
-        className="flex-1"
+        className="w-full max-w-md flex-1 self-center"
         style={{ paddingTop: insets.top + 48, paddingBottom: insets.bottom + 32 }}>
         {children}
       </View>
