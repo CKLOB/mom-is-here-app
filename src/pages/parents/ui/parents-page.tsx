@@ -115,7 +115,12 @@ export function ParentsPage() {
     persona === 'custom'
       ? (myPersonas?.find((p) => p.id === personaId) ?? myPersonas?.[0])
       : undefined;
-  const aiAvatar = mine ? <PersonaAvatar persona={mine} size={32} /> : undefined;
+  const dadClone = persona === 'mom' && activeClone?.parentLabel === 'DAD';
+  const aiAvatar = mine ? (
+    <PersonaAvatar persona={mine} size={32} />
+  ) : dadClone ? (
+    <Avatar name={parentName('DAD')} ai dad size={32} />
+  ) : undefined;
   const ai = useAiChat({
     cloneId: persona === 'mom' ? activeClone?.id : undefined,
     personaId: mine?.id,
