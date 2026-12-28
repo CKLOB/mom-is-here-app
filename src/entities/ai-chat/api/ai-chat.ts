@@ -54,7 +54,8 @@ export type DeviceFailReason =
   | 'STOPPED';
 
 export type DeviceReport =
-  | { result: 'SUCCESS' | 'REJECTED' | 'NO_PERMISSION' | 'UNKNOWN' }
+  | { result: 'SUCCESS'; phoneNumber?: string }
+  | { result: 'REJECTED' | 'NO_PERMISSION' | 'UNKNOWN' }
   | { result: 'FAILED'; reason?: DeviceFailReason };
 
 export type ChatActionCommand = 'undo' | 'confirm' | 'cancel';

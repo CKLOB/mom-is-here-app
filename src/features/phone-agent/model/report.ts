@@ -20,7 +20,11 @@ const settled = (actionId: number) => {
   return listener;
 };
 
-async function deliver(actionId: number, report: DeviceReport): Promise<ChatAction | null> {
+async function deliver(
+  actionId: number,
+  report: DeviceReport,
+  keepTrying?: () => boolean,
+): Promise<ChatAction | null> {
   for (let attempt = 0; ; attempt++) {
     try {
       const action = await reportDeviceResult(actionId, report);
@@ -31,8 +35,12 @@ async function deliver(actionId: number, report: DeviceReport): Promise<ChatActi
         settled(actionId);
         return null;
       }
-      if (attempt >= RETRY_MS.length) return null;
-      await wait(RETRY_MS[attempt]);
+      if (!keepTrying && attempt >= RETRY_MS.length) return null;
+      await wait(RETRY_MS[Math.min(attempt, RETRY_MS.length - 1)]);
+      if (keepTrying && !keepTrying()) {
+        listeners.delete(actionId);
+        return null;
+      }
     }
   }
 }
@@ -49,6 +57,9 @@ export function report(actionId: number, result: DeviceReport) {
   keepReport(actionId, result);
   return send(actionId, result);
 }
+
+export const reportOnce = (actionId: number, result: DeviceReport, keepTrying: () => boolean) =>
+  deliver(actionId, result, keepTrying);
 
 export async function flushReports() {
   await ledgerReady();

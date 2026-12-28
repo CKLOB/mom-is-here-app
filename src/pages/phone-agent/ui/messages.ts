@@ -15,6 +15,10 @@ export const messages = defineMessages({
         '전화 걸기',
         '이름을 말하면 연락처에서 찾아 확인한 뒤 전화 화면을 열어요. 번호는 밖으로 보내지 않아요.',
       ],
+      aiCall: [
+        'AI가 대신 전화하기',
+        'AI가 전화해서 말을 전하고 답을 알려 줘요. 이 폰으로 걸지 않아요. 고른 사람의 번호, 전할 말, 대화 내용이 서버와 전화 업체(한국AI통신)로 가요. 녹음은 하지 않고, 업체가 받아 적은 글은 30일 동안 보관돼요.',
+      ],
       openApp: [
         '다른 앱 열기',
         '길찾기·택시·기차·영상·쇼핑·맛집 앱의 필요한 화면을 열어요. 목적지나 검색어만 넘기고, 예매·호출·결제는 직접 눌러요.',
@@ -53,6 +57,10 @@ export const messages = defineMessages({
       call: [
         'Make calls',
         'Say a name and it finds the contact, checks with you, then opens the call screen. Numbers never leave the phone.',
+      ],
+      aiCall: [
+        'Let AI make the call',
+        "AI calls, passes on your message, and tells you the answer. This phone doesn't place the call. The person's number, your message, and what is said go to our server and the calling provider (한국AI통신). Calls aren't recorded, but the provider keeps a transcript for 30 days.",
       ],
       openApp: [
         'Open other apps',
@@ -93,6 +101,10 @@ export const messages = defineMessages({
       call: [
         '電話をかける',
         '名前を言うと連絡先から探し、確認してから電話画面を開きます。番号は外に送りません。',
+      ],
+      aiCall: [
+        'AIが代わりに電話',
+        'AIが電話して用件を伝え、返事を知らせます。このスマホからはかけません。選んだ人の番号、伝える内容、会話の内容がサーバーと電話会社（한국AI통신）に送られます。録音はしませんが、会社が書き起こした文章は30日間保管されます。',
       ],
       openApp: [
         'ほかのアプリを開く',

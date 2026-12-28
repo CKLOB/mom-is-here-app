@@ -2,7 +2,7 @@ import type { AlarmVoice } from '@/entities/ai-voice';
 import { useStore, type MapAppId, type PhoneAgentKey } from '@/entities/demo';
 import type { ChatAction, DeviceFailReason, DeviceReport } from '@/entities/ai-chat';
 
-import { dial, findContacts, type ContactMatch } from '../lib/call-contact';
+import { dial, findContacts, local, type ContactMatch } from '../lib/call-contact';
 import {
   deliveryCartReady,
   startDeliveryCart,
@@ -12,7 +12,7 @@ import {
 import { namedMapApp, openApp } from '../lib/open-app';
 import { sendSms, type SmsResult } from '../lib/send-sms';
 import { removeAlarms, setAlarm, type CancelAlarmResult } from './alarm';
-import { hasContactsPermission, isPhoneAgentOn } from './capabilities';
+import { hasContactsPermission, isPhoneAgentOn, type ContactKey } from './capabilities';
 import {
   parseDeviceCommand,
   type DeliveryCartCommand,
@@ -21,10 +21,10 @@ import {
   type TrainQuery,
 } from './commands';
 import { claim, ledgerReady } from './ledger';
-import { onReported, report } from './report';
+import { onReported, report, reportOnce } from './report';
 
 export type Prompter = {
-  pickPerson: (people: ContactMatch[], purpose: 'sms' | 'call') => Promise<ContactMatch | null>;
+  pickPerson: (people: ContactMatch[], purpose: ContactKey) => Promise<ContactMatch | null>;
   reviewSms: (to: ContactMatch, body: string) => Promise<string | null>;
   confirmCall: (to: ContactMatch) => Promise<boolean>;
   pickMap: () => Promise<MapAppId | null>;
@@ -39,6 +39,7 @@ export type Prompter = {
     expired?: boolean;
     copied?: boolean;
     quiet?: boolean;
+    numberUnsent?: boolean;
     action?: ChatAction | null;
   }) => void;
 };
@@ -80,15 +81,17 @@ const SMS_OUTCOME: Record<SmsResult, Outcome> = {
   FAILED: failed(),
 };
 
-async function contactAllowed(key: 'sms' | 'call') {
+async function contactAllowed(key: ContactKey) {
   return isPhoneAgentOn(key) && (await hasContactsPermission());
 }
 
+const CONTACT_KEY = { SEND_SMS: 'sms', CALL_CONTACT: 'call', AI_CALL: 'aiCall' } as const;
+
 async function runContact(
-  cmd: Extract<DeviceCommand, { kind: 'SEND_SMS' | 'CALL_CONTACT' }>,
+  cmd: Extract<DeviceCommand, { kind: keyof typeof CONTACT_KEY }>,
   p: Prompter,
 ): Promise<Outcome | null> {
-  const key = cmd.kind === 'SEND_SMS' ? 'sms' : 'call';
+  const key = CONTACT_KEY[cmd.kind];
   const refuse = () => {
     p.needSetting(key);
     return denied;
@@ -104,6 +107,11 @@ async function runContact(
     if (!(await contactAllowed(key))) return refuse();
     if (isExpired(cmd)) return null;
     return SMS_OUTCOME[await sendSms(to.number, body)];
+  }
+  if (cmd.kind === 'AI_CALL') {
+    if (!(await contactAllowed(key))) return refuse();
+    if (isExpired(cmd)) return null;
+    return { report: { result: 'SUCCESS', phoneNumber: local(to.number) } };
   }
   if (!(await p.confirmCall(to))) return REJECTED;
   if (!(await contactAllowed(key))) return refuse();
@@ -179,6 +187,7 @@ async function execute(
     }
     case 'SEND_SMS':
     case 'CALL_CONTACT':
+    case 'AI_CALL':
       return runContact(command, p);
     case 'OPEN_APP':
       return runOpenApp(command, p, said);
@@ -189,8 +198,20 @@ async function execute(
 
 async function finish(job: Job, outcome: Outcome | null, p: Prompter) {
   if (!outcome) return p.finished({ expired: true });
-  const action = await report(job.actionId, outcome.report);
-  p.finished({ action, quiet: outcome.quiet, copied: outcome.copied });
+  const withNumber = 'phoneNumber' in outcome.report;
+  const action = withNumber
+    ? await reportOnce(
+        job.actionId,
+        outcome.report,
+        () => !isExpired(job.command) && isPhoneAgentOn('aiCall'),
+      )
+    : await report(job.actionId, outcome.report);
+  p.finished({
+    action,
+    quiet: outcome.quiet,
+    copied: outcome.copied,
+    numberUnsent: withNumber && !action,
+  });
 }
 
 async function drain() {

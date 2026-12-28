@@ -42,7 +42,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-contacts',
       {
         contactsPermission:
-          '문자나 전화를 부탁하면 받는 사람을 이 폰의 연락처에서 찾아요. 번호와 연락처는 밖으로 보내지 않아요.',
+          '문자나 전화를 부탁하면 받는 사람을 이 폰의 연락처에서 찾아요. AI가 대신 전화할 때만 고른 사람의 번호를 보내고, 연락처 목록은 밖으로 보내지 않아요.',
       },
     ],
     [

@@ -21,6 +21,10 @@ const trainLine = (t: Train, people: (n: number) => string) =>
 export const deviceMessages = defineMessages({
   ko: {
     pickSms: '누구에게 보낼까요?',
+    pickAiCall: 'AI가 누구에게 전화할까요?',
+    pickAiCallSub: '누르면 고른 번호를 보내고 AI가 바로 전화해요. 건 뒤에는 취소할 수 없어요.',
+    aiCallLabel: 'AI가 대신 전화하기',
+    numberUnsent: '번호를 전했는지 확인하지 못했어요. 채팅에서 결과를 확인해 주세요',
     smsDirectNote: '보내기를 누르면 이 폰에서 바로 문자를 보내요.',
     expired: '시간이 지나서 하지 않았어요. 다시 말해 주세요',
     notReported: '결과를 아직 알리지 못했어요. 연결되면 다시 알릴게요',
@@ -97,6 +101,11 @@ export const deviceMessages = defineMessages({
   },
   en: {
     pickSms: 'Who should I text?',
+    pickAiCall: 'Who should AI call?',
+    pickAiCallSub:
+      "Tap to send that number, and AI calls right away. It can't be canceled once the call starts.",
+    aiCallLabel: 'Let AI make the call',
+    numberUnsent: "Couldn't confirm the number was sent. Check the result in chat",
     smsDirectNote: 'Tapping Send sends the text right away from this phone.',
     expired: "This timed out, so it wasn't done. Please ask again",
     notReported: "Couldn't report the result yet. We'll try again once you're connected",
@@ -176,6 +185,10 @@ export const deviceMessages = defineMessages({
   },
   ja: {
     pickSms: '誰に送りますか？',
+    pickAiCall: 'AIが誰に電話しますか？',
+    pickAiCallSub: '押すと選んだ番号を送り、AIがすぐに電話します。かけた後はキャンセルできません。',
+    aiCallLabel: 'AIが代わりに電話',
+    numberUnsent: '番号を送れたか確認できませんでした。チャットで結果を確認してください',
     smsDirectNote: '送信を押すと、このスマホからすぐにメッセージを送ります。',
     expired: '時間が過ぎたので実行しませんでした。もう一度話してください',
     notReported: '結果をまだ知らせられていません。つながったらもう一度知らせます',

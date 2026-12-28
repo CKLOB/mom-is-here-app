@@ -10,7 +10,7 @@ const PAID = /^060/;
 
 const clean = (n: string) => n.replace(/[^0-9+]/g, '');
 
-const local = (n: string) => clean(n).replace(/^(\+|00)82/, '0');
+export const local = (n: string) => clean(n).replace(/^(\+|00)820?/, '0');
 
 export const isBlockedNumber = (n: string) => {
   const c = local(n);
