@@ -4,7 +4,7 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useStore } from '@/entities/demo';
-import { brandImages, motion } from '@/shared/config';
+import { brandImages, contentMax, motion } from '@/shared/config';
 import { useT } from '@/shared/lib/i18n';
 import { useTheme } from '@/shared/lib/theme';
 import { Cta, Image, Text } from '@/shared/ui';
@@ -16,6 +16,7 @@ import { messages } from './messages';
 const FILL = { position: 'absolute' } as const;
 const PAD = 6;
 const TAIL = 14;
+const EDGE = 16;
 
 export function TutorialOverlay() {
   const pending = useStore((s) => s.tutorialPending);
@@ -23,7 +24,7 @@ export function TutorialOverlay() {
   const { step: index, rects, next, reset } = useTutorial();
   const { colors, cssVars } = useTheme();
   const insets = useSafeAreaInsets();
-  const { height: H } = useWindowDimensions();
+  const { height: H, width: W } = useWindowDimensions();
   const t = useT(messages);
   if (!pending) return null;
 
@@ -37,6 +38,10 @@ export function TutorialOverlay() {
     width: target.width + PAD * 2,
     height: target.height + PAD * 2,
   };
+
+  const cardWidth = Math.min(W - EDGE * 2, contentMax);
+  const holeCenter = hole ? hole.x + hole.width / 2 : W / 2;
+  const cardLeft = Math.min(Math.max(holeCenter - cardWidth / 2, EDGE), W - EDGE - cardWidth);
 
   const close = () => {
     set({ tutorialPending: false });
@@ -69,12 +74,13 @@ export function TutorialOverlay() {
 
       <View
         pointerEvents="box-none"
-        className="absolute inset-x-0 px-4"
-        style={
+        className="absolute"
+        style={[
+          { left: cardLeft, width: cardWidth },
           hole
             ? { bottom: H - hole.y + TAIL }
-            : { bottom: 0, top: 0, justifyContent: 'center', paddingBottom: insets.bottom }
-        }>
+            : { bottom: 0, top: 0, justifyContent: 'center', paddingBottom: insets.bottom },
+        ]}>
         <Animated.View key={index} entering={FadeInDown.duration(motion.rise)}>
           <View className="rounded-card bg-card px-5 pb-5 pt-5">
             <View className="flex-row items-center gap-3">
@@ -109,7 +115,7 @@ export function TutorialOverlay() {
             {hole && (
               <View
                 className="absolute size-3.5 rotate-45 bg-card"
-                style={{ bottom: -TAIL / 2 + 1, left: hole.x + hole.width / 2 - 16 - TAIL / 2 }}
+                style={{ bottom: -TAIL / 2 + 1, left: holeCenter - cardLeft - TAIL / 2 }}
               />
             )}
           </View>
