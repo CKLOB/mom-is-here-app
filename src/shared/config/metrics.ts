@@ -26,6 +26,8 @@ export const space = {
 
 export const gutter = space[5];
 
+export const contentMax = 640;
+
 export const size = {
   control: 52,
   header: 56,

@@ -1,7 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 import { classColorKeys, colorTokenName, colorVars } from './src/shared/config/colors';
-import { radius } from './src/shared/config/metrics';
+import { contentMax, radius } from './src/shared/config/metrics';
 
 const colors: Record<string, string> = { transparent: 'transparent' };
 for (const k of classColorKeys) {
@@ -19,6 +19,7 @@ export default {
       none: '0px',
       ...Object.fromEntries(Object.entries(radius).map(([k, v]) => [k, `${v}px`])),
     },
+    extend: { maxWidth: { content: `${contentMax}px` } },
   },
   plugins: [
     ({ addBase }: { addBase: (base: Record<string, Record<string, string>>) => void }) =>
