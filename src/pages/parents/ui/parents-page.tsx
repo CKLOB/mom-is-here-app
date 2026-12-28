@@ -42,6 +42,7 @@ import { useT } from '@/shared/lib/i18n';
 import { useTheme } from '@/shared/lib/theme';
 import {
   Avatar,
+  Column,
   Cta,
   ErrorState,
   Icon,
@@ -282,72 +283,74 @@ export function ParentsPage() {
 
   return (
     <View className="flex-1 bg-page" style={{ paddingTop: insets.top }}>
-      <MainHeader
-        right={
-          <>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t.call}
-              onPress={() =>
-                router.push({
-                  pathname: '/ai-call',
-                  params:
-                    persona === 'mom'
-                      ? { target: 'clone' }
-                      : persona === 'custom' && mine
-                        ? { target: `persona-${mine.id}` }
-                        : {},
-                })
-              }
-              hitSlop={6}
-              className="size-10 items-center justify-center">
-              <Icon name="phoneFill" size={24} className="text-text-off" />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t.history}
-              onPress={() => setHistory(true)}
-              hitSlop={6}
-              className="size-10 items-center justify-center">
-              <Icon name="history" size={24} className="text-text-off" />
-            </Pressable>
-          </>
-        }
-      />
-      <TopTabs items={personas} value={persona} onChange={setPersona} />
-      {persona === 'custom' && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="max-h-14 grow-0"
-          contentContainerClassName="items-center gap-2 px-4 py-2">
-          {myPersonas?.map((p) => (
+      <Column>
+        <MainHeader
+          right={
+            <>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t.call}
+                onPress={() =>
+                  router.push({
+                    pathname: '/ai-call',
+                    params:
+                      persona === 'mom'
+                        ? { target: 'clone' }
+                        : persona === 'custom' && mine
+                          ? { target: `persona-${mine.id}` }
+                          : {},
+                  })
+                }
+                hitSlop={6}
+                className="size-10 items-center justify-center">
+                <Icon name="phoneFill" size={24} className="text-text-off" />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t.history}
+                onPress={() => setHistory(true)}
+                hitSlop={6}
+                className="size-10 items-center justify-center">
+                <Icon name="history" size={24} className="text-text-off" />
+              </Pressable>
+            </>
+          }
+        />
+        <TopTabs items={personas} value={persona} onChange={setPersona} />
+        {persona === 'custom' && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            className="max-h-14 grow-0"
+            contentContainerClassName="items-center gap-2 px-4 py-2">
+            {myPersonas?.map((p) => (
+              <Pill
+                key={p.id}
+                size="sm"
+                on={mine?.id === p.id}
+                onPress={() => {
+                  setPersona('custom');
+                  useStore.getState().set({ personaId: p.id });
+                }}>
+                {p.name}
+              </Pill>
+            ))}
             <Pill
-              key={p.id}
               size="sm"
-              on={mine?.id === p.id}
-              onPress={() => {
-                setPersona('custom');
-                useStore.getState().set({ personaId: p.id });
-              }}>
-              {p.name}
+              on={false}
+              onPress={() => router.push(myPersonas?.length ? '/my/personas' : '/my/persona-edit')}>
+              {myPersonas?.length ? t.manage : t.newPersona}
             </Pill>
-          ))}
-          <Pill
-            size="sm"
-            on={false}
-            onPress={() => router.push(myPersonas?.length ? '/my/personas' : '/my/persona-edit')}>
-            {myPersonas?.length ? t.manage : t.newPersona}
-          </Pill>
-        </ScrollView>
-      )}
+          </ScrollView>
+        )}
+      </Column>
 
       <View ref={bodyRef} onLayout={onBodyLayout} className="flex-1">
         <KeyboardChatScrollView
           ref={scroll}
           offset={bottomGap}
           className="flex-1"
-          contentContainerClassName="gap-5 px-4 pb-5 pt-4"
+          contentContainerClassName="w-full max-w-content self-center gap-5 px-4 pb-5 pt-4"
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
@@ -448,144 +451,146 @@ export function ParentsPage() {
         </KeyboardChatScrollView>
 
         <KeyboardFooter gap={bottomGap}>
-          <View className="bg-page px-4 pb-3 pt-2">
-            {!voice && (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
-                className="-mx-4 mb-2.5 grow-0"
-                contentContainerClassName="gap-2 px-4">
-                {quickAsks.map((q) => (
-                  <PressableScale
-                    key={q}
-                    accessibilityRole="button"
-                    onPress={() => send(q)}
-                    disabled={typing}
-                    accessibilityState={{ disabled: typing }}
-                    scaleTo={0.93}
-                    // ds-ok: 외곽선 칩 (웹 inset 1px hairline)
-                    className="h-8 shrink-0 justify-center rounded-chip border border-hairline px-3.5">
-                    <Text variant="sub" tone="text2">
-                      {q}
-                    </Text>
-                  </PressableScale>
-                ))}
-              </ScrollView>
-            )}
-            {voice ? (
-              <View className="items-center rounded-card bg-card py-4">
-                <View className="h-8 flex-row items-center gap-1">
-                  {listening ? (
-                    Array.from({ length: 14 }).map((_, i) => (
-                      <WaveBar
-                        key={i}
-                        delay={(i % 5) * 120}
-                        className="h-7 w-1 rounded-chip bg-accent"
-                      />
-                    ))
-                  ) : (
-                    <Text variant="sub" tone="text3">
-                      {!consents.voice
-                        ? t.needVoiceConsent
-                        : transcribe.isPending
-                          ? t.transcribing
-                          : t.pressToTalk}
+          <Column>
+            <View className="bg-page px-4 pb-3 pt-2">
+              {!voice && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+                  className="-mx-4 mb-2.5 grow-0"
+                  contentContainerClassName="gap-2 px-4">
+                  {quickAsks.map((q) => (
+                    <PressableScale
+                      key={q}
+                      accessibilityRole="button"
+                      onPress={() => send(q)}
+                      disabled={typing}
+                      accessibilityState={{ disabled: typing }}
+                      scaleTo={0.93}
+                      // ds-ok: 외곽선 칩 (웹 inset 1px hairline)
+                      className="h-8 shrink-0 justify-center rounded-chip border border-hairline px-3.5">
+                      <Text variant="sub" tone="text2">
+                        {q}
+                      </Text>
+                    </PressableScale>
+                  ))}
+                </ScrollView>
+              )}
+              {voice ? (
+                <View className="items-center rounded-card bg-card py-4">
+                  <View className="h-8 flex-row items-center gap-1">
+                    {listening ? (
+                      Array.from({ length: 14 }).map((_, i) => (
+                        <WaveBar
+                          key={i}
+                          delay={(i % 5) * 120}
+                          className="h-7 w-1 rounded-chip bg-accent"
+                        />
+                      ))
+                    ) : (
+                      <Text variant="sub" tone="text3">
+                        {!consents.voice
+                          ? t.needVoiceConsent
+                          : transcribe.isPending
+                            ? t.transcribing
+                            : t.pressToTalk}
+                      </Text>
+                    )}
+                  </View>
+                  {listening && (
+                    <Text variant="sub" tone="text2" className="mt-1">
+                      {t.listening}
                     </Text>
                   )}
-                </View>
-                {listening && (
-                  <Text variant="sub" tone="text2" className="mt-1">
-                    {t.listening}
-                  </Text>
-                )}
-                <View className="mt-3 w-full flex-row items-start justify-between px-6">
-                  <View className="w-16 items-center gap-1">
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={listening ? t.cancelTalk : t.useKeyboard}
-                      onPress={listening ? cancelVoice : closeVoice}
-                      className="size-11 items-center justify-center rounded-chip bg-fill active:opacity-60">
-                      <Icon
-                        name={listening ? 'close' : 'keyboard'}
-                        size={22}
-                        className="text-text-2"
-                      />
-                    </Pressable>
-                    <Text variant="meta" tone="text3">
-                      {listening ? t.cancelTalk : t.useKeyboard}
-                    </Text>
+                  <View className="mt-3 w-full flex-row items-start justify-between px-6">
+                    <View className="w-16 items-center gap-1">
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={listening ? t.cancelTalk : t.useKeyboard}
+                        onPress={listening ? cancelVoice : closeVoice}
+                        className="size-11 items-center justify-center rounded-chip bg-fill active:opacity-60">
+                        <Icon
+                          name={listening ? 'close' : 'keyboard'}
+                          size={22}
+                          className="text-text-2"
+                        />
+                      </Pressable>
+                      <Text variant="meta" tone="text3">
+                        {listening ? t.cancelTalk : t.useKeyboard}
+                      </Text>
+                    </View>
+                    <View className="items-center gap-1">
+                      <PressableScale
+                        accessibilityRole="button"
+                        accessibilityLabel={listening ? t.stopTalking : t.talk}
+                        scaleTo={0.9}
+                        accessibilityState={{ disabled: !consents.voice || transcribe.isPending }}
+                        disabled={!consents.voice || transcribe.isPending}
+                        onPress={listening ? finishListening : startListening}
+                        className={cn(
+                          'size-16 items-center justify-center rounded-chip bg-accent',
+                          (!consents.voice || transcribe.isPending) && 'opacity-35',
+                        )}>
+                        <Icon
+                          name={listening ? 'checkThick' : 'microphone'}
+                          size={26}
+                          className="text-on-accent"
+                        />
+                      </PressableScale>
+                      <Text variant="meta" tone="text3">
+                        {listening ? t.stopTalking : t.talk}
+                      </Text>
+                    </View>
+                    <View className="w-16" />
                   </View>
-                  <View className="items-center gap-1">
-                    <PressableScale
-                      accessibilityRole="button"
-                      accessibilityLabel={listening ? t.stopTalking : t.talk}
-                      scaleTo={0.9}
-                      accessibilityState={{ disabled: !consents.voice || transcribe.isPending }}
-                      disabled={!consents.voice || transcribe.isPending}
-                      onPress={listening ? finishListening : startListening}
-                      className={cn(
-                        'size-16 items-center justify-center rounded-chip bg-accent',
-                        (!consents.voice || transcribe.isPending) && 'opacity-35',
-                      )}>
-                      <Icon
-                        name={listening ? 'checkThick' : 'microphone'}
-                        size={26}
-                        className="text-on-accent"
-                      />
-                    </PressableScale>
-                    <Text variant="meta" tone="text3">
-                      {listening ? t.stopTalking : t.talk}
-                    </Text>
-                  </View>
-                  <View className="w-16" />
                 </View>
-              </View>
-            ) : (
-              <View className="flex-row items-center gap-2 rounded-card bg-card p-1.5">
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t.askByVoice}
-                  onPress={() => (consents.voice ? openVoice() : setPerm(true))}
-                  className="size-11 shrink-0 items-center justify-center rounded-chip active:opacity-60">
-                  <Icon name="microphone" size={22} className="text-text-2" />
-                </Pressable>
-                <TextInput
-                  value={text}
-                  onChangeText={setText}
-                  placeholder={t.inputPlaceholder}
-                  placeholderTextColor={colors.textOff}
-                  returnKeyType="send"
-                  submitBehavior="submit"
-                  onSubmitEditing={() => send(text)}
-                  maxLength={1000}
-                  accessibilityLabel={t.inputLabel}
-                  className="h-11 min-w-0 flex-1 py-0 text-text-1"
-                  style={[
-                    { fontSize: type.body.fontSize, letterSpacing: type.body.letterSpacing },
-                    font('medium'),
-                  ]}
-                />
-                <PressableScale
-                  accessibilityRole="button"
-                  accessibilityLabel={t.send}
-                  scaleTo={0.88}
-                  accessibilityState={{ disabled: !canSend }}
-                  disabled={!canSend}
-                  onPress={() => send(text)}
-                  className={cn(
-                    'size-11 shrink-0 items-center justify-center rounded-cta',
-                    canSend ? 'bg-accent active:bg-accent-press' : 'bg-muted',
-                  )}>
-                  <Icon
-                    name="arrowUp"
-                    size={20}
-                    className={canSend ? 'text-on-accent' : 'text-text-off'}
+              ) : (
+                <View className="flex-row items-center gap-2 rounded-card bg-card p-1.5">
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t.askByVoice}
+                    onPress={() => (consents.voice ? openVoice() : setPerm(true))}
+                    className="size-11 shrink-0 items-center justify-center rounded-chip active:opacity-60">
+                    <Icon name="microphone" size={22} className="text-text-2" />
+                  </Pressable>
+                  <TextInput
+                    value={text}
+                    onChangeText={setText}
+                    placeholder={t.inputPlaceholder}
+                    placeholderTextColor={colors.textOff}
+                    returnKeyType="send"
+                    submitBehavior="submit"
+                    onSubmitEditing={() => send(text)}
+                    maxLength={1000}
+                    accessibilityLabel={t.inputLabel}
+                    className="h-11 min-w-0 flex-1 py-0 text-text-1"
+                    style={[
+                      { fontSize: type.body.fontSize, letterSpacing: type.body.letterSpacing },
+                      font('medium'),
+                    ]}
                   />
-                </PressableScale>
-              </View>
-            )}
-          </View>
+                  <PressableScale
+                    accessibilityRole="button"
+                    accessibilityLabel={t.send}
+                    scaleTo={0.88}
+                    accessibilityState={{ disabled: !canSend }}
+                    disabled={!canSend}
+                    onPress={() => send(text)}
+                    className={cn(
+                      'size-11 shrink-0 items-center justify-center rounded-cta',
+                      canSend ? 'bg-accent active:bg-accent-press' : 'bg-muted',
+                    )}>
+                    <Icon
+                      name="arrowUp"
+                      size={20}
+                      className={canSend ? 'text-on-accent' : 'text-text-off'}
+                    />
+                  </PressableScale>
+                </View>
+              )}
+            </View>
+          </Column>
         </KeyboardFooter>
       </View>
 
