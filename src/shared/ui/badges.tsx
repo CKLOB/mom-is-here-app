@@ -26,9 +26,9 @@ export function IconDot({ name, size = 40, dim }: IconDotProps) {
   );
 }
 
-type AvatarProps = { name: string; size?: number; ai?: boolean };
+type AvatarProps = { name: string; size?: number; ai?: boolean; dad?: boolean };
 
-export function Avatar({ name, size = 40, ai }: AvatarProps) {
+export function Avatar({ name, size = 40, ai, dad }: AvatarProps) {
   const { font } = useTheme();
   const t = useT(uiMessages);
   const box = { width: size, height: size };
@@ -37,7 +37,7 @@ export function Avatar({ name, size = 40, ai }: AvatarProps) {
     return (
       <View className={cn(base, 'bg-accent-soft')} style={box}>
         <Image
-          source={brandImages.avatar}
+          source={dad ? brandImages.dadAvatar : brandImages.avatar}
           style={box}
           contentFit="cover"
           accessibilityLabel={t.aiName}

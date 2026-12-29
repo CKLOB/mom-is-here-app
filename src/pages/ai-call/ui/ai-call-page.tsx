@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, Vibration, View } from 'react-native';
+import { BackHandler, ScrollView, Vibration, View } from 'react-native';
 
 import { PersonaAvatar, usePersonas } from '@/entities/ai-persona';
 import type { AlarmVoice } from '@/entities/ai-voice';
@@ -48,14 +48,7 @@ import {
 } from '@/shared/ui';
 
 import { messages } from './messages';
-import {
-  PhoneBackdrop,
-  PhoneButton,
-  PhoneChip,
-  PhoneLink,
-  PhoneTalkButton,
-  PhoneText,
-} from './phone-call';
+import { PhoneBackdrop, PhoneButton, PhoneLink, PhoneText } from './phone-call';
 
 const PERSONAS: readonly Persona[] = ['MOM', 'DAD'];
 
@@ -106,11 +99,6 @@ export function AiCallPage() {
   const parsedCheckIn = Number(params.checkInCallId);
   const checkInCallId = Number.isInteger(parsedCheckIn) && parsedCheckIn > 0 ? parsedCheckIn : 0;
   const call = useAiCall(checkInCallId);
-  const savedPtt = useStore((s) => s.pushToTalk);
-  const setStore = useStore((s) => s.set);
-  const applyPtt = call.setPushToTalk;
-  useEffect(() => applyPtt(savedPtt), [applyPtt, savedPtt]);
-  const setPushToTalk = (on: boolean) => setStore({ pushToTalk: on });
   const showToast = useStore((s) => s.showToast);
   const voiceOn = useStore((s) => s.consents.voice);
   const toggleConsent = useStore((s) => s.toggleConsent);
@@ -189,6 +177,10 @@ export function AiCallPage() {
     [checkInCallId],
   );
   const label = (checkInCallId && params.callerName) || target.label;
+  const isDad =
+    checkInCallId && params.callerName
+      ? [parentName('DAD'), '아빠'].includes(params.callerName)
+      : target.body.persona === 'DAD';
   const chosenPersona = myPersonas?.find((p) => p.id === target.personaId);
   const [ringing, setRinging] = useState(ringIncoming);
   const answered = useRef(false);
@@ -247,11 +239,12 @@ export function AiCallPage() {
     return () => sub.remove();
   }, [inCall, ringingIdle, live, endCall, decline]);
   const lock = <Stack.Screen options={{ gestureEnabled: !inCall }} />;
-  const avatar = chosenPersona ? (
-    <PersonaAvatar persona={chosenPersona} size={180} />
-  ) : (
-    <Avatar name={label} size={180} ai />
-  );
+  const avatar = (size: number) =>
+    chosenPersona ? (
+      <PersonaAvatar persona={chosenPersona} size={size} />
+    ) : (
+      <Avatar name={label} size={size} ai dad={isDad} />
+    );
 
   const header = <AppBar title={t.title} onBack={goBack} />;
 
@@ -270,15 +263,17 @@ export function AiCallPage() {
 
   if (ringing && call.phase === 'idle')
     return (
-      <PhoneBackdrop>
+      <PhoneBackdrop
+        avatar={avatar}
+        top={
+          <>
+            <PhoneText tone="onAccent">{t.incoming}</PhoneText>
+            <PhoneText size="name" tone="onAccent">
+              {label}
+            </PhoneText>
+          </>
+        }>
         {lock}
-        <View accessibilityLiveRegion="polite" className="items-center gap-1">
-          <PhoneText size="sub" soft>
-            {t.incoming}
-          </PhoneText>
-          <PhoneText size="name">{label}</PhoneText>
-        </View>
-        <View className="flex-1 items-center justify-center">{avatar}</View>
         <View className="flex-row justify-between px-6">
           <PhoneButton icon="phoneFill" hangUp label={t.decline} tone="decline" onPress={decline} />
           <PhoneButton icon="phoneFill" label={t.accept} tone="accept" onPress={answer} />
@@ -466,74 +461,47 @@ export function AiCallPage() {
       ? t.connecting
       : call.muted
         ? t.mutedStatus
-        : !call.pushToTalk
-          ? t.listening
-          : call.talking
-            ? t.listening
-            : call.aiSpeaking
-              ? t.aiSpeaking
-              : call.thinking
-                ? t.thinking
-                : t.pressToTalk;
+        : call.aiSpeaking
+          ? t.aiSpeaking
+          : t.listening;
+
+  const hasInfo = !!call.notice || call.clonedVoice || call.sources.length > 0;
 
   return (
-    <PhoneBackdrop>
+    <PhoneBackdrop
+      avatar={avatar}
+      top={
+        <>
+          <PhoneText tone="onAccent">{live ? clock(elapsed) : status}</PhoneText>
+          <PhoneText size="name" tone="onAccent">
+            {label}
+          </PhoneText>
+          {live && <PhoneText tone="onAccent">{status}</PhoneText>}
+        </>
+      }>
       {lock}
-      <View accessibilityLiveRegion="polite" className="items-center gap-1">
-        <PhoneText size="sub" soft>
-          {live ? clock(elapsed) : status}
-        </PhoneText>
-        <PhoneText size="name">{label}</PhoneText>
-        {live && (
-          <PhoneText size="sub" soft>
-            {status}
-          </PhoneText>
-        )}
-      </View>
-      <View className="flex-1 items-center justify-center gap-6 px-6">
-        {avatar}
-        {!!call.notice && (
-          <PhoneText size="sub" soft>
-            {call.notice}
-          </PhoneText>
-        )}
-        {call.clonedVoice && (
-          <PhoneText size="sub" soft>
-            {t.clonedVoice}
-          </PhoneText>
-        )}
-        {call.sources.length > 0 && (
-          <View className="max-w-full items-center gap-2">
-            <PhoneText size="sub" soft>
-              {t.webSources}
-            </PhoneText>
-            {call.sources.map((x) => (
-              <PhoneLink
-                key={x.url}
-                label={x.title || x.url}
-                onPress={() => void openSource(x.url)}
-              />
-            ))}
-          </View>
-        )}
-        <PhoneChip
-          label={t.pttToggle}
-          on={call.pushToTalk}
-          disabled={!live}
-          onPress={() => setPushToTalk(!call.pushToTalk)}
-        />
-        {call.pushToTalk && (
-          <PhoneTalkButton
-            label={call.talking ? t.talkingRelease : t.holdToTalk}
-            hint={t.talkHint}
-            talking={call.talking}
-            disabled={!live || call.muted}
-            onStart={call.pressTalk}
-            onStop={call.releaseTalk}
-          />
-        )}
-      </View>
-      <View className="gap-7 px-6">
+      {hasInfo && (
+        <ScrollView
+          className="mb-6 shrink grow-0"
+          contentContainerClassName="items-center gap-3 px-6"
+          alwaysBounceVertical={false}>
+          {!!call.notice && <PhoneText>{call.notice}</PhoneText>}
+          {call.clonedVoice && <PhoneText>{t.clonedVoice}</PhoneText>}
+          {call.sources.length > 0 && (
+            <View className="max-w-full items-center gap-2">
+              <PhoneText>{t.webSources}</PhoneText>
+              {call.sources.map((x) => (
+                <PhoneLink
+                  key={x.url}
+                  label={x.title || x.url}
+                  onPress={() => void openSource(x.url)}
+                />
+              ))}
+            </View>
+          )}
+        </ScrollView>
+      )}
+      <View className="gap-5 px-6">
         <View className="flex-row justify-between">
           <PhoneButton
             icon="speakerWave"

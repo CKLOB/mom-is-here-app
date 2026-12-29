@@ -215,6 +215,7 @@ export function DesignSystemPage() {
             right={<Avatar name="김민지" />}
             onPress={() => setSheet(true)}
           />
+          <Row divider left={<Avatar name="아빠" ai dad />} title="아빠 AI" />
         </ListCard>
         <Note>엄마 목소리는 가족만 들을 수 있어요.</Note>
         <Progress value={0.6} />
