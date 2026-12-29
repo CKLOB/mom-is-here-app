@@ -79,6 +79,7 @@
 | 키보드 피하기 (Screen 밖에서)       | `KeyboardFooter` + `useBottomGap`, 대화 목록은 `KeyboardChatScrollView` (Screen은 이미 피한다) |
 | 빈·오류·로딩                        | `EmptyState`, `ErrorState`, `Skeleton`                                                         |
 
+- 넓은 화면(iPad): 본문 폭은 `contentMax`(640)까지만 늘어나고 가운데에 온다. `Screen`·`Sheet`·`Toast`는 이미 그렇게 한다. `Screen`을 쓰지 않는 화면은 `Column`으로 감싸고, 스크롤 목록은 `contentContainerClassName`에 `w-full max-w-content self-center`를 준다.
 - 헤더: 왼쪽 워드마크(`Logo`), 오른쪽 알림 벨. 메인 탭에는 페이지 제목이 없다.
 - `BrandHeader`·`TopTabs`·`Chips`는 좌우 여백이 화면 폭 기준(20)이라 `Screen`의 `header`에 둔다. 본문(여백 16) 안에 넣으면 줄이 어긋난다.
 - `Cta`·`MiniBtn` 라벨은 문자열만 받는다. 아이콘은 `icon` prop으로 넘긴다. `Hero` 제목도 문자열이다(줄바꿈은 `

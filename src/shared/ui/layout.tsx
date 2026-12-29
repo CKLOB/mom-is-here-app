@@ -19,6 +19,12 @@ import { Text } from './text';
 const INPUT_GAP = 16;
 const CTA_GAP = 12;
 
+const COLUMN = 'w-full max-w-content self-center';
+
+export function Column({ children }: { children: ReactNode }) {
+  return <View className={COLUMN}>{children}</View>;
+}
+
 type ScreenProps = {
   header?: ReactNode;
   footer?: ReactNode;
@@ -54,11 +60,11 @@ export function Screen({
     : undefined;
   const inTabs = (useSegments() as string[]).includes('(tabs)');
   const bottomInset = inTabs || footer ? 0 : insets.bottom;
-  const body = cn('px-4 pb-10', contentClassName);
+  const body = cn(COLUMN, 'px-4 pb-10', contentClassName);
   const bodyStyle = bottomInset ? { paddingBottom: 40 + bottomInset } : undefined;
   return (
     <View className="flex-1 bg-page" style={{ paddingTop: insets.top }}>
-      {header}
+      {!!header && <Column>{header}</Column>}
       <View ref={ref} onLayout={onLayout} className="flex-1">
         {scroll ? (
           <KeyboardAwareScrollView
@@ -90,7 +96,7 @@ export function Screen({
         )}
         {!!footer && (
           <KeyboardFooter gap={gap} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
-            {footer}
+            <Column>{footer}</Column>
           </KeyboardFooter>
         )}
       </View>

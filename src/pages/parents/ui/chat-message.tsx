@@ -149,7 +149,7 @@ export function ChatMessage({
             <View className="mt-3 flex-row gap-2">
               <Pressable
                 accessibilityRole="link"
-                onPress={() => Linking.openURL('tel:119')}
+                onPress={() => Linking.openURL('tel:119').catch(() => showToast(t.callFailed))}
                 className="h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-inset bg-accent active:bg-accent-press">
                 <Icon name="phoneFill" size={16} className="text-on-accent" />
                 <Text variant="sub" weight="semibold" tone="onAccent">

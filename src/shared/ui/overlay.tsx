@@ -27,7 +27,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { motion, spring } from '@/shared/config';
+import { contentMax, motion, spring } from '@/shared/config';
 import { useT } from '@/shared/lib/i18n';
 import { useTheme } from '@/shared/lib/theme';
 
@@ -165,7 +165,7 @@ export function Sheet({ visible, onClose, children, dragArea = 'all' }: SheetPro
           pointerEvents="box-none">
           <DragArea on={dragArea === 'all'} gesture={pan}>
             <Animated.View
-              style={[{ maxHeight: screenH - insets.top - 24 }, sheetStyle]}
+              style={[styles.sheetColumn, { maxHeight: screenH - insets.top - 24 }, sheetStyle]}
               onLayout={(e) => open(e.nativeEvent.layout.height)}
               accessibilityViewIsModal>
               <View
@@ -212,7 +212,7 @@ export function Toast({ message, bottom = 112, action }: ToastProps) {
       exiting={FadeOutDown.duration(motion.fall)}
       style={[styles.toastPosition, { bottom }]}
       accessibilityLiveRegion="polite">
-      <View className="flex-row items-center gap-4 rounded-cta bg-toast px-4 py-3">
+      <View className="max-w-content flex-row items-center gap-4 rounded-cta bg-toast px-4 py-3">
         <Text variant="sub" weight="medium" tone="onAccent" className="shrink">
           {message}
         </Text>
@@ -234,6 +234,7 @@ export function Toast({ message, bottom = 112, action }: ToastProps) {
 
 const styles = StyleSheet.create({
   sheetPosition: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  sheetColumn: { width: '100%', maxWidth: contentMax, alignSelf: 'center' },
   toastPosition: {
     position: 'absolute',
     left: 0,

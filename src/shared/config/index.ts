@@ -1,6 +1,6 @@
 export { brandImages } from './brand';
 export { Colors, colorVars, palette, type ColorScheme, type ThemeColors } from './colors';
-export { gutter, motion, radius, size, space, spring } from './metrics';
+export { contentMax, gutter, motion, radius, size, space, spring } from './metrics';
 export {
   buildTypography,
   fonts,
